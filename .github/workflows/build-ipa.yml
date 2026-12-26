@@ -1,0 +1,66 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          ls /Applications | grep -i xcode || true
+          xcodebuild -version
+
+      - name: Generate app icon
+        run: python3 Scripts/make_icon.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run unit tests (if a simulator is available)
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro( Max)?)?' | head -1)
+          echo "Simulator: $DEVICE"
+          if [ -n "$DEVICE" ]; then
+            xcodebuild test \
+              -project SimTrade.xcodeproj \
+              -scheme SimTrade \
+              -destination "platform=iOS Simulator,name=$DEVICE" \
+              CODE_SIGNING_ALLOWED=NO
+          else
+            echo "No iPhone simulator found, skipping tests"
+          fi
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild \
+            -project SimTrade.xcodeproj \
+            -scheme SimTrade \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SimTrade.app Payload/
+          zip -r SimTrade-unsigned.ipa Payload
+          ls -lh SimTrade-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimTrade-unsigned-ipa
+          path: SimTrade-unsigned.ipa
