@@ -84,6 +84,54 @@ struct EquityPoint: Codable, Equatable {
     var equity: Double
 }
 
+enum MarginMode: String, Codable { case isolated, cross }
+
+struct ContractPosition: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var symbol: String
+    var isLong: Bool
+    var leverage: Double
+    var marginMode: MarginMode
+    var margin: Double
+    var quantity: Double
+    var entryPrice: Double
+    var takeProfit: Double? = nil
+    var stopLoss: Double? = nil
+    var createdAt: Date = Date()
+}
+
+struct ContractOrder: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var symbol: String
+    var isLong: Bool
+    var leverage: Double
+    var marginMode: MarginMode
+    var margin: Double
+    var limitPrice: Double
+    var frozen: Double = 0 // 冻结的保证金+预估手续费
+    var takeProfit: Double? = nil
+    var stopLoss: Double? = nil
+    var status: OrderStatus = .open
+    var createdAt: Date = Date()
+    var filledAt: Date? = nil
+}
+
+struct ClosedPosition: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var symbol: String
+    var isLong: Bool
+    var leverage: Double
+    var marginMode: MarginMode
+    var margin: Double
+    var quantity: Double
+    var entryPrice: Double
+    var closePrice: Double
+    var pnl: Double
+    var fee: Double
+    var reason: String
+    var closedAt: Date = Date()
+}
+
 struct UserAccount: Codable, Equatable {
     var username: String
     var salt: String
@@ -100,12 +148,71 @@ struct UserAccount: Codable, Equatable {
     var dayStartEquity: Double = 10_000
     var dayStartDay: String = ""
     var lastActive: Date = Date()
+    // 合约账户（老数据没有这些字段，解码时给默认值）
+    var contractCash: Double = 0
+    var contractPositions: [ContractPosition] = []
+    var contractOrders: [ContractOrder] = []
+    var closedPositions: [ClosedPosition] = []
+    var contractTrades: [TradeRecord] = []
+
+    enum CodingKeys: String, CodingKey {
+        case username, salt, passwordHash, cash, holdings, orders, trades,
+             favorites, feeRate, redUp, appearance, equityHistory,
+             dayStartEquity, dayStartDay, lastActive,
+             contractCash, contractPositions, contractOrders,
+             closedPositions, contractTrades
+    }
+
+    init(username: String, salt: String, passwordHash: String) {
+        self.username = username
+        self.salt = salt
+        self.passwordHash = passwordHash
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        username = try c.decode(String.self, forKey: .username)
+        salt = try c.decode(String.self, forKey: .salt)
+        passwordHash = try c.decode(String.self, forKey: .passwordHash)
+        cash = try c.decodeIfPresent(Double.self, forKey: .cash) ?? 10_000
+        holdings = try c.decodeIfPresent([String: Holding].self, forKey: .holdings) ?? [:]
+        orders = try c.decodeIfPresent([SpotOrder].self, forKey: .orders) ?? []
+        trades = try c.decodeIfPresent([TradeRecord].self, forKey: .trades) ?? []
+        favorites = try c.decodeIfPresent([String].self, forKey: .favorites) ?? ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+        feeRate = try c.decodeIfPresent(Double.self, forKey: .feeRate) ?? 0.001
+        redUp = try c.decodeIfPresent(Bool.self, forKey: .redUp) ?? true
+        appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "dark"
+        equityHistory = try c.decodeIfPresent([EquityPoint].self, forKey: .equityHistory) ?? []
+        dayStartEquity = try c.decodeIfPresent(Double.self, forKey: .dayStartEquity) ?? 10_000
+        dayStartDay = try c.decodeIfPresent(String.self, forKey: .dayStartDay) ?? ""
+        lastActive = try c.decodeIfPresent(Date.self, forKey: .lastActive) ?? Date()
+        contractCash = try c.decodeIfPresent(Double.self, forKey: .contractCash) ?? 0
+        contractPositions = try c.decodeIfPresent([ContractPosition].self, forKey: .contractPositions) ?? []
+        contractOrders = try c.decodeIfPresent([ContractOrder].self, forKey: .contractOrders) ?? []
+        closedPositions = try c.decodeIfPresent([ClosedPosition].self, forKey: .closedPositions) ?? []
+        contractTrades = try c.decodeIfPresent([TradeRecord].self, forKey: .contractTrades) ?? []
+    }
 
     var frozenUSDT: Double {
         orders.filter { $0.status == .open }.reduce(0) { $0 + $1.frozenUSDT }
     }
+    var contractFrozen: Double {
+        contractOrders.filter { $0.status == .open }.reduce(0) { $0 + $1.frozen }
+    }
+    func contractEquity(prices: [String: Double]) -> Double {
+        var total = contractCash + contractFrozen
+        for position in contractPositions {
+            let mark = prices[position.symbol] ?? position.entryPrice
+            let pnl = TradingEngine.contractPnL(isLong: position.isLong,
+                                                entryPrice: position.entryPrice,
+                                                markPrice: mark,
+                                                quantity: position.quantity)
+            total += position.margin + pnl
+        }
+        return total
+    }
     func equity(prices: [String: Double]) -> Double {
-        var total = cash + frozenUSDT
+        var total = cash + frozenUSDT + contractEquity(prices: prices)
         for (symbol, holding) in holdings {
             total += holding.quantity * (prices[symbol] ?? holding.avgCost)
         }

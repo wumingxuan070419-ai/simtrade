@@ -36,6 +36,12 @@ final class MarketStore: ObservableObject {
         tickers.mapValues { $0.price }
     }
 
+    /// 持仓币种 aggTrade 回调（强平判断），离开交易页也持续订阅。
+    var onAggTrade: ((String, Double) -> Void)? = nil
+    private var positionSymbols: Set<String> = []
+    private var positionTask: URLSessionWebSocketTask? = nil
+    private var positionGeneration = 0
+
     private var marketTask: URLSessionWebSocketTask? = nil
     private var detailTask: URLSessionWebSocketTask? = nil
     private var marketGeneration = 0
@@ -322,6 +328,61 @@ final class MarketStore: ObservableObject {
             }
         } catch {
             return []
+        }
+    }
+}
+
+
+// MARK: - 持仓币种 aggTrade 订阅（强平判断）
+
+extension MarketStore {
+    func setPositionSymbols(_ symbols: Set<String>) {
+        guard symbols != positionSymbols else { return }
+        positionSymbols = symbols
+        connectPositions()
+    }
+
+    private func connectPositions() {
+        positionGeneration += 1
+        let generation = positionGeneration
+        positionTask?.cancel(with: .goingAway, reason: nil)
+        positionTask = nil
+        guard !positionSymbols.isEmpty else { return }
+        let streams = positionSymbols.sorted()
+            .map { "\($0.lowercased())@aggTrade" }
+            .joined(separator: "/")
+        guard let url = URL(string: "wss://data-stream.binance.vision/stream?streams=\(streams)") else { return }
+        let task = URLSession.shared.webSocketTask(with: url)
+        positionTask = task
+        task.resume()
+        receivePositions(task: task, generation: generation, attempt: 0)
+    }
+
+    private func receivePositions(task: URLSessionWebSocketTask, generation: Int, attempt: Int) {
+        task.receive { [weak self] result in
+            Task { @MainActor in
+                guard let self, generation == self.positionGeneration else { return }
+                switch result {
+                case .success(let message):
+                    var text: String? = nil
+                    if case .string(let t) = message { text = t }
+                    if case .data(let d) = message { text = String(data: d, encoding: .utf8) }
+                    if let text,
+                       let data = text.data(using: .utf8),
+                       let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                       let payload = root["data"] as? [String: Any],
+                       let symbol = payload["s"] as? String,
+                       let price = Double(payload["p"] as? String ?? ""), price > 0 {
+                        self.onAggTrade?(symbol, price)
+                    }
+                    self.receivePositions(task: task, generation: generation, attempt: 0)
+                case .failure:
+                    let delay = min(pow(2.0, Double(attempt)), 15)
+                    try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                    guard generation == self.positionGeneration else { return }
+                    self.connectPositions()
+                }
+            }
         }
     }
 }

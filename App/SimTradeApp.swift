@@ -43,7 +43,18 @@ struct RootView: View {
         .onAppear {
             market.start()
             coinInfo.start()
+            market.onAggTrade = { [weak appStore, weak market] symbol, price in
+                guard let appStore, let market else { return }
+                appStore.handleAggTrade(symbol: symbol, price: price, prices: market.prices)
+            }
+            syncPositionSymbols()
             catchUp()
+        }
+        .onChange(of: appStore.current?.contractPositions) { _, _ in
+            syncPositionSymbols()
+        }
+        .onChange(of: appStore.current?.contractOrders) { _, _ in
+            syncPositionSymbols()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -67,10 +78,23 @@ struct RootView: View {
         }
     }
 
+    private func syncPositionSymbols() {
+        guard let account = appStore.current else {
+            market.setPositionSymbols([])
+            return
+        }
+        var symbols = Set(account.contractPositions.map { $0.symbol })
+        symbols.formUnion(account.contractOrders.filter { $0.status == .open }.map { $0.symbol })
+        market.setPositionSymbols(symbols)
+    }
+
     /// 回到前台/登录时，按离线期间 K 线补算挂单。
     private func catchUp() {
         guard let account = appStore.current else { return }
-        let openSymbols = Array(Set(account.orders.filter { $0.status == .open }.map { $0.symbol }))
+        var symbolSet = Set(account.orders.filter { $0.status == .open }.map { $0.symbol })
+        symbolSet.formUnion(account.contractOrders.filter { $0.status == .open }.map { $0.symbol })
+        symbolSet.formUnion(account.contractPositions.map { $0.symbol })
+        let openSymbols = Array(symbolSet)
         guard !openSymbols.isEmpty else { return }
         let offline = Date().timeIntervalSince(account.lastActive)
         let interval: String
@@ -85,6 +109,7 @@ struct RootView: View {
                     symbol: symbol, interval: interval, limit: 1000, startTime: since)
             }
             appStore.catchUpOffline(candlesBySymbol: result)
+            appStore.catchUpContractOffline(candlesBySymbol: result)
         }
     }
 }

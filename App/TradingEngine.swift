@@ -73,13 +73,20 @@ enum TradingEngine {
     static func contractFee(margin: Double, leverage: Double) -> Double {
         positionValue(margin: margin, leverage: leverage) * contractFeeRate
     }
-    /// 逐仓强平价，严格按给定公式。
-    static func isolatedLiquidationPrice(isLong: Bool, entryPrice: Double, leverage: Double) -> Double {
-        guard leverage > 0 else { return 0 }
+    /// 手续费 = 成交价值 × 0.05%，开平各收一次。
+    static func contractFee(tradeValue: Double) -> Double {
+        tradeValue * contractFeeRate
+    }
+    /// 逐仓强平价，严格按给定公式：
+    /// 多单 = (开仓价×数量 − 保证金) ÷ (数量×(1−0.004))
+    /// 空单 = (开仓价×数量 + 保证金) ÷ (数量×(1+0.004))
+    static func isolatedLiquidationPrice(isLong: Bool, entryPrice: Double,
+                                         quantity: Double, margin: Double) -> Double {
+        guard quantity > 0 else { return 0 }
         if isLong {
-            return entryPrice * (1 - 1 / leverage) / (1 - maintenanceRate)
+            return max(0, (entryPrice * quantity - margin) / (quantity * (1 - maintenanceRate)))
         } else {
-            return entryPrice * (1 + 1 / leverage) / (1 + maintenanceRate)
+            return (entryPrice * quantity + margin) / (quantity * (1 + maintenanceRate))
         }
     }
     static func maintenanceMargin(positionValue: Double) -> Double {

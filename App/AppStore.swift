@@ -128,6 +128,11 @@ final class AppStore: ObservableObject {
         account.holdings = [:]
         account.orders = []
         account.trades = []
+        account.contractCash = 0
+        account.contractPositions = []
+        account.contractOrders = []
+        account.closedPositions = []
+        account.contractTrades = []
         account.dayStartEquity = 10_000
         account.dayStartDay = Self.todayKey()
         account.equityHistory = [EquityPoint(time: Date(), equity: 10_000)]
@@ -350,6 +355,9 @@ final class AppStore: ObservableObject {
                 fillOrder(&account, index: i, fillPrice: fillPrice, at: Date())
                 changed = true
             }
+        }
+        if checkContractTriggers(&account, prices: prices, at: Date()) {
+            changed = true
         }
         let equity = account.equity(prices: prices)
         if account.dayStartDay != Self.todayKey() {

@@ -51,11 +51,11 @@ final class TradingEngineTests: XCTestCase {
         XCTAssertEqual(TradingEngine.contractFee(margin: margin, leverage: leverage),
                        0.5, accuracy: 0.000001)
         // 逐仓多单强平价 = 100 * (1 - 1/1) / (1 - 0.004) = 0
-        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: true, entryPrice: entry, leverage: leverage),
+        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: true, entryPrice: entry, quantity: qty, margin: margin),
                        0, accuracy: 0.000001)
         // 逐仓空单强平价 = 100 * (1 + 1/1) / (1 + 0.004)
-        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: false, entryPrice: entry, leverage: leverage),
-                       200 / 1.004, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: false, entryPrice: entry, quantity: qty, margin: margin),
+                       (100 * 10 + 1000) / (10 * (1 + 0.004)), accuracy: 0.000001)
     }
 
     func testContractLeverage50() {
@@ -73,10 +73,10 @@ final class TradingEngineTests: XCTestCase {
         XCTAssertEqual(pnlShort, -500, accuracy: 0.000001)
         XCTAssertEqual(TradingEngine.contractFee(margin: margin, leverage: leverage),
                        25, accuracy: 0.000001)
-        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: true, entryPrice: entry, leverage: leverage),
-                       100 * (1 - 1.0 / 50) / (1 - 0.004), accuracy: 0.000001)
-        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: false, entryPrice: entry, leverage: leverage),
-                       100 * (1 + 1.0 / 50) / (1 + 0.004), accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: true, entryPrice: entry, quantity: qty, margin: margin),
+                       (100 * 500 - 1000) / (500 * (1 - 0.004)), accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: false, entryPrice: entry, quantity: qty, margin: margin),
+                       (100 * 500 + 1000) / (500 * (1 + 0.004)), accuracy: 0.000001)
     }
 
     func testContractLeverage100() {
@@ -91,10 +91,10 @@ final class TradingEngineTests: XCTestCase {
         XCTAssertEqual(TradingEngine.contractROE(pnl: pnl, margin: margin), -0.5, accuracy: 0.000001)
         XCTAssertEqual(TradingEngine.contractFee(margin: margin, leverage: leverage),
                        50, accuracy: 0.000001)
-        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: true, entryPrice: entry, leverage: leverage),
-                       100 * (1 - 1.0 / 100) / (1 - 0.004), accuracy: 0.000001)
-        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: false, entryPrice: entry, leverage: leverage),
-                       100 * (1 + 1.0 / 100) / (1 + 0.004), accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: true, entryPrice: entry, quantity: qty, margin: margin),
+                       (100 * 1000 - 1000) / (1000 * (1 - 0.004)), accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.isolatedLiquidationPrice(isLong: false, entryPrice: entry, quantity: qty, margin: margin),
+                       (100 * 1000 + 1000) / (1000 * (1 + 0.004)), accuracy: 0.000001)
     }
 
     func testCrossLiquidation() {

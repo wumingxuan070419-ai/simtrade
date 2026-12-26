@@ -5,6 +5,7 @@ struct DetailView: View {
     @EnvironmentObject var market: MarketStore
     @State private var showSymbolPicker = false
     @State private var detailTab = 0 // 0 行情 1 简介
+    @State private var isContract = false
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -14,6 +15,11 @@ struct DetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     priceHeader
+                    Picker("", selection: $isContract) {
+                        Text("现货").tag(false)
+                        Text("合约").tag(true)
+                    }
+                    .pickerStyle(.segmented)
                     Picker("", selection: $detailTab) {
                         Text("行情").tag(0)
                         Text("简介").tag(1)
@@ -27,13 +33,13 @@ struct DetailView: View {
                             .frame(height: 330)
                             .padding(10)
                             .glassCard(cornerRadius: 18)
-                        TradePanelView()
+                        if isContract { ContractPanelView() } else { TradePanelView() }
                         depthAndTrades
                     }
                 }
                 .padding(16)
             }
-            .navigationTitle("\(ticker?.base ?? "")/USDT 现货")
+            .navigationTitle("\(ticker?.base ?? "")/USDT \(isContract ? "合约" : "现货")")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {

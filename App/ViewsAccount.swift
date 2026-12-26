@@ -5,6 +5,7 @@ import SwiftUI
 struct OrdersView: View {
     @EnvironmentObject var appStore: AppStore
     @State private var segment = 0
+    @State private var isContract = false
 
     private var account: UserAccount? { appStore.current }
     private var openOrders: [SpotOrder] {
@@ -17,9 +18,15 @@ struct OrdersView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
+                Picker("", selection: $isContract) {
+                    Text("现货").tag(false)
+                    Text("合约").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
                 Picker("", selection: $segment) {
                     Text("当前委托").tag(0)
-                    Text("历史委托").tag(1)
+                    Text(isContract ? "历史仓位" : "历史委托").tag(1)
                     Text("成交记录").tag(2)
                 }
                 .pickerStyle(.segmented)
@@ -27,7 +34,9 @@ struct OrdersView: View {
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        if segment == 0 {
+                        if isContract {
+                            contractContent
+                        } else if segment == 0 {
                             if openOrders.isEmpty { emptyText("没有挂单") }
                             ForEach(openOrders) { order in
                                 orderRow(order, cancellable: true)
@@ -50,6 +59,56 @@ struct OrdersView: View {
             .navigationTitle("订单")
             .toolbar { ToolbarItem(placement: .topBarTrailing) { SimBadge() } }
         }
+    }
+
+    private var openContractOrders: [ContractOrder] {
+        (account?.contractOrders ?? []).filter { $0.status == .open }
+    }
+    private var historyContractOrders: [ContractOrder] {
+        (account?.contractOrders ?? []).filter { $0.status != .open }
+    }
+
+    @ViewBuilder
+    private var contractContent: some View {
+        if segment == 0 {
+            if openContractOrders.isEmpty { emptyText("没有合约挂单") }
+            ForEach(openContractOrders) { order in ContractOrderRow(order: order) }
+            ForEach(historyContractOrders) { order in ContractOrderRow(order: order) }
+        } else if segment == 1 {
+            if (account?.closedPositions ?? []).isEmpty { emptyText("没有历史仓位") }
+            ForEach(account?.closedPositions ?? []) { closed in
+                closedRow(closed)
+            }
+        } else {
+            if (account?.contractTrades ?? []).isEmpty { emptyText("还没有合约成交") }
+            ForEach(account?.contractTrades ?? []) { trade in
+                tradeRow(trade)
+            }
+        }
+    }
+
+    private func closedRow(_ closed: ClosedPosition) -> some View {
+        HStack(spacing: 10) {
+            CoinIconView(symbol: closed.symbol, size: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(closed.symbol).font(.headline)
+                    Text(closed.isLong ? "多" : "空").font(.caption.bold())
+                    Text("\(Int(closed.leverage))x · \(closed.reason)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Text("开 \(Fmt.price(closed.entryPrice)) → 平 \(Fmt.price(closed.closePrice)) · 量 \(Fmt.qty(closed.quantity)) · 手续费 \(Fmt.money(closed.fee))")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(Fmt.day(closed.closedAt)).font(.caption2).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(Theme.changeColor(closed.pnl,
+                                                   redUp: account?.redUp ?? true))
+        }
+        .padding(14)
+        .glassCard(cornerRadius: 16)
     }
 
     private func emptyText(_ text: String) -> some View {
@@ -159,6 +218,7 @@ struct AssetsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     summaryCard
+                    contractCard
                     equityChart
                     Text("持仓").font(.headline)
                     if holdingsList.isEmpty {
@@ -221,6 +281,40 @@ struct AssetsView: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(cornerRadius: 20)
+    }
+
+    private var contractCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("合约账户").font(.headline)
+                SimBadge()
+                Spacer()
+                Text("持仓 \(account?.contractPositions.count ?? 0) 个")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("合约权益").font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.money(account?.contractEquity(prices: market.prices) ?? 0))
+                        .font(.headline.monospacedDigit())
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("可用").font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.money(account?.contractCash ?? 0))
+                        .font(.headline.monospacedDigit())
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("委托冻结").font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.money(account?.contractFrozen ?? 0))
+                        .font(.headline.monospacedDigit())
+                }
+            }
+            Text("现货与合约之间在交易页合约面板里划转。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 18)
     }
 
     private var equityChart: some View {
