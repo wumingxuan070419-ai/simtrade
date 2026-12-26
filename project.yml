@@ -17,6 +17,10 @@ targets:
           xcrun swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios17.0-simulator App/*.swift > /tmp/tc.log 2>&1
           echo "::notice::TYPECHECK-EXIT-$?"
           grep -E "error:" /tmp/tc.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+          sed 's/@testable import SimTrade//' Tests/TradingEngineTests.swift > /tmp/TestsCheck.swift
+          xcrun swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios17.0-simulator App/*.swift /tmp/TestsCheck.swift > /tmp/tc2.log 2>&1
+          echo "::notice::TESTS-TYPECHECK-EXIT-$?"
+          grep -E "error:" /tmp/tc2.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
           true
     info:
       path: App/Info.plist
