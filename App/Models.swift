@@ -193,6 +193,30 @@ struct UserAccount: Codable, Equatable {
         contractTrades = try c.decodeIfPresent([TradeRecord].self, forKey: .contractTrades) ?? []
     }
 
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(username, forKey: .username)
+        try c.encode(salt, forKey: .salt)
+        try c.encode(passwordHash, forKey: .passwordHash)
+        try c.encode(cash, forKey: .cash)
+        try c.encode(holdings, forKey: .holdings)
+        try c.encode(orders, forKey: .orders)
+        try c.encode(trades, forKey: .trades)
+        try c.encode(favorites, forKey: .favorites)
+        try c.encode(feeRate, forKey: .feeRate)
+        try c.encode(redUp, forKey: .redUp)
+        try c.encode(appearance, forKey: .appearance)
+        try c.encode(equityHistory, forKey: .equityHistory)
+        try c.encode(dayStartEquity, forKey: .dayStartEquity)
+        try c.encode(dayStartDay, forKey: .dayStartDay)
+        try c.encode(lastActive, forKey: .lastActive)
+        try c.encode(contractCash, forKey: .contractCash)
+        try c.encode(contractPositions, forKey: .contractPositions)
+        try c.encode(contractOrders, forKey: .contractOrders)
+        try c.encode(closedPositions, forKey: .closedPositions)
+        try c.encode(contractTrades, forKey: .contractTrades)
+    }
+
     var frozenUSDT: Double {
         orders.filter { $0.status == .open }.reduce(0) { $0 + $1.frozenUSDT }
     }
