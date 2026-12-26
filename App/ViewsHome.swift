@@ -40,6 +40,7 @@ struct AuthView: View {
                         .pickerStyle(.segmented)
 
                         TextField("用户名", text: $username)
+                            .textContentType(.nickname)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .padding(14)
@@ -47,12 +48,14 @@ struct AuthView: View {
                                         in: RoundedRectangle(cornerRadius: 12))
                             .foregroundStyle(.white)
                         SecureField("密码", text: $password)
+                            .autocorrectionDisabled()
                             .padding(14)
                             .background(Color.white.opacity(0.10),
                                         in: RoundedRectangle(cornerRadius: 12))
                             .foregroundStyle(.white)
                         if isRegister {
                             SecureField("再输一次密码", text: $confirm)
+                                .autocorrectionDisabled()
                                 .padding(14)
                                 .background(Color.white.opacity(0.10),
                                             in: RoundedRectangle(cornerRadius: 12))
@@ -90,6 +93,7 @@ struct AuthView: View {
                 }
                 .padding(.horizontal, 22)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 

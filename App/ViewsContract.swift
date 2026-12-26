@@ -10,6 +10,8 @@ struct ContractPanelView: View {
     @State private var leverage: Double = 10
     @State private var marginMode: MarginMode = .isolated
     @State private var marginText = ""
+    @State private var marginPercent: Double = 0
+    @State private var syncingMargin = false
     @State private var limitText = ""
     @State private var tpText = ""
     @State private var slText = ""
@@ -21,6 +23,7 @@ struct ContractPanelView: View {
     private var ticker: Ticker? { market.tickers[symbol] }
     private var account: UserAccount? { appStore.current }
     private var positions: [ContractPosition] { account?.contractPositions ?? [] }
+    private var contractAvailable: Double { account?.contractCash ?? 0 }
     private var openOrders: [ContractOrder] {
         (account?.contractOrders ?? []).filter { $0.status == .open }
     }
@@ -122,7 +125,50 @@ struct ContractPanelView: View {
             if isLimit {
                 inputRow(title: "限价", text: $limitText, placeholder: "价格 USDT")
             }
-            inputRow(title: "保证金 USDT", text: $marginText, placeholder: "0")
+            HStack {
+                Text("保证金 USDT").foregroundStyle(.secondary).font(.subheadline)
+                TextField("0", text: $marginText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .font(.headline.monospacedDigit())
+                    .onChange(of: marginText) { _, newValue in
+                        syncPercent(fromMarginText: newValue)
+                    }
+            }
+            .padding(12)
+            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+
+            VStack(spacing: 4) {
+                HStack {
+                    Text("按可用百分比").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text("\(Int(marginPercent))%").font(.caption.bold().monospacedDigit())
+                }
+                Slider(value: $marginPercent, in: 0...100, step: 1)
+                    .disabled(contractAvailable <= 0)
+                    .onChange(of: marginPercent) { _, _ in applyMarginPercent() }
+                HStack {
+                    ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
+                        Button("\(Int(value))%") {
+                            marginPercent = value
+                            applyMarginPercent()
+                        }
+                        .font(.caption.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(marginPercent == value
+                                    ? Color.cyan.opacity(0.25)
+                                    : Color.primary.opacity(0.05),
+                                    in: RoundedRectangle(cornerRadius: 10))
+                        .disabled(contractAvailable <= 0)
+                    }
+                }
+                if contractAvailable <= 0 {
+                    Text("合约可用为 0，先点右上角「划转」从现货划进来")
+                        .font(.caption).foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
             HStack(spacing: 10) {
                 inputRow(title: "止盈价", text: $tpText, placeholder: "可选")
                 inputRow(title: "止损价", text: $slText, placeholder: "可选")
@@ -189,6 +235,36 @@ struct ContractPanelView: View {
             isError = false
             Haptics.success()
             marginText = ""
+            marginPercent = 0
+        }
+    }
+
+    private func applyMarginPercent() {
+        if syncingMargin { syncingMargin = false; return }
+        let available: Double = contractAvailable
+        guard available > 0 else { return }
+        let amount: Double = available * marginPercent / 100.0
+        let formatted: String = String(format: "%.2f", amount)
+        if marginText != formatted {
+            syncingMargin = true
+            marginText = formatted
+        }
+    }
+
+    private func syncPercent(fromMarginText text: String) {
+        if syncingMargin { syncingMargin = false; return }
+        let available: Double = contractAvailable
+        guard available > 0, let amount: Double = Double(text) else {
+            if text.isEmpty {
+                syncingMargin = true
+                marginPercent = 0
+            }
+            return
+        }
+        let percent: Double = min(100.0, max(0.0, amount / available * 100.0))
+        if abs(percent - marginPercent) > 0.5 {
+            syncingMargin = true
+            marginPercent = percent.rounded()
         }
     }
 }
@@ -201,6 +277,7 @@ struct PositionCardView: View {
     var position: ContractPosition
     @State private var showAddMargin = false
     @State private var addMarginText = ""
+    @State private var addMarginPercent: Double = 0
     @State private var showTPSL = false
     @State private var tpText = ""
     @State private var slText = ""
@@ -293,11 +370,46 @@ struct PositionCardView: View {
                 Form {
                     TextField("金额 USDT", text: $addMarginText)
                         .keyboardType(.decimalPad)
+                    Section("按合约可用百分比") {
+                        HStack {
+                            Text("合约可用").foregroundStyle(.secondary)
+                            Spacer()
+                            Text("\(Fmt.money(appStore.current?.contractCash ?? 0)) USDT")
+                                .monospacedDigit()
+                        }
+                        Slider(value: $addMarginPercent, in: 0...100, step: 1)
+                            .disabled((appStore.current?.contractCash ?? 0) <= 0)
+                            .onChange(of: addMarginPercent) { _, _ in
+                                let available: Double = appStore.current?.contractCash ?? 0
+                                if available > 0 {
+                                    let amount: Double = available * addMarginPercent / 100.0
+                                    addMarginText = String(format: "%.2f", amount)
+                                }
+                            }
+                        HStack {
+                            ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
+                                Button("\(Int(value))%") {
+                                    addMarginPercent = value
+                                    let available: Double = appStore.current?.contractCash ?? 0
+                                    if available > 0 {
+                                        let amount: Double = available * value / 100.0
+                                        addMarginText = String(format: "%.2f", amount)
+                                    }
+                                }
+                                .font(.caption.bold())
+                                .frame(maxWidth: .infinity)
+                                .disabled((appStore.current?.contractCash ?? 0) <= 0)
+                            }
+                        }
+                        Text("当前 \(Int(addMarginPercent))%")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     Button("确定追加") {
                         if let amount = Double(addMarginText) {
                             _ = appStore.addMargin(id: position.id, amount: amount)
                         }
                         addMarginText = ""
+                        addMarginPercent = 0
                         showAddMargin = false
                     }
                 }
