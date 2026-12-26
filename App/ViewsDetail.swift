@@ -20,11 +20,26 @@ struct DetailView: View {
                         Text("合约").tag(true)
                     }
                     .pickerStyle(.segmented)
-                    Picker("", selection: $detailTab) {
-                        Text("行情").tag(0)
-                        Text("简介").tag(1)
+                    HStack(spacing: 10) {
+                        Button {
+                            detailTab = 1
+                            Haptics.tap()
+                        } label: {
+                            Label("简介", systemImage: "info.circle.fill")
+                                .font(.subheadline.bold())
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
+                        }
+                        .buttonStyle(.plain)
+                        .background(Color.cyan.opacity(detailTab == 1 ? 0.35 : 0.18),
+                                    in: Capsule())
+                        .foregroundStyle(.cyan)
+                        Picker("", selection: $detailTab) {
+                            Text("行情").tag(0)
+                            Text("简介").tag(1)
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                     if detailTab == 1 {
                         CoinIntroView(symbol: market.detailSymbol)
                     } else {

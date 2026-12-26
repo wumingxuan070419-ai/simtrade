@@ -43,19 +43,7 @@ struct RootView: View {
         .onAppear {
             market.start()
             coinInfo.start()
-            let store = appStore
-            let mkt = market
-            market.onAggTrade = { symbol, price in
-                store.handleAggTrade(symbol: symbol, price: price, prices: mkt.prices)
-            }
-            syncPositionSymbols()
             catchUp()
-        }
-        .onChange(of: appStore.current?.contractPositions.count ?? 0) { _, _ in
-            syncPositionSymbols()
-        }
-        .onChange(of: appStore.current?.contractOrders.count ?? 0) { _, _ in
-            syncPositionSymbols()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
