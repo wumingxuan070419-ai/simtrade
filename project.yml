@@ -32,8 +32,8 @@ targets:
     platform: iOS
     sources:
       - Tests
-    dependencies:
-      - target: SimTrade
+      - path: App/Models.swift
+      - path: App/TradingEngine.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wumingxuan.simtrade.tests

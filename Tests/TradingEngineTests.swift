@@ -1,5 +1,4 @@
 import XCTest
-@testable import SimTrade
 
 final class TradingEngineTests: XCTestCase {
 
