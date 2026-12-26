@@ -239,7 +239,8 @@ final class AppStore: ObservableObject {
         guard var account = current,
               let i = account.orders.firstIndex(where: { $0.id == id }),
               account.orders[i].status == .open else { return }
-        unfreeze(&account, order: account.orders[i])
+        let order = account.orders[i]
+        unfreeze(&account, order: order)
         account.orders[i].status = .cancelled
         accounts[account.username] = account
         save()
@@ -247,9 +248,9 @@ final class AppStore: ObservableObject {
 
     private func unfreeze(_ account: inout UserAccount, order: SpotOrder) {
         account.cash += order.frozenUSDT
-        if order.frozenQty > 0 {
-            account.holdings[order.symbol]?.frozenQuantity =
-                max(0, (account.holdings[order.symbol]?.frozenQuantity ?? 0) - order.frozenQty)
+        if order.frozenQty > 0, var holding = account.holdings[order.symbol] {
+            holding.frozenQuantity = max(0, holding.frozenQuantity - order.frozenQty)
+            account.holdings[order.symbol] = holding
         }
     }
 
@@ -318,8 +319,10 @@ final class AppStore: ObservableObject {
             let gross = order.quantity * fillPrice
             let fee = gross * account.feeRate
             account.cash += gross - fee
-            account.holdings[order.symbol]?.frozenQuantity =
-                max(0, (account.holdings[order.symbol]?.frozenQuantity ?? 0) - order.frozenQty)
+            if var holding = account.holdings[order.symbol] {
+                holding.frozenQuantity = max(0, holding.frozenQuantity - order.frozenQty)
+                account.holdings[order.symbol] = holding
+            }
             reduceHolding(&account, symbol: order.symbol, qty: order.quantity)
             account.trades.insert(TradeRecord(symbol: order.symbol, side: .sell, kind: kind,
                                               price: fillPrice, quantity: order.quantity, fee: fee,
