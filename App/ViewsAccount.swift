@@ -68,24 +68,7 @@ struct OrdersView: View {
         (account?.contractOrders ?? []).filter { $0.status != .open }
     }
 
-    @ViewBuilder
-    private var contractContent: some View {
-        if segment == 0 {
-            if openContractOrders.isEmpty { emptyText("没有合约挂单") }
-            ForEach(openContractOrders) { order in ContractOrderRow(order: order) }
-            ForEach(historyContractOrders) { order in ContractOrderRow(order: order) }
-        } else if segment == 1 {
-            if (account?.closedPositions ?? []).isEmpty { emptyText("没有历史仓位") }
-            ForEach(account?.closedPositions ?? []) { closed in
-                closedRow(closed)
-            }
-        } else {
-            if (account?.contractTrades ?? []).isEmpty { emptyText("还没有合约成交") }
-            ForEach(account?.contractTrades ?? []) { trade in
-                tradeRow(trade)
-            }
-        }
-    }
+    private var contractContent: some View { Text("合约") }
 
     private func closedRow(_ closed: ClosedPosition) -> some View {
         HStack(spacing: 10) {
