@@ -43,9 +43,10 @@ struct RootView: View {
         .onAppear {
             market.start()
             coinInfo.start()
-            market.onAggTrade = { [weak appStore, weak market] symbol, price in
-                guard let appStore, let market else { return }
-                appStore.handleAggTrade(symbol: symbol, price: price, prices: market.prices)
+            let store = appStore
+            let mkt = market
+            market.onAggTrade = { symbol, price in
+                store.handleAggTrade(symbol: symbol, price: price, prices: mkt.prices)
             }
             syncPositionSymbols()
             catchUp()
