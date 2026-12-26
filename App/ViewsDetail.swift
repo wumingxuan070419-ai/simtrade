@@ -48,7 +48,7 @@ struct DetailView: View {
                             .frame(height: 330)
                             .padding(10)
                             .glassCard(cornerRadius: 18)
-                        if isContract { ContractPanelView() } else { TradePanelView() }
+                        TradePanelView()
                         depthAndTrades
                     }
                 }
