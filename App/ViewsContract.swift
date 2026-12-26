@@ -129,8 +129,7 @@ struct ContractPanelView: View {
             }
 
             if let margin = Double(marginText), margin > 0 {
-                let fee = TradingEngine.contractFee(margin: margin, leverage: leverage)
-                Text("仓位价值 \(Fmt.money(margin * leverage)) USDT · 开仓手续费 \(Fmt.money(fee))（0.05%）")
+                Text("仓位价值 \(Fmt.money(margin * leverage)) USDT · 开仓手续费 \(Fmt.money(TradingEngine.contractFee(margin: margin, leverage: leverage)))（0.05%）")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -245,11 +244,12 @@ struct PositionCardView: View {
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp))
                 }
             }
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()),
-                                GridItem(.flexible())], spacing: 8) {
+            HStack(spacing: 8) {
                 cell("数量", Fmt.qty(position.quantity))
                 cell("开仓价", Fmt.price(position.entryPrice))
                 cell("标记价", Fmt.price(mark))
+            }
+            HStack(spacing: 8) {
                 cell("强平价", liqPrice.map { Fmt.price($0) } ?? "全仓")
                 cell("保证金", Fmt.money(position.margin))
                 cell("止盈/止损",

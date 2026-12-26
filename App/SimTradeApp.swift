@@ -51,10 +51,10 @@ struct RootView: View {
             syncPositionSymbols()
             catchUp()
         }
-        .onChange(of: appStore.current?.contractPositions) { _, _ in
+        .onChange(of: appStore.current?.contractPositions.count ?? 0) { _, _ in
             syncPositionSymbols()
         }
-        .onChange(of: appStore.current?.contractOrders) { _, _ in
+        .onChange(of: appStore.current?.contractOrders.count ?? 0) { _, _ in
             syncPositionSymbols()
         }
         .onChange(of: scenePhase) { _, phase in
