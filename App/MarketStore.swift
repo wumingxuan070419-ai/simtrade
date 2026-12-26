@@ -15,6 +15,10 @@ final class MarketStore: ObservableObject {
     ]
 
     @Published private(set) var tickers: [String: Ticker] = [:]
+    /// 币安全部 TRADING 状态的 USDT 现货交易对（exchangeInfo 拉取）。
+    /// 拉取完成前为空，此时 miniTicker 先接受全部 USDT 对。
+    @Published private(set) var tradingSymbols: [String] = []
+    private var tradingSet: Set<String> = []
     @Published private(set) var status: String = "未连接"
     @Published private(set) var isConnected: Bool = false
     @Published private(set) var lastUpdate: Date? = nil
@@ -46,7 +50,7 @@ final class MarketStore: ObservableObject {
         connectMarket()
         connectDetail()
         startFlushTimer()
-        Task { await loadSparklines() }
+        Task { await loadTradingSymbols() }
         Task { await loadCandles() }
     }
 
@@ -118,10 +122,10 @@ final class MarketStore: ObservableObject {
     private func handleMiniTickerArray(_ text: String) {
         guard let data = text.data(using: .utf8),
               let array = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
-        let wanted = Set(Self.symbols)
         var newFlash: [String: Int] = [:]
         for item in array {
-            guard let symbol = item["s"] as? String, wanted.contains(symbol) else { continue }
+            guard let symbol = item["s"] as? String, symbol.hasSuffix("USDT") else { continue }
+            if !tradingSet.isEmpty && !tradingSet.contains(symbol) { continue }
             let price = Double(item["c"] as? String ?? "") ?? 0
             guard price > 0 else { continue }
             if let old = tickers[symbol]?.price, old > 0, old != price {
@@ -246,12 +250,45 @@ final class MarketStore: ObservableObject {
         }
     }
 
-    private func loadSparklines() async {
-        for symbol in Self.symbols.prefix(16) {
+    private var sparklineRequested: Set<String> = []
+
+    /// 迷你走势图懒加载：只给真正显示出来的行拉，别一次拉几百个。
+    func ensureSparkline(_ symbol: String) {
+        guard sparklines[symbol] == nil, !sparklineRequested.contains(symbol) else { return }
+        sparklineRequested.insert(symbol)
+        Task {
             let fetched = await Self.fetchKlines(symbol: symbol, interval: "1h", limit: 24, startTime: nil)
             if !fetched.isEmpty {
                 sparklines[symbol] = fetched.map { $0.close }
             }
+        }
+    }
+
+    /// 拉全部 TRADING 状态的 USDT 现货交易对（含杠杆代币，保留不滤，
+    /// 它们在币安现货确实可交易；用户要的「全部」优先）。
+    func loadTradingSymbols() async {
+        guard let url = URL(string: "https://data-api.binance.vision/api/v3/exchangeInfo") else { return }
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let rows = root["symbols"] as? [[String: Any]] else { return }
+            var result: [String] = []
+            for row in rows {
+                guard let symbol = row["symbol"] as? String,
+                      row["status"] as? String == "TRADING",
+                      row["quoteAsset"] as? String == "USDT" else { continue }
+                if let spot = row["isSpotTradingAllowed"] as? Bool, !spot { continue }
+                result.append(symbol)
+            }
+            if !result.isEmpty {
+                tradingSymbols = result.sorted()
+                tradingSet = Set(result)
+                // 清掉不在交易列表里的旧 ticker
+                tickers = tickers.filter { tradingSet.contains($0.key) }
+            }
+        } catch {
+            // 拉不到就继续用 miniTicker 的全部 USDT 对，不阻塞
         }
     }
 

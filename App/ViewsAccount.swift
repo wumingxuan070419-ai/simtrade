@@ -67,6 +67,7 @@ struct OrdersView: View {
 
     private func orderRow(_ order: SpotOrder, cancellable: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
+            CoinIconView(symbol: order.symbol, size: 30)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(order.symbol).font(.headline)
@@ -112,7 +113,8 @@ struct OrdersView: View {
     }
 
     private func tradeRow(_ trade: TradeRecord) -> some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .top, spacing: 10) {
+            CoinIconView(symbol: trade.symbol, size: 30)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(trade.symbol).font(.headline)
@@ -245,7 +247,8 @@ struct AssetsView: View {
         let value = holding.quantity * price
         let pnl = (price - holding.avgCost) * holding.quantity
         let pnlPct = holding.avgCost > 0 ? (price / holding.avgCost - 1) * 100 : 0
-        return HStack {
+        return HStack(spacing: 10) {
+            CoinIconView(symbol: holding.symbol, size: 34)
             VStack(alignment: .leading, spacing: 3) {
                 Text(holding.symbol).font(.headline)
                 Text("数量 \(Fmt.qty(holding.quantity)) · 均价 \(Fmt.price(holding.avgCost))")

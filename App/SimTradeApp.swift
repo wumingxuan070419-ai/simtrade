@@ -4,12 +4,14 @@ import SwiftUI
 struct SimTradeApp: App {
     @StateObject private var appStore = AppStore()
     @StateObject private var market = MarketStore()
+    @StateObject private var coinInfo = CoinInfoStore()
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(appStore)
                 .environmentObject(market)
+                .environmentObject(coinInfo)
         }
     }
 }
@@ -17,6 +19,7 @@ struct SimTradeApp: App {
 struct RootView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
+    @EnvironmentObject var coinInfo: CoinInfoStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 0
 
@@ -39,6 +42,7 @@ struct RootView: View {
         .preferredColorScheme(colorScheme)
         .onAppear {
             market.start()
+            coinInfo.start()
             catchUp()
         }
         .onChange(of: scenePhase) { _, phase in

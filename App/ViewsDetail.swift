@@ -4,6 +4,7 @@ struct DetailView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
     @State private var showSymbolPicker = false
+    @State private var detailTab = 0 // 0 行情 1 简介
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -13,13 +14,22 @@ struct DetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     priceHeader
-                    intervalPicker
-                    CandleChartView(candles: market.candles, redUp: redUp)
-                        .frame(height: 330)
-                        .padding(10)
-                        .glassCard(cornerRadius: 18)
-                    TradePanelView()
-                    depthAndTrades
+                    Picker("", selection: $detailTab) {
+                        Text("行情").tag(0)
+                        Text("简介").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    if detailTab == 1 {
+                        CoinIntroView(symbol: market.detailSymbol)
+                    } else {
+                        intervalPicker
+                        CandleChartView(candles: market.candles, redUp: redUp)
+                            .frame(height: 330)
+                            .padding(10)
+                            .glassCard(cornerRadius: 18)
+                        TradePanelView()
+                        depthAndTrades
+                    }
                 }
                 .padding(16)
             }
@@ -45,7 +55,8 @@ struct DetailView: View {
 
     private var priceHeader: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                CoinIconView(symbol: market.detailSymbol, size: 40)
                 if let ticker {
                     PriceText(value: ticker.price,
                               flashDirection: market.flash[ticker.symbol] ?? 0,
@@ -175,16 +186,26 @@ struct SymbolPickerView: View {
     @State private var search = ""
     var onPick: (String) -> Void
 
+    private var pickerSymbols: [String] {
+        let all = market.tradingSymbols.isEmpty
+            ? Array(market.tickers.keys)
+            : market.tradingSymbols
+        let filtered = search.isEmpty ? all
+            : all.filter { $0.localizedCaseInsensitiveContains(search) }
+        return filtered.sorted {
+            (market.tickers[$0]?.quoteVolume ?? 0) > (market.tickers[$1]?.quoteVolume ?? 0)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
-                ForEach(MarketStore.symbols.filter {
-                    search.isEmpty || $0.localizedCaseInsensitiveContains(search)
-                }, id: \.self) { symbol in
+                ForEach(pickerSymbols, id: \.self) { symbol in
                     Button {
                         onPick(symbol)
                     } label: {
-                        HStack {
+                        HStack(spacing: 10) {
+                            CoinIconView(symbol: symbol, size: 28)
                             Text(symbol).foregroundStyle(.primary)
                             Spacer()
                             if let ticker = market.tickers[symbol] {
@@ -225,7 +246,7 @@ struct CandleChartView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             } else {
-                Text("双指缩放 · 按住拖动看十字光标 · 黄线 MA7 紫线 MA25")
+                Text("双指缩放 · 长按拖动看十字光标 · 黄线 MA7 紫线 MA25")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -234,16 +255,18 @@ struct CandleChartView: View {
                     draw(context: context, size: size)
                 }
                 .gesture(
-                    DragGesture(minimumDistance: 0)
+                    // 长按 0.35 秒才出十字光标；普通上下滑动交给页面滚动
+                    LongPressGesture(minimumDuration: 0.35)
+                        .sequenced(before: DragGesture(minimumDistance: 0))
                         .onChanged { value in
-                            guard !visible.isEmpty else { return }
-                            let ratio = value.location.x / max(geo.size.width, 1)
+                            guard case .second(true, let drag?) = value, !visible.isEmpty else { return }
+                            let ratio = drag.location.x / max(geo.size.width, 1)
                             let index = Int(ratio * CGFloat(visible.count))
                             crosshairIndex = min(max(index, 0), visible.count - 1)
                         }
                         .onEnded { _ in crosshairIndex = nil }
                 )
-                .gesture(
+                .simultaneousGesture(
                     MagnificationGesture()
                         .onChanged { scale in
                             let delta = scale / lastScale
@@ -361,7 +384,8 @@ struct TradePanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            HStack(spacing: 8) {
+                CoinIconView(symbol: symbol, size: 26)
                 Text("现货交易").font(.headline)
                 SimBadge()
                 Spacer()
@@ -531,6 +555,76 @@ struct TradePanelView: View {
             Haptics.success()
             amountText = ""
             percent = 0
+        }
+    }
+}
+
+
+// MARK: - 币种简介（CoinGecko）
+
+struct CoinIntroView: View {
+    @EnvironmentObject var coinInfo: CoinInfoStore
+    var symbol: String
+
+    private var base: String { CoinInfoStore.base(of: symbol) }
+    private var info: CoinInfo? { coinInfo.infos[base] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                CoinIconView(symbol: symbol, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(info?.name ?? base).font(.title3.bold())
+                    Text(symbol).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                SimBadge()
+            }
+            if let info {
+                Text(info.description.isEmpty ? "暂无" : info.description)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                Divider()
+                infoRow("市值", info.marketCap.map { "$" + Fmt.compact($0) } ?? "暂无")
+                infoRow("流通量", info.circulatingSupply.map { Fmt.compact($0) } ?? "暂无")
+                infoRow("发行总量", info.totalSupply.map { Fmt.compact($0) } ?? "暂无")
+                if let homepage = info.homepage, let url = URL(string: homepage) {
+                    HStack {
+                        Text("官网").foregroundStyle(.secondary)
+                        Spacer()
+                        Link(homepage, destination: url)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                    }
+                } else {
+                    infoRow("官网", "暂无")
+                }
+            } else if coinInfo.loadingInfo.contains(base) {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("正在从 CoinGecko 取简介（限流排队中）…")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            } else {
+                Text("暂无").foregroundStyle(.secondary)
+            }
+            Text("数据来自 CoinGecko")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 18)
+        .onAppear { coinInfo.requestInfo(symbol: symbol) }
+        .onChange(of: symbol) { _, newSymbol in
+            coinInfo.requestInfo(symbol: newSymbol)
+        }
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text(value).font(.subheadline.monospacedDigit())
         }
     }
 }

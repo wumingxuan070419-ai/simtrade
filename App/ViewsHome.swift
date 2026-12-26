@@ -222,7 +222,7 @@ struct HomeView: View {
                     market.setDetailSymbol(ticker.symbol)
                     tab = 2
                 } label: {
-                    TickerRow(ticker: ticker)
+                    TickerRow(ticker: ticker, showSparkline: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -237,6 +237,7 @@ struct TickerRow: View {
     @EnvironmentObject var market: MarketStore
     var ticker: Ticker
     var showStar: Bool = false
+    var showSparkline: Bool = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -250,6 +251,7 @@ struct TickerRow: View {
                 }
                 .buttonStyle(.plain)
             }
+            CoinIconView(symbol: ticker.symbol, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(ticker.base)/USDT").font(.headline)
                 Text("24h量 \(Fmt.compact(ticker.quoteVolume))")
@@ -277,6 +279,7 @@ struct TickerRow: View {
         .padding(.horizontal, 12)
         .background(Color.primary.opacity(0.04),
                     in: RoundedRectangle(cornerRadius: 14))
+        .onAppear { if showSparkline { market.ensureSparkline(ticker.symbol) } }
     }
 }
 
@@ -291,7 +294,7 @@ struct MarketView: View {
     @State private var sortMode = "成交额"
 
     private var rows: [Ticker] {
-        var list = MarketStore.symbols.compactMap { market.tickers[$0] }
+        var list = Array(market.tickers.values)
         if favoritesOnly {
             let favs = Set(appStore.current?.favorites ?? [])
             list = list.filter { favs.contains($0.symbol) }

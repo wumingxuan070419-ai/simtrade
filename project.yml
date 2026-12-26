@@ -13,6 +13,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: TIDEX
+        UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
