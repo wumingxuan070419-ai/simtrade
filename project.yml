@@ -12,13 +12,19 @@ targets:
     preBuildScripts:
       - name: Surface inner test failure
         script: |
-          if [ ! -f /tmp/simtrade-inner-test-ran ]; then
-            touch /tmp/simtrade-inner-test-ran
+          if [ ! -f /tmp/simtrade-inner-ran ]; then
+            touch /tmp/simtrade-inner-ran
             DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro( Max)?)?' | head -1)
             echo "::notice::INNER-DEVICE-$DEVICE"
-            xcodebuild test -project SimTrade.xcodeproj -scheme SimTrade -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath /tmp/simtrade-inner-dd CODE_SIGNING_ALLOWED=NO > /tmp/simtrade-inner-test.log 2>&1
-            echo "::notice::INNER-TEST-EXIT-$?"
-            grep -E "error:|warning: .*failed|FAIL|Failed|failed|Crash|crash|Test Suite|Executed|Unable|unable|No such|not found|Signing|provisioning" /tmp/simtrade-inner-test.log | tail -30 | sed 's/%/%25/g' | while IFS= read -r line; do echo "::error::$line"; done
+            xcodebuild build-for-testing -project SimTrade.xcodeproj -scheme SimTrade -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath /tmp/simtrade-inner-dd CODE_SIGNING_ALLOWED=NO > /tmp/simtrade-inner-build.log 2>&1
+            BUILD_EXIT=$?
+            echo "::notice::INNER-BUILD-FOR-TESTING-EXIT-$BUILD_EXIT"
+            grep -E "error:|warning: .*failed|FAIL|Failed|failed" /tmp/simtrade-inner-build.log | tail -40 | sed 's/%/%25/g' | while IFS= read -r line; do echo "::error::BUILD $line"; done
+            if [ "$BUILD_EXIT" = "0" ]; then
+              xcodebuild test-without-building -project SimTrade.xcodeproj -scheme SimTrade -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath /tmp/simtrade-inner-dd CODE_SIGNING_ALLOWED=NO > /tmp/simtrade-inner-test.log 2>&1
+              echo "::notice::INNER-TEST-EXIT-$?"
+              grep -E "error:|FAIL|Failed|failed|Crash|crash|Test Suite|Executed|Unable|unable|not found|Signing|provisioning" /tmp/simtrade-inner-test.log | tail -40 | sed 's/%/%25/g' | while IFS= read -r line; do echo "::error::TEST $line"; done
+            fi
           fi
           true
     info:
