@@ -288,30 +288,40 @@ struct PositionCardView: View {
         }
         .padding(14)
         .glassCard(cornerRadius: 16)
-        .alert("追加保证金", isPresented: $showAddMargin) {
-            TextField("金额 USDT", text: $addMarginText)
-                .keyboardType(.decimalPad)
-            Button("确定") {
-                if let amount = Double(addMarginText) {
-                    _ = appStore.addMargin(id: position.id, amount: amount)
+        .sheet(isPresented: $showAddMargin) {
+            NavigationStack {
+                Form {
+                    TextField("金额 USDT", text: $addMarginText)
+                        .keyboardType(.decimalPad)
+                    Button("确定追加") {
+                        if let amount = Double(addMarginText) {
+                            _ = appStore.addMargin(id: position.id, amount: amount)
+                        }
+                        addMarginText = ""
+                        showAddMargin = false
+                    }
                 }
-                addMarginText = ""
+                .navigationTitle("追加保证金")
             }
-            Button("取消", role: .cancel) { addMarginText = "" }
-        } message: {
-            Text("从合约可用余额划入这个仓位")
+            .presentationDetents([.medium])
         }
-        .alert("止盈止损", isPresented: $showTPSL) {
-            TextField("止盈价（空着取消）", text: $tpText)
-                .keyboardType(.decimalPad)
-            TextField("止损价（空着取消）", text: $slText)
-                .keyboardType(.decimalPad)
-            Button("确定") {
-                appStore.setTakeProfitStopLoss(id: position.id,
-                                               takeProfit: Double(tpText),
-                                               stopLoss: Double(slText))
+        .sheet(isPresented: $showTPSL) {
+            NavigationStack {
+                Form {
+                    TextField("止盈价（空着取消）", text: $tpText)
+                        .keyboardType(.decimalPad)
+                    TextField("止损价（空着取消）", text: $slText)
+                        .keyboardType(.decimalPad)
+                    Button("确定") {
+                        appStore.setTakeProfitStopLoss(id: position.id,
+                                                       takeProfit: Double(tpText),
+                                                       stopLoss: Double(slText))
+                        showTPSL = false
+                    }
+                }
+                .navigationTitle("止盈止损")
             }
-            Button("取消", role: .cancel) {}
+            .presentationDetents([.medium])
         }
     }
 
