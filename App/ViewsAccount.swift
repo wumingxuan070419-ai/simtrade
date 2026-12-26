@@ -283,7 +283,40 @@ struct AssetsView: View {
         .glassCard(cornerRadius: 20)
     }
 
-    private var contractCard: some View { Text("合约账户") }
+    private var contractCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("合约账户").font(.headline)
+                SimBadge()
+                Spacer()
+                Text("持仓 \(account?.contractPositions.count ?? 0) 个")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("合约权益").font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.money(account?.contractEquity(prices: market.prices) ?? 0))
+                        .font(.headline.monospacedDigit())
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("可用").font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.money(account?.contractCash ?? 0))
+                        .font(.headline.monospacedDigit())
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("委托冻结").font(.caption).foregroundStyle(.secondary)
+                    Text(Fmt.money(account?.contractFrozen ?? 0))
+                        .font(.headline.monospacedDigit())
+                }
+            }
+            Text("现货与合约之间在交易页合约面板里划转。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 18)
+    }
+
     private var equityChart: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("盈亏曲线").font(.headline)

@@ -9,6 +9,12 @@ targets:
     platform: iOS
     sources:
       - App
+    preBuildScripts:
+      - name: Surface typecheck errors
+        script: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          xcrun swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios17.0-simulator App/*.swift 2>&1 | grep -E "error:" | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+          true
     info:
       path: App/Info.plist
       properties:
