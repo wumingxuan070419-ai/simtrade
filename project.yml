@@ -12,8 +12,11 @@ targets:
     preBuildScripts:
       - name: Surface typecheck errors
         script: |
+          echo "::notice::TYPECHECK-START"
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          xcrun swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios17.0-simulator App/*.swift 2>&1 | grep -E "error:" | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+          xcrun swiftc -typecheck -sdk "$SDK" -target arm64-apple-ios17.0-simulator App/*.swift > /tmp/tc.log 2>&1
+          echo "::notice::TYPECHECK-EXIT-$?"
+          grep -E "error:" /tmp/tc.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
           true
     info:
       path: App/Info.plist
