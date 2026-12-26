@@ -9,6 +9,18 @@ targets:
     platform: iOS
     sources:
       - App
+    preBuildScripts:
+      - name: Surface test failure
+        script: |
+          if [ -z "$SIMTRADE_INNER" ]; then
+            export SIMTRADE_INNER=1
+            DEVICE=$(xcrun simctl list devices available | grep -Eo 'iPhone [0-9]+( Pro( Max)?)?' | head -1)
+            echo "::notice::DEVICE-$DEVICE"
+            xcodebuild test -project SimTrade.xcodeproj -scheme SimTrade -destination "platform=iOS Simulator,name=$DEVICE" -derivedDataPath /tmp/inner-dd CODE_SIGNING_ALLOWED=NO > /tmp/test.log 2>&1
+            echo "::notice::INNER-TEST-EXIT-$?"
+            grep -E "error:|failed|FAIL|Crash|crash|Test Suite|Executed" /tmp/test.log | tail -20 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          true
     info:
       path: App/Info.plist
       properties:
