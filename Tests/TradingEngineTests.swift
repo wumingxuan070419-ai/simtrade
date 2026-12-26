@@ -1,6 +1,7 @@
 import XCTest
 @testable import SimTrade
 
+// 合约公式与现货盘口成交的单元测试（1/50/100 倍杠杆）。
 final class TradingEngineTests: XCTestCase {
 
     // MARK: 现货市价按盘口成交
