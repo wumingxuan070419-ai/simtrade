@@ -12,7 +12,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: 星潮模拟盘
+        CFBundleDisplayName: TIDEX
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:

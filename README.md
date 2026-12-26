@@ -1,4 +1,4 @@
-# 星潮模拟交易所（模拟盘）
+# TIDEX（模拟盘）
 
 构建：GitHub Actions `Build unsigned IPA`，产物为未签名 IPA，用全能签签名安装。
 

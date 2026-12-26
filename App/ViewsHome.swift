@@ -22,7 +22,7 @@ struct AuthView: View {
                     Image(systemName: "water.waves")
                         .font(.system(size: 54))
                         .foregroundStyle(.cyan)
-                    Text("星潮模拟交易所")
+                    Text("TIDEX")
                         .font(.largeTitle.bold())
                         .foregroundStyle(.white)
                     HStack(spacing: 8) {
@@ -138,7 +138,7 @@ struct HomeView: View {
                 }
                 .padding(16)
             }
-            .navigationTitle("星潮模拟交易所")
+            .navigationTitle("TIDEX")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { SimBadge() }
             }
