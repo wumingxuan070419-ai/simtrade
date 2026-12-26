@@ -218,16 +218,16 @@ extension AppStore {
             var reason: String? = nil
             var closePrice = price
             if let tp = position.takeProfit,
-               position.isLong ? price >= tp : price <= tp {
+               (position.isLong ? price >= tp : price <= tp) {
                 reason = "止盈"
             } else if let sl = position.stopLoss,
-                      position.isLong ? price <= sl : price >= sl {
+                      (position.isLong ? price <= sl : price >= sl) {
                 reason = "止损"
             } else if position.marginMode == .isolated {
                 let liq = TradingEngine.isolatedLiquidationPrice(
                     isLong: position.isLong, entryPrice: position.entryPrice,
                     quantity: position.quantity, margin: position.margin)
-                if position.isLong ? price <= liq : price >= liq {
+                if (position.isLong ? price <= liq : price >= liq) {
                     reason = "强平"
                     closePrice = liq > 0 ? liq : price
                 }
@@ -293,18 +293,18 @@ extension AppStore {
                     let liq = TradingEngine.isolatedLiquidationPrice(
                         isLong: position.isLong, entryPrice: position.entryPrice,
                         quantity: position.quantity, margin: position.margin)
-                    if position.isLong ? adverse <= liq : adverse >= liq {
+                    if (position.isLong ? adverse <= liq : adverse >= liq) {
                         reason = "强平（离线补算）"
                         closePrice = liq > 0 ? liq : adverse
                     }
                 }
                 if reason == nil, let sl = position.stopLoss,
-                   position.isLong ? adverse <= sl : adverse >= sl {
+                   (position.isLong ? adverse <= sl : adverse >= sl) {
                     reason = "止损（离线补算）"
                     closePrice = sl
                 }
                 if reason == nil, let tp = position.takeProfit,
-                   position.isLong ? favorable >= tp : favorable <= tp {
+                   (position.isLong ? favorable >= tp : favorable <= tp) {
                     reason = "止盈（离线补算）"
                     closePrice = tp
                 }
