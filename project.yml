@@ -39,6 +39,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.wumingxuan.simtrade.tests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
+        TEST_HOST: ""
+        BUNDLE_LOADER: "" 
 schemes:
   SimTrade:
     build:
@@ -46,5 +48,6 @@ schemes:
         SimTrade: all
         SimTradeTests: [test]
     test:
-      targets: []
+      targets:
+        - SimTradeTests
       gatherCoverageData: false
