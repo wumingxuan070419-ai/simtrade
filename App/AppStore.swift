@@ -1,0 +1,395 @@
+import Foundation
+import CryptoKit
+
+/// 虚拟账号 + 模拟账户。所有数据只存 App 沙盒文件，
+/// 不用 Keychain、不用 iCloud，并关闭系统备份。卸载即全部消失。
+@MainActor
+final class AppStore: ObservableObject {
+    @Published private(set) var accounts: [String: UserAccount] = [:]
+    @Published private(set) var currentUsername: String? = nil
+    @Published var toast: String? = nil
+
+    var current: UserAccount? {
+        guard let name = currentUsername else { return nil }
+        return accounts[name]
+    }
+
+    private var directory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("SimTrade", isDirectory: true)
+    }
+    private var accountsFile: URL { directory.appendingPathComponent("accounts.json") }
+    private var sessionFile: URL { directory.appendingPathComponent("session.json") }
+
+    init() {
+        load()
+    }
+
+    // MARK: - 持久化（沙盒 + 禁备份）
+
+    private func prepareDirectory() {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        excludeFromBackup(directory)
+    }
+    private func excludeFromBackup(_ url: URL) {
+        var u = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? u.setResourceValues(values)
+    }
+    private func load() {
+        prepareDirectory()
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let data = try? Data(contentsOf: accountsFile),
+           let decoded = try? decoder.decode([String: UserAccount].self, from: data) {
+            accounts = decoded
+        }
+        if let data = try? Data(contentsOf: sessionFile),
+           let name = try? decoder.decode(String.self, from: data),
+           accounts[name] != nil {
+            currentUsername = name
+        }
+    }
+    func save() {
+        prepareDirectory()
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(accounts) {
+            try? data.write(to: accountsFile, options: .atomic)
+            excludeFromBackup(accountsFile)
+        }
+        if let name = currentUsername, let data = try? encoder.encode(name) {
+            try? data.write(to: sessionFile, options: .atomic)
+            excludeFromBackup(sessionFile)
+        } else {
+            try? FileManager.default.removeItem(at: sessionFile)
+        }
+    }
+
+    // MARK: - 密码哈希（加盐 SHA-256，只存哈希）
+
+    private func hash(password: String, salt: String) -> String {
+        let digest = SHA256.hash(data: Data((salt + "|" + password).utf8))
+        return digest.map { String(format: "%02x", $0) }.joined()
+    }
+
+    // MARK: - 注册 / 登录 / 退出 / 改密
+
+    func register(username: String, password: String) -> String? {
+        let name = username.trimmingCharacters(in: .whitespaces)
+        if name.count < 3 { return "用户名至少 3 个字符" }
+        if password.count < 6 { return "密码至少 6 位" }
+        if accounts[name] != nil { return "这个用户名已被注册（本机）" }
+        let salt = UUID().uuidString
+        var account = UserAccount(username: name, salt: salt,
+                                  passwordHash: hash(password: password, salt: salt))
+        account.dayStartDay = Self.todayKey()
+        account.equityHistory = [EquityPoint(time: Date(), equity: 10_000)]
+        accounts[name] = account
+        currentUsername = name
+        save()
+        return nil
+    }
+
+    func login(username: String, password: String) -> String? {
+        let name = username.trimmingCharacters(in: .whitespaces)
+        guard let account = accounts[name] else { return "账号不存在，先注册" }
+        guard hash(password: password, salt: account.salt) == account.passwordHash else {
+            return "密码不对"
+        }
+        currentUsername = name
+        save()
+        return nil
+    }
+
+    func logout() {
+        touchLastActive()
+        currentUsername = nil
+        save()
+    }
+
+    func changePassword(old: String, new: String) -> String? {
+        guard var account = current else { return "未登录" }
+        guard hash(password: old, salt: account.salt) == account.passwordHash else {
+            return "旧密码不对"
+        }
+        if new.count < 6 { return "新密码至少 6 位" }
+        account.salt = UUID().uuidString
+        account.passwordHash = hash(password: new, salt: account.salt)
+        accounts[account.username] = account
+        save()
+        return nil
+    }
+
+    func resetAccount() {
+        guard var account = current else { return }
+        account.cash = 10_000
+        account.holdings = [:]
+        account.orders = []
+        account.trades = []
+        account.dayStartEquity = 10_000
+        account.dayStartDay = Self.todayKey()
+        account.equityHistory = [EquityPoint(time: Date(), equity: 10_000)]
+        account.lastActive = Date()
+        accounts[account.username] = account
+        save()
+    }
+
+    func updateSettings(redUp: Bool? = nil, appearance: String? = nil, feeRate: Double? = nil) {
+        guard var account = current else { return }
+        if let redUp { account.redUp = redUp }
+        if let appearance { account.appearance = appearance }
+        if let feeRate { account.feeRate = min(max(feeRate, 0), 0.01) }
+        accounts[account.username] = account
+        save()
+    }
+
+    func toggleFavorite(_ symbol: String) {
+        guard var account = current else { return }
+        if let i = account.favorites.firstIndex(of: symbol) {
+            account.favorites.remove(at: i)
+        } else {
+            account.favorites.append(symbol)
+        }
+        accounts[account.username] = account
+        save()
+    }
+
+    static func todayKey() -> String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Date())
+    }
+
+    private func touchLastActive() {
+        guard var account = current else { return }
+        account.lastActive = Date()
+        accounts[account.username] = account
+    }
+
+    // MARK: - 现货下单
+
+    /// 市价买：花 amountUSDT，按卖盘成交。
+    func marketBuy(symbol: String, amountUSDT: Double, asks: [BookLevel]) -> String? {
+        guard var account = current else { return "未登录" }
+        if amountUSDT <= 0 { return "金额要大于 0" }
+        if amountUSDT > account.cash { return "可用余额不足" }
+        guard let fill = TradingEngine.marketBuy(amountUSDT: amountUSDT, asks: asks,
+                                                 feeRate: account.feeRate) else {
+            return asks.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小金额"
+        }
+        account.cash -= fill.spent
+        addHolding(&account, symbol: symbol, qty: fill.qty, price: fill.avgPrice)
+        account.trades.insert(TradeRecord(symbol: symbol, side: .buy, kind: "市价",
+                                          price: fill.avgPrice, quantity: fill.qty,
+                                          fee: fill.fee, total: fill.spent), at: 0)
+        accounts[account.username] = account
+        save()
+        return nil
+    }
+
+    /// 市价卖：卖 quantity 个币，按买盘成交。
+    func marketSell(symbol: String, quantity: Double, bids: [BookLevel]) -> String? {
+        guard var account = current else { return "未登录" }
+        let available = account.holdings[symbol]?.available ?? 0
+        if quantity <= 0 { return "数量要大于 0" }
+        if quantity > available + 0.00000001 { return "可用持仓不足" }
+        guard let fill = TradingEngine.marketSell(quantity: quantity, bids: bids,
+                                                  feeRate: account.feeRate) else {
+            return bids.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小数量"
+        }
+        account.cash += fill.proceeds
+        reduceHolding(&account, symbol: symbol, qty: quantity)
+        account.trades.insert(TradeRecord(symbol: symbol, side: .sell, kind: "市价",
+                                          price: fill.avgPrice, quantity: quantity,
+                                          fee: fill.fee, total: fill.proceeds), at: 0)
+        accounts[account.username] = account
+        save()
+        return nil
+    }
+
+    /// 限价 / 止盈 / 止损挂单。买单冻结 USDT，卖单冻结币。
+    func placeConditional(symbol: String, side: OrderSide, type: OrderType,
+                          price: Double, amountUSDT: Double, quantity: Double) -> String? {
+        guard var account = current else { return "未登录" }
+        if price <= 0 { return "价格要大于 0" }
+        var order = SpotOrder(symbol: symbol, side: side, type: type, price: price, quantity: 0)
+        if side == .buy {
+            if amountUSDT <= 0 { return "金额要大于 0" }
+            if amountUSDT > account.cash { return "可用余额不足" }
+            account.cash -= amountUSDT
+            order.frozenUSDT = amountUSDT
+            order.quantity = amountUSDT * (1 - account.feeRate) / price
+        } else {
+            let available = account.holdings[symbol]?.available ?? 0
+            if quantity <= 0 { return "数量要大于 0" }
+            if quantity > available + 0.00000001 { return "可用持仓不足" }
+            account.holdings[symbol]?.frozenQuantity += quantity
+            order.frozenQty = quantity
+            order.quantity = quantity
+        }
+        account.orders.insert(order, at: 0)
+        accounts[account.username] = account
+        save()
+        return nil
+    }
+
+    func cancelOrder(_ id: UUID) {
+        guard var account = current,
+              let i = account.orders.firstIndex(where: { $0.id == id }),
+              account.orders[i].status == .open else { return }
+        unfreeze(&account, order: account.orders[i])
+        account.orders[i].status = .cancelled
+        accounts[account.username] = account
+        save()
+    }
+
+    private func unfreeze(_ account: inout UserAccount, order: SpotOrder) {
+        account.cash += order.frozenUSDT
+        if order.frozenQty > 0 {
+            account.holdings[order.symbol]?.frozenQuantity =
+                max(0, (account.holdings[order.symbol]?.frozenQuantity ?? 0) - order.frozenQty)
+        }
+    }
+
+    private func addHolding(_ account: inout UserAccount, symbol: String, qty: Double, price: Double) {
+        var holding = account.holdings[symbol] ?? Holding(symbol: symbol)
+        let totalCost = holding.avgCost * holding.quantity + price * qty
+        holding.quantity += qty
+        holding.avgCost = holding.quantity > 0 ? totalCost / holding.quantity : 0
+        account.holdings[symbol] = holding
+    }
+
+    private func reduceHolding(_ account: inout UserAccount, symbol: String, qty: Double) {
+        guard var holding = account.holdings[symbol] else { return }
+        holding.quantity = max(0, holding.quantity - qty)
+        if holding.quantity < 0.00000001 {
+            holding.quantity = 0
+            holding.avgCost = 0
+        }
+        account.holdings[symbol] = holding
+    }
+
+    // MARK: - 挂单触发（实时价 + 离线 K 线补算共用）
+
+    private func shouldFill(order: SpotOrder, price: Double) -> Bool {
+        switch (order.type, order.side) {
+        case (.limit, .buy): return price <= order.price
+        case (.limit, .sell): return price >= order.price
+        case (.takeProfit, .sell): return price >= order.price
+        case (.stopLoss, .sell): return price <= order.price
+        case (.takeProfit, .buy): return price <= order.price
+        case (.stopLoss, .buy): return price >= order.price
+        case (.market, _): return false
+        }
+    }
+
+    /// 用一根 K 线的高低价判断离线期间是否触及。
+    private func shouldFill(order: SpotOrder, candle: Candle) -> Bool {
+        switch (order.type, order.side) {
+        case (.limit, .buy), (.takeProfit, .buy), (.stopLoss, .sell):
+            return candle.low <= order.price
+        case (.limit, .sell), (.takeProfit, .sell), (.stopLoss, .buy):
+            return candle.high >= order.price
+        case (.market, _):
+            return false
+        }
+    }
+
+    private func fillOrder(_ account: inout UserAccount, index: Int, fillPrice: Double, at time: Date) {
+        var order = account.orders[index]
+        let kind: String
+        switch order.type {
+        case .limit: kind = "限价"
+        case .takeProfit: kind = "止盈"
+        case .stopLoss: kind = "止损"
+        case .market: kind = "市价"
+        }
+        if order.side == .buy {
+            let fee = order.frozenUSDT * account.feeRate
+            let qty = (order.frozenUSDT - fee) / fillPrice
+            addHolding(&account, symbol: order.symbol, qty: qty, price: fillPrice)
+            account.trades.insert(TradeRecord(symbol: order.symbol, side: .buy, kind: kind,
+                                              price: fillPrice, quantity: qty, fee: fee,
+                                              total: order.frozenUSDT, time: time), at: 0)
+            order.quantity = qty
+        } else {
+            let gross = order.quantity * fillPrice
+            let fee = gross * account.feeRate
+            account.cash += gross - fee
+            account.holdings[order.symbol]?.frozenQuantity =
+                max(0, (account.holdings[order.symbol]?.frozenQuantity ?? 0) - order.frozenQty)
+            reduceHolding(&account, symbol: order.symbol, qty: order.quantity)
+            account.trades.insert(TradeRecord(symbol: order.symbol, side: .sell, kind: kind,
+                                              price: fillPrice, quantity: order.quantity, fee: fee,
+                                              total: gross - fee, time: time), at: 0)
+        }
+        order.status = .filled
+        order.filledAt = time
+        order.avgPrice = fillPrice
+        order.frozenUSDT = 0
+        order.frozenQty = 0
+        account.orders[index] = order
+    }
+
+    /// 实时行情驱动：检查挂单、更新今日盈亏基准、记录权益曲线、记 lastActive。
+    func onTick(prices: [String: Double]) {
+        guard var account = current, !prices.isEmpty else { return }
+        var changed = false
+        for i in account.orders.indices where account.orders[i].status == .open {
+            let order = account.orders[i]
+            if let price = prices[order.symbol], price > 0, shouldFill(order: order, price: price) {
+                // 限价单按挂单价或更优价成交；止盈止损按触发后现价成交
+                let fillPrice = order.type == .limit
+                    ? (order.side == .buy ? min(price, order.price) : max(price, order.price))
+                    : price
+                fillOrder(&account, index: i, fillPrice: fillPrice, at: Date())
+                changed = true
+            }
+        }
+        let equity = account.equity(prices: prices)
+        if account.dayStartDay != Self.todayKey() {
+            account.dayStartDay = Self.todayKey()
+            account.dayStartEquity = equity
+            changed = true
+        }
+        if let last = account.equityHistory.last {
+            if Date().timeIntervalSince(last.time) >= 300 {
+                account.equityHistory.append(EquityPoint(time: Date(), equity: equity))
+                if account.equityHistory.count > 500 {
+                    account.equityHistory.removeFirst(account.equityHistory.count - 500)
+                }
+                changed = true
+            }
+        } else {
+            account.equityHistory = [EquityPoint(time: Date(), equity: equity)]
+            changed = true
+        }
+        account.lastActive = Date()
+        accounts[account.username] = account
+        if changed { save() }
+    }
+
+    /// 重新打开时，用离线期间 K 线补算挂单成交（按挂单价成交）。
+    func catchUpOffline(candlesBySymbol: [String: [Candle]]) {
+        guard var account = current else { return }
+        var changed = false
+        for i in account.orders.indices where account.orders[i].status == .open {
+            let order = account.orders[i]
+            guard let candles = candlesBySymbol[order.symbol] else { continue }
+            for candle in candles where candle.time >= order.createdAt {
+                if shouldFill(order: order, candle: candle) {
+                    fillOrder(&account, index: i, fillPrice: order.price, at: candle.time)
+                    changed = true
+                    break
+                }
+            }
+        }
+        if changed {
+            accounts[account.username] = account
+            save()
+            toast = "已按离线期间行情补算挂单"
+        }
+    }
+}

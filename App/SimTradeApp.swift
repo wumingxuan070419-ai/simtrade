@@ -1,0 +1,109 @@
+import SwiftUI
+
+@main
+struct SimTradeApp: App {
+    @StateObject private var appStore = AppStore()
+    @StateObject private var market = MarketStore()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(appStore)
+                .environmentObject(market)
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var appStore: AppStore
+    @EnvironmentObject var market: MarketStore
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var tab = 0
+
+    private var colorScheme: ColorScheme? {
+        switch appStore.current?.appearance ?? "dark" {
+        case "light": return .light
+        case "system": return nil
+        default: return .dark
+        }
+    }
+
+    var body: some View {
+        Group {
+            if appStore.current == nil {
+                AuthView()
+            } else {
+                MainTabView(tab: $tab)
+            }
+        }
+        .preferredColorScheme(colorScheme)
+        .onAppear {
+            market.start()
+            catchUp()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                market.reconnectNow()
+                catchUp()
+            }
+        }
+        .onChange(of: market.tickers) { _, _ in
+            appStore.onTick(prices: market.prices)
+        }
+        .onChange(of: appStore.currentUsername) { _, _ in
+            catchUp()
+        }
+        .alert("提示", isPresented: Binding(
+            get: { appStore.toast != nil },
+            set: { if !$0 { appStore.toast = nil } }
+        )) {
+            Button("好", role: .cancel) { appStore.toast = nil }
+        } message: {
+            Text(appStore.toast ?? "")
+        }
+    }
+
+    /// 回到前台/登录时，按离线期间 K 线补算挂单。
+    private func catchUp() {
+        guard let account = appStore.current else { return }
+        let openSymbols = Array(Set(account.orders.filter { $0.status == .open }.map { $0.symbol }))
+        guard !openSymbols.isEmpty else { return }
+        let offline = Date().timeIntervalSince(account.lastActive)
+        let interval: String
+        if offline < 16 * 3600 { interval = "1m" }
+        else if offline < 7 * 24 * 3600 { interval = "15m" }
+        else { interval = "1h" }
+        let since = account.lastActive
+        Task {
+            var result: [String: [Candle]] = [:]
+            for symbol in openSymbols {
+                result[symbol] = await MarketStore.fetchKlines(
+                    symbol: symbol, interval: interval, limit: 1000, startTime: since)
+            }
+            appStore.catchUpOffline(candlesBySymbol: result)
+        }
+    }
+}
+
+struct MainTabView: View {
+    @Binding var tab: Int
+    var body: some View {
+        TabView(selection: $tab) {
+            HomeView(tab: $tab)
+                .tabItem { Label("首页", systemImage: "house.fill") }
+                .tag(0)
+            MarketView(tab: $tab)
+                .tabItem { Label("行情", systemImage: "chart.line.uptrend.xyaxis") }
+                .tag(1)
+            DetailView()
+                .tabItem { Label("交易", systemImage: "arrow.left.arrow.right") }
+                .tag(2)
+            OrdersView()
+                .tabItem { Label("订单", systemImage: "list.bullet.rectangle") }
+                .tag(3)
+            AssetsView()
+                .tabItem { Label("资产", systemImage: "wallet.pass.fill") }
+                .tag(4)
+        }
+    }
+}
