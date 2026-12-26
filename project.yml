@@ -9,14 +9,6 @@ targets:
     platform: iOS
     sources:
       - App
-    preBuildScripts:
-      - name: Surface link errors
-        script: |
-          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          xcrun swiftc -sdk "$SDK" -target arm64-apple-ios17.0-simulator App/*.swift -o /tmp/appbin > /tmp/link.log 2>&1
-          echo "::notice::LINK-EXIT-$?"
-          grep -E "error:|Undefined|duplicate" /tmp/link.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
-          true
     info:
       path: App/Info.plist
       properties:
@@ -40,15 +32,13 @@ targets:
     platform: iOS
     sources:
       - Tests
-      - path: App/Models.swift
-      - path: App/TradingEngine.swift
+    dependencies:
+      - target: SimTrade
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wumingxuan.simtrade.tests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
-        TEST_HOST: ""
-        BUNDLE_LOADER: "" 
 schemes:
   SimTrade:
     build:
