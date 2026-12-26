@@ -5,7 +5,7 @@ import CryptoKit
 /// 不用 Keychain、不用 iCloud，并关闭系统备份。卸载即全部消失。
 @MainActor
 final class AppStore: ObservableObject {
-    @Published private(set) var accounts: [String: UserAccount] = [:]
+    @Published var accounts: [String: UserAccount] = [:]
     @Published private(set) var currentUsername: String? = nil
     @Published var toast: String? = nil
 
