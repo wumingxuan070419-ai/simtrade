@@ -15,6 +15,13 @@ struct ContractPanelView: View {
     @State private var limitText = ""
     @State private var tpText = ""
     @State private var slText = ""
+    @State private var tpAmountText = ""
+    @State private var tpPercentText = ""
+    @State private var slAmountText = ""
+    @State private var slPercentText = ""
+    @State private var autoAddPriceText = ""
+    @State private var autoAddMarginText = ""
+    @State private var autoAddPercentText = ""
     @State private var message: String? = nil
     @State private var isError = false
     @State private var showTransfer = false
@@ -62,7 +69,6 @@ struct ContractPanelView: View {
             HStack(spacing: 8) {
                 CoinIconView(symbol: symbol, size: 26)
                 Text("合约交易").font(.headline)
-                SimBadge()
                 Spacer()
                 Button("划转") { showTransfer = true }
                     .font(.subheadline.bold())
@@ -169,9 +175,31 @@ struct ContractPanelView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            HStack(spacing: 10) {
-                inputRow(title: "止盈价", text: $tpText, placeholder: "可选")
-                inputRow(title: "止损价", text: $slText, placeholder: "可选")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("止盈止损（可选，任一达到自动平仓）")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    inputRow(title: "止盈价", text: $tpText, placeholder: "可选")
+                    inputRow(title: "止损价", text: $slText, placeholder: "可选")
+                }
+                HStack(spacing: 10) {
+                    inputRow(title: "利润 USDT", text: $tpAmountText, placeholder: "可选")
+                    inputRow(title: "亏损 USDT", text: $slAmountText, placeholder: "可选")
+                }
+                HStack(spacing: 10) {
+                    inputRow(title: "收益率 %", text: $tpPercentText, placeholder: "可选")
+                    inputRow(title: "亏损率 %", text: $slPercentText, placeholder: "可选")
+                }
+                Text("自动加仓（可选，价格到点同方向加仓一次）")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    inputRow(title: "触发价", text: $autoAddPriceText, placeholder: "可选")
+                    inputRow(title: "加仓保证金", text: $autoAddMarginText, placeholder: "USDT")
+                }
+                HStack(spacing: 10) {
+                    inputRow(title: "或可用 %", text: $autoAddPercentText, placeholder: "可选")
+                    Spacer()
+                }
             }
 
             if let margin = Double(marginText), margin > 0 {
@@ -187,7 +215,7 @@ struct ContractPanelView: View {
             Button {
                 open()
             } label: {
-                Text("\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "") \(Int(leverage))x（模拟）")
+                Text("\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "") \(Int(leverage))x")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
@@ -225,13 +253,20 @@ struct ContractPanelView: View {
             marginMode: marginMode, margin: margin,
             markPrice: ticker?.price ?? 0,
             limitPrice: isLimit ? (Double(limitText) ?? 0) : nil,
-            takeProfit: Double(tpText), stopLoss: Double(slText))
+            takeProfit: Double(tpText), stopLoss: Double(slText),
+            takeProfitAmount: Double(tpAmountText),
+            takeProfitPercent: Double(tpPercentText),
+            stopLossAmount: Double(slAmountText),
+            stopLossPercent: Double(slPercentText),
+            autoAddTriggerPrice: Double(autoAddPriceText),
+            autoAddMargin: Double(autoAddMarginText),
+            autoAddPercent: Double(autoAddPercentText))
         if let error {
             message = error
             isError = true
             Haptics.error()
         } else {
-            message = isLimit ? "限价委托已挂，触价自动开仓" : "模拟开仓成功"
+            message = isLimit ? "限价委托已挂，触价自动开仓" : "开仓成功"
             isError = false
             Haptics.success()
             marginText = ""
@@ -281,6 +316,13 @@ struct PositionCardView: View {
     @State private var showTPSL = false
     @State private var tpText = ""
     @State private var slText = ""
+    @State private var tpAmountText = ""
+    @State private var tpPercentText = ""
+    @State private var slAmountText = ""
+    @State private var slPercentText = ""
+    @State private var autoAddPriceText = ""
+    @State private var autoAddMarginText = ""
+    @State private var autoAddPercentText = ""
 
     private var mark: Double { market.prices[position.symbol] ?? position.entryPrice }
     private var pnl: Double {
@@ -288,13 +330,22 @@ struct PositionCardView: View {
                                   markPrice: mark, quantity: position.quantity)
     }
     private var roe: Double { TradingEngine.contractROE(pnl: pnl, margin: position.margin) }
-    private var liqPrice: Double? {
-        guard position.marginMode == .isolated else { return nil }
-        return TradingEngine.isolatedLiquidationPrice(
-            isLong: position.isLong, entryPrice: position.entryPrice,
-            quantity: position.quantity, margin: position.margin)
+    private var liqPrice: Double {
+        appStore.estimatedLiquidationPrice(position: position, prices: market.prices)
+    }
+    private var crossCount: Int {
+        (appStore.current?.contractPositions ?? []).filter { $0.marginMode == .cross }.count
     }
     private var redUp: Bool { appStore.current?.redUp ?? true }
+    private var autoAddSummary: String {
+        if let margin = position.autoAddMargin, margin > 0 {
+            return "保证金 \(Fmt.money(margin)) USDT"
+        }
+        if let percent = position.autoAddPercent, percent > 0 {
+            return "按合约可用 \(Fmt.money(percent))%"
+        }
+        return ""
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -327,10 +378,28 @@ struct PositionCardView: View {
                 cell("标记价", Fmt.price(mark))
             }
             HStack(spacing: 8) {
-                cell("强平价", liqPrice.map { Fmt.price($0) } ?? "全仓")
+                cell(position.marginMode == .cross ? "强平价(预估)" : "强平价", Fmt.price(liqPrice))
                 cell("保证金", Fmt.money(position.margin))
                 cell("止盈/止损",
                      "\(position.takeProfit.map { Fmt.price($0) } ?? "-") / \(position.stopLoss.map { Fmt.price($0) } ?? "-")")
+            }
+            if position.marginMode == .cross {
+                Text(crossCount > 1
+                     ? "全仓预估强平价按账户权益反推，多仓位时随其他仓位盈亏变动"
+                     : "全仓预估强平价按账户权益和维持保证金反推")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            if let trigger = position.autoAddTriggerPrice {
+                HStack(spacing: 8) {
+                    Text("自动加仓：\(Fmt.price(trigger)) 触发 · \(autoAddSummary)")
+                        .font(.caption).foregroundStyle(.cyan)
+                    Spacer()
+                    Button("取消") {
+                        appStore.cancelAutoAdd(id: position.id)
+                        Haptics.tap()
+                    }
+                    .font(.caption.bold()).foregroundStyle(.red)
+                }
             }
             HStack(spacing: 8) {
                 ForEach([0.25, 0.5, 1.0], id: \.self) { fraction in
@@ -354,6 +423,13 @@ struct PositionCardView: View {
                 Button("止盈止损") {
                     tpText = position.takeProfit.map { Fmt.price($0) } ?? ""
                     slText = position.stopLoss.map { Fmt.price($0) } ?? ""
+                    tpAmountText = position.takeProfitAmount.map { Fmt.money($0) } ?? ""
+                    tpPercentText = position.takeProfitPercent.map { Fmt.money($0) } ?? ""
+                    slAmountText = position.stopLossAmount.map { Fmt.money($0) } ?? ""
+                    slPercentText = position.stopLossPercent.map { Fmt.money($0) } ?? ""
+                    autoAddPriceText = position.autoAddTriggerPrice.map { Fmt.price($0) } ?? ""
+                    autoAddMarginText = position.autoAddMargin.map { Fmt.money($0) } ?? ""
+                    autoAddPercentText = position.autoAddPercent.map { Fmt.money($0) } ?? ""
                     showTPSL = true
                 }
                 .font(.caption.bold())
@@ -420,20 +496,59 @@ struct PositionCardView: View {
         .sheet(isPresented: $showTPSL) {
             NavigationStack {
                 Form {
-                    TextField("止盈价（空着取消）", text: $tpText)
-                        .keyboardType(.decimalPad)
-                    TextField("止损价（空着取消）", text: $slText)
-                        .keyboardType(.decimalPad)
+                    Section("按价格") {
+                        TextField("止盈价（空着取消）", text: $tpText)
+                            .keyboardType(.decimalPad)
+                        TextField("止损价（空着取消）", text: $slText)
+                            .keyboardType(.decimalPad)
+                    }
+                    Section("按金额（任一达到自动平仓）") {
+                        TextField("利润达到 USDT 止盈", text: $tpAmountText)
+                            .keyboardType(.decimalPad)
+                        TextField("亏损达到 USDT 止损", text: $slAmountText)
+                            .keyboardType(.decimalPad)
+                    }
+                    Section("按收益率") {
+                        TextField("收益率达到 % 止盈", text: $tpPercentText)
+                            .keyboardType(.decimalPad)
+                        TextField("亏损率达到 % 止损", text: $slPercentText)
+                            .keyboardType(.decimalPad)
+                    }
+                    Section("自动加仓（价格到点同方向加仓一次）") {
+                        TextField("触发价（空着取消）", text: $autoAddPriceText)
+                            .keyboardType(.decimalPad)
+                        TextField("加仓保证金 USDT", text: $autoAddMarginText)
+                            .keyboardType(.decimalPad)
+                        TextField("或按合约可用百分比 %", text: $autoAddPercentText)
+                            .keyboardType(.decimalPad)
+                        if position.autoAddTriggerPrice != nil {
+                            Button("取消自动加仓", role: .destructive) {
+                                autoAddPriceText = ""
+                                autoAddMarginText = ""
+                                autoAddPercentText = ""
+                                appStore.cancelAutoAdd(id: position.id)
+                            }
+                        }
+                    }
                     Button("确定") {
-                        appStore.setTakeProfitStopLoss(id: position.id,
-                                                       takeProfit: Double(tpText),
-                                                       stopLoss: Double(slText))
+                        appStore.setTakeProfitStopLoss(
+                            id: position.id,
+                            takeProfit: Double(tpText),
+                            stopLoss: Double(slText),
+                            takeProfitAmount: Double(tpAmountText),
+                            takeProfitPercent: Double(tpPercentText),
+                            stopLossAmount: Double(slAmountText),
+                            stopLossPercent: Double(slPercentText),
+                            autoAddTriggerPrice: Double(autoAddPriceText),
+                            autoAddMargin: Double(autoAddMarginText),
+                            autoAddPercent: Double(autoAddPercentText),
+                            markPrice: mark)
                         showTPSL = false
                     }
                 }
                 .navigationTitle("止盈止损")
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.large])
         }
     }
 
@@ -523,7 +638,7 @@ struct TransferView: View {
                     if let message {
                         Text(message).font(.footnote.bold()).foregroundStyle(.red)
                     }
-                    Button("确认划转（模拟）") {
+                    Button("确认划转") {
                         let error = appStore.transfer(toContract: toContract,
                                                       amount: Double(amountText) ?? 0)
                         if let error {

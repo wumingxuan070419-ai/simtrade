@@ -26,7 +26,6 @@ struct AuthView: View {
                         .font(.largeTitle.bold())
                         .foregroundStyle(.white)
                     HStack(spacing: 8) {
-                        SimBadge()
                         Text("真实行情 · 虚拟资金")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.75))
@@ -70,7 +69,7 @@ struct AuthView: View {
                         Button {
                             submit()
                         } label: {
-                            Text(isRegister ? "注册并进入模拟盘" : "登录")
+                            Text(isRegister ? "注册" : "登录")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
@@ -143,9 +142,6 @@ struct HomeView: View {
                 .padding(16)
             }
             .navigationTitle("TIDEX")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { SimBadge() }
-            }
         }
     }
 
@@ -176,7 +172,6 @@ struct HomeView: View {
                 Text("总资产（USDT）")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                SimBadge()
                 Spacer()
                 Text(account?.username ?? "")
                     .font(.subheadline)

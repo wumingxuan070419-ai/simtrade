@@ -42,16 +42,6 @@ enum Theme {
     }
 }
 
-struct SimBadge: View {
-    var body: some View {
-        Text("模拟盘")
-            .font(.caption.bold())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Color.orange.opacity(0.18), in: Capsule())
-            .foregroundStyle(.orange)
-    }
-}
 
 /// 价格数字滚动 + 闪色。
 struct PriceText: View {

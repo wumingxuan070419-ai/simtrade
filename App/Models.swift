@@ -97,6 +97,15 @@ struct ContractPosition: Codable, Identifiable, Equatable {
     var entryPrice: Double
     var takeProfit: Double? = nil
     var stopLoss: Double? = nil
+    // 止盈止损金额/收益率与自动加仓（老数据没有，optional 解码为 nil）
+    var takeProfitAmount: Double? = nil    // 利润达到该 USDT 自动止盈
+    var takeProfitPercent: Double? = nil   // 收益率达到该 % 自动止盈
+    var stopLossAmount: Double? = nil      // 亏损达到该 USDT 自动止损
+    var stopLossPercent: Double? = nil     // 收益率跌到 -该 % 自动止损
+    var autoAddTriggerPrice: Double? = nil // 自动加仓触发价
+    var autoAddMargin: Double? = nil       // 自动加仓保证金 USDT
+    var autoAddPercent: Double? = nil      // 或按触发时合约可用百分比
+    var autoAddAbove: Bool? = nil          // true 涨到触发，false 跌到触发
     var createdAt: Date = Date()
 }
 
@@ -111,6 +120,15 @@ struct ContractOrder: Codable, Identifiable, Equatable {
     var frozen: Double = 0 // 冻结的保证金+预估手续费
     var takeProfit: Double? = nil
     var stopLoss: Double? = nil
+    // 止盈止损金额/收益率与自动加仓（老数据没有，optional 解码为 nil）
+    var takeProfitAmount: Double? = nil    // 利润达到该 USDT 自动止盈
+    var takeProfitPercent: Double? = nil   // 收益率达到该 % 自动止盈
+    var stopLossAmount: Double? = nil      // 亏损达到该 USDT 自动止损
+    var stopLossPercent: Double? = nil     // 收益率跌到 -该 % 自动止损
+    var autoAddTriggerPrice: Double? = nil // 自动加仓触发价
+    var autoAddMargin: Double? = nil       // 自动加仓保证金 USDT
+    var autoAddPercent: Double? = nil      // 或按触发时合约可用百分比
+    var autoAddAbove: Bool? = nil          // true 涨到触发，false 跌到触发
     var status: OrderStatus = .open
     var createdAt: Date = Date()
     var filledAt: Date? = nil

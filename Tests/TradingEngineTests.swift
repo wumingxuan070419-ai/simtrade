@@ -112,4 +112,47 @@ final class TradingEngineTests: XCTestCase {
         XCTAssertEqual(TradingEngine.maintenanceMargin(positionValue: 50_000),
                        200, accuracy: 0.000001)
     }
+
+    func testCrossLiquidationPriceEstimate() {
+        // 单全仓多单：开仓 100、数量 500、保证金 1000、合约可用 0，
+        // equityBase = 保证金 = 1000，应与逐仓强平价一致
+        let expectedLong: Double = 49000.0 / 498.0
+        let crossLong = TradingEngine.crossLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500,
+            equityBase: 1000, otherCrossPositionValue: 0)
+        XCTAssertEqual(crossLong, expectedLong, accuracy: 0.000001)
+        // 合约可用多 9000（equityBase=10000）强平价更低
+        let expectedLower: Double = 40000.0 / 498.0
+        let lower = TradingEngine.crossLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500,
+            equityBase: 10000, otherCrossPositionValue: 0)
+        XCTAssertEqual(lower, expectedLower, accuracy: 0.000001)
+        // 空单单仓与逐仓一致
+        let expectedShort: Double = 51000.0 / 502.0
+        let crossShort = TradingEngine.crossLiquidationPrice(
+            isLong: false, entryPrice: 100, quantity: 500,
+            equityBase: 1000, otherCrossPositionValue: 0)
+        XCTAssertEqual(crossShort, expectedShort, accuracy: 0.000001)
+    }
+
+    func testPnlAndRoeTriggerPrices() {
+        // 多单开仓 100、数量 500：利润 500 止盈价 101，亏损 500 止损价 99
+        XCTAssertEqual(TradingEngine.pnlTriggerPrice(
+            isLong: true, isTakeProfit: true, entryPrice: 100,
+            quantity: 500, amount: 500), 101, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.pnlTriggerPrice(
+            isLong: true, isTakeProfit: false, entryPrice: 100,
+            quantity: 500, amount: 500), 99, accuracy: 0.000001)
+        // 空单相反
+        XCTAssertEqual(TradingEngine.pnlTriggerPrice(
+            isLong: false, isTakeProfit: true, entryPrice: 100,
+            quantity: 500, amount: 500), 99, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.pnlTriggerPrice(
+            isLong: false, isTakeProfit: false, entryPrice: 100,
+            quantity: 500, amount: 500), 101, accuracy: 0.000001)
+        // 保证金 1000、收益率 50% = 利润 500，同上
+        XCTAssertEqual(TradingEngine.roeTriggerPrice(
+            isLong: true, isTakeProfit: true, entryPrice: 100,
+            quantity: 500, margin: 1000, percent: 50), 101, accuracy: 0.000001)
+    }
 }

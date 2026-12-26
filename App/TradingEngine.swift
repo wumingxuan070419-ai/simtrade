@@ -97,4 +97,45 @@ enum TradingEngine {
         let required = crossPositionValues.reduce(0) { $0 + maintenanceMargin(positionValue: $1) }
         return totalEquity <= required
     }
+
+    /// 全仓预估强平价：假设只有该仓位价格变动、其他仓位价格不变，
+    /// 解 账户权益(P) = 全部全仓维持保证金(P)。
+    /// equityBase = 当前合约权益 − 该仓位当前浮动盈亏（即权益中与该仓价格无关的部分）。
+    /// 多单：P = (开仓价×数量 + 0.004×其他全仓仓位价值 − equityBase) ÷ (数量×(1−0.004))
+    /// 空单：P = (开仓价×数量 − 0.004×其他全仓仓位价值 + equityBase) ÷ (数量×(1+0.004))
+    /// 单个全仓仓位且合约可用为 0 时与逐仓公式一致。
+    static func crossLiquidationPrice(isLong: Bool, entryPrice: Double, quantity: Double,
+                                      equityBase: Double,
+                                      otherCrossPositionValue: Double) -> Double {
+        guard quantity > 0 else { return 0 }
+        let entryValue: Double = entryPrice * quantity
+        let otherMaintenance: Double = maintenanceRate * otherCrossPositionValue
+        if isLong {
+            let numerator: Double = entryValue + otherMaintenance - equityBase
+            let denominator: Double = quantity * (1.0 - maintenanceRate)
+            return max(0.0, numerator / denominator)
+        } else {
+            let numerator: Double = entryValue - otherMaintenance + equityBase
+            let denominator: Double = quantity * (1.0 + maintenanceRate)
+            return max(0.0, numerator / denominator)
+        }
+    }
+
+    /// 利润/亏损金额对应的触发价。amount 为正数（止盈利润或止损亏损额）。
+    /// 多单止盈价 = 开仓价 + 金额÷数量；多单止损价 = 开仓价 − 金额÷数量，空单相反。
+    static func pnlTriggerPrice(isLong: Bool, isTakeProfit: Bool, entryPrice: Double,
+                                quantity: Double, amount: Double) -> Double {
+        guard quantity > 0, amount > 0 else { return 0 }
+        let delta: Double = amount / quantity
+        let favorable: Bool = isLong == isTakeProfit
+        return favorable ? entryPrice + delta : max(0.0, entryPrice - delta)
+    }
+
+    /// 收益率% 对应的触发价：金额 = 保证金 × 百分比 ÷ 100。
+    static func roeTriggerPrice(isLong: Bool, isTakeProfit: Bool, entryPrice: Double,
+                                quantity: Double, margin: Double, percent: Double) -> Double {
+        let amount: Double = margin * percent / 100.0
+        return pnlTriggerPrice(isLong: isLong, isTakeProfit: isTakeProfit,
+                               entryPrice: entryPrice, quantity: quantity, amount: amount)
+    }
 }

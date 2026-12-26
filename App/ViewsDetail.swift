@@ -63,7 +63,6 @@ struct DetailView: View {
                         Label("换币", systemImage: "chevron.down.circle")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { SimBadge() }
             }
             .sheet(isPresented: $showSymbolPicker) {
                 SymbolPickerView { symbol in
@@ -408,7 +407,6 @@ struct TradePanelView: View {
             HStack(spacing: 8) {
                 CoinIconView(symbol: symbol, size: 26)
                 Text("现货交易").font(.headline)
-                SimBadge()
                 Spacer()
                 Text("手续费 \(String(format: "%.2f", (account?.feeRate ?? 0.001) * 100))%")
                     .font(.caption).foregroundStyle(.secondary)
@@ -526,12 +524,12 @@ struct TradePanelView: View {
     private var buttonTitle: String {
         let base = ticker?.base ?? ""
         switch (type, side) {
-        case (.market, .buy): return "市价买入 \(base)（模拟）"
-        case (.market, .sell): return "市价卖出 \(base)（模拟）"
-        case (.limit, .buy): return "挂限价买单（模拟）"
-        case (.limit, .sell): return "挂限价卖单（模拟）"
-        case (.takeProfit, _): return "挂止盈单（模拟）"
-        case (.stopLoss, _): return "挂止损单（模拟）"
+        case (.market, .buy): return "市价买入 \(base)"
+        case (.market, .sell): return "市价卖出 \(base)"
+        case (.limit, .buy): return "挂限价买单"
+        case (.limit, .sell): return "挂限价卖单"
+        case (.takeProfit, _): return "挂止盈单"
+        case (.stopLoss, _): return "挂止损单"
         }
     }
 
@@ -571,7 +569,7 @@ struct TradePanelView: View {
             isError = true
             Haptics.error()
         } else {
-            message = type == .market ? "模拟成交成功" : "挂单成功，价格触及自动成交"
+            message = type == .market ? "成交成功" : "挂单成功，价格触及自动成交"
             isError = false
             Haptics.success()
             amountText = ""
@@ -599,7 +597,6 @@ struct CoinIntroView: View {
                     Text(symbol).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                SimBadge()
             }
             if let info {
                 Text(info.description.isEmpty ? "暂无" : info.description)

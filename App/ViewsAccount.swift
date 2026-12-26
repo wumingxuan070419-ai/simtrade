@@ -57,7 +57,6 @@ struct OrdersView: View {
                 }
             }
             .navigationTitle("订单")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { SimBadge() } }
         }
     }
 
@@ -222,13 +221,13 @@ struct AssetsView: View {
                     equityChart
                     Text("持仓").font(.headline)
                     if holdingsList.isEmpty {
-                        Text("还没有持仓，去交易页模拟买一点")
+                        Text("还没有持仓，去交易页买一点")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(holdingsList, id: \.symbol) { holding in
                         holdingRow(holding)
                     }
-                    Text("模拟盘没有充值、提现、转账。所有资金都是虚拟的，数据只存在这台手机里。")
+                    Text("没有充值、提现、转账。所有资金都是虚拟的，数据只存在这台手机里。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -236,7 +235,6 @@ struct AssetsView: View {
             }
             .navigationTitle("资产")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { SimBadge() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showSettings = true
@@ -255,7 +253,6 @@ struct AssetsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("总资产（USDT）").font(.subheadline).foregroundStyle(.secondary)
-                SimBadge()
             }
             Text(Fmt.money(equity))
                 .font(.system(size: 34, weight: .bold).monospacedDigit())
@@ -287,7 +284,6 @@ struct AssetsView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("合约账户").font(.headline)
-                SimBadge()
                 Spacer()
                 Text("持仓 \(account?.contractPositions.count ?? 0) 个")
                     .font(.caption).foregroundStyle(.secondary)
@@ -437,7 +433,7 @@ struct SettingsView: View {
                 Section("数据") {
                     Text("账号和交易数据只存在这台手机的 App 沙盒里，密码哈希保存，不联网上传，不用 iCloud，系统备份已关闭。卸载 App 后全部消失。")
                         .font(.caption).foregroundStyle(.secondary)
-                    Text("行情来自币安公开接口，交易全是模拟的，没有充值、提现、转账。")
+                    Text("行情来自币安公开接口，没有充值、提现、转账。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if let message {
