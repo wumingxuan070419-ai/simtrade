@@ -43,9 +43,11 @@ struct SharePosterView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             Color(red: 0.015, green: 0.02, blue: 0.02)
-            bigArrow
-                .frame(width: 132, height: 118)
-                .padding(.trailing, 16).padding(.bottom, 12)
+            if let arrow = ShareAssets.arrow {
+                Image(uiImage: arrow).resizable().scaledToFit()
+                    .frame(width: 132, height: 122)
+                    .padding(.trailing, 14).padding(.bottom, 10)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 8) {
                     defaultAvatar
@@ -132,64 +134,17 @@ struct SharePosterView: View {
     }
 
     private var defaultAvatar: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6).fill(Color.white)
-            VStack(spacing: 0) {
-                Rectangle().fill(Color.clear).frame(height: 4)
-                Image(systemName: "diamond.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color(red: 0.05, green: 0.72, blue: 0.80))
-                Spacer()
-                Ellipse()
-                    .fill(Color(red: 0.42, green: 0.45, blue: 0.50))
-                    .frame(width: 22, height: 12)
-                    .offset(y: 6)
+        Group {
+            if let avatar = ShareAssets.avatar {
+                Image(uiImage: avatar).resizable().scaledToFill()
+            } else {
+                RoundedRectangle(cornerRadius: 6).fill(Color.white)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 6))
         }
-        .frame(width: 30, height: 30)
+        .frame(width: 32, height: 30)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
-    /// 右下金属立体大箭头：多面分色 + 青色反光边，照参考图形状
-    private var bigArrow: some View {
-        Canvas { context, size in
-            let w = size.width, h = size.height
-            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
-            func poly(_ pts: [(CGFloat, CGFloat)], _ colors: [Color]) {
-                var path = Path()
-                path.move(to: p(pts[0].0, pts[0].1))
-                for pt in pts.dropFirst() { path.addLine(to: p(pt.0, pt.1)) }
-                path.closeSubpath()
-                context.fill(path, with: .linearGradient(
-                    Gradient(colors: colors), startPoint: p(0, 0), endPoint: p(1, 1)))
-            }
-            // 箭头主体轮廓（斜杆+箭头）
-            // 顶部横面
-            poly([(0.34,0.18),(0.96,0.18),(0.96,0.34),(0.58,0.34),(0.34,0.42)],
-                 [Color(red:0.62,green:0.70,blue:0.74), Color(red:0.20,green:0.26,blue:0.30)])
-            // 右侧竖面
-            poly([(0.78,0.34),(0.96,0.34),(0.96,0.94),(0.78,0.94)],
-                 [Color(red:0.30,green:0.42,blue:0.46), Color(red:0.08,green:0.12,blue:0.14)])
-            // 斜杆正面
-            poly([(0.06,0.94),(0.58,0.34),(0.78,0.34),(0.78,0.58),(0.34,0.94)],
-                 [Color(red:0.48,green:0.58,blue:0.62), Color(red:0.14,green:0.20,blue:0.23)])
-            // 斜杆侧面（深色）
-            poly([(0.06,0.94),(0.34,0.94),(0.24,1.0),(0.02,1.0)],
-                 [Color(red:0.16,green:0.24,blue:0.27), Color(red:0.05,green:0.08,blue:0.10)])
-            // 内凹阴影
-            poly([(0.34,0.42),(0.58,0.34),(0.42,0.58),(0.34,0.58)],
-                 [Color(red:0.10,green:0.14,blue:0.16), Color(red:0.04,green:0.06,blue:0.07)])
-            // 青色反光边
-            var edge = Path()
-            edge.move(to: p(0.34,0.18)); edge.addLine(to: p(0.96,0.18)); edge.addLine(to: p(0.96,0.94))
-            context.stroke(edge, with: .color(Color(red:0.55,green:0.85,blue:0.88).opacity(0.75)),
-                           style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
-            var edge2 = Path()
-            edge2.move(to: p(0.06,0.94)); edge2.addLine(to: p(0.58,0.34))
-            context.stroke(edge2, with: .color(Color.white.opacity(0.45)),
-                           style: StrokeStyle(lineWidth: 1.4, lineJoin: .round))
-        }
-    }
 }
 
 /// 分享图预览 + 系统分享（渲染成图片再调分享面板）。
