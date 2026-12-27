@@ -42,7 +42,7 @@ final class CoinInfoStore: ObservableObject {
 
     init() { loadCache() }
 
-    static func base(of symbol: String) -> String {
+    nonisolated static func base(of symbol: String) -> String {
         symbol.hasSuffix("USDT") ? String(symbol.dropLast(4)) : symbol
     }
 
