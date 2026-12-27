@@ -74,7 +74,13 @@ struct SolidCardModifier: ViewModifier {
                     lineWidth: 0.8))
                 .shadow(color: Color.black.opacity(0.35), radius: 8, y: 3)
         } else {
-            content.background(Color.primary.opacity(0.05), in: shape)
+            // 浅色：白卡 + 淡蓝描边 + 柔和阴影（浅色设计稿方向）
+            content
+                .background(Color.white, in: shape)
+                .overlay(shape.stroke(Color(red: 0.85, green: 0.90, blue: 0.97),
+                                      lineWidth: 0.8))
+                .shadow(color: Color(red: 0.10, green: 0.25, blue: 0.55).opacity(0.08),
+                        radius: 10, y: 3)
         }
     }
 }
@@ -97,7 +103,14 @@ struct AppBackgroundModifier: ViewModifier {
                                center: .topTrailing, startRadius: 0, endRadius: 360)
                     .ignoresSafeArea()
             } else {
-                Color(.systemBackground).ignoresSafeArea()
+                LinearGradient(
+                    colors: [Color(red: 0.93, green: 0.96, blue: 1.0),
+                             Color(red: 0.98, green: 0.99, blue: 1.0)],
+                    startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                RadialGradient(colors: [Theme.cyan.opacity(0.14), .clear],
+                               center: .topTrailing, startRadius: 0, endRadius: 420)
+                    .ignoresSafeArea()
             }
             content
         }

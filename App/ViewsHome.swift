@@ -4,6 +4,9 @@ import SwiftUI
 
 struct AuthView: View {
     @EnvironmentObject var appStore: AppStore
+    @Environment(\.colorScheme) private var colorScheme
+    private var dark: Bool { colorScheme == .dark }
+    private var fg: Color { dark ? .white : Color(red: 0.04, green: 0.12, blue: 0.28) }
     @State private var isRegister = false
     @State private var username = ""
     @State private var password = ""
@@ -13,9 +16,15 @@ struct AuthView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.12),
-                                    Color(red: 0.05, green: 0.10, blue: 0.22)],
+            LinearGradient(colors: dark
+                               ? [Color(red: 0.02, green: 0.05, blue: 0.12),
+                                  Color(red: 0.05, green: 0.10, blue: 0.22)]
+                               : [Color(red: 0.92, green: 0.96, blue: 1.0),
+                                  Color(red: 0.99, green: 1.0, blue: 1.0)],
                            startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            RadialGradient(colors: [Theme.cyan.opacity(dark ? 0.20 : 0.16), .clear],
+                           center: .top, startRadius: 0, endRadius: 380)
                 .ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
@@ -25,10 +34,12 @@ struct AuthView: View {
                         .foregroundStyle(.cyan)
                     Text("TIDEX")
                         .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(LinearGradient(
+                            colors: [Theme.cyan, Theme.gold],
+                            startPoint: .leading, endPoint: .trailing))
                     Text("真实行情 · 虚拟资金")
                         .font(UI.body)
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(fg.opacity(0.75))
 
                     VStack(spacing: 12) {
                         Picker("", selection: $isRegister) {
@@ -65,20 +76,27 @@ struct AuthView: View {
                                 .padding(.vertical, 13)
                         }
                         .buttonStyle(.plain)
-                        .background(Color.cyan, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.black)
+                        .background(LinearGradient(
+                            colors: [Theme.cyan, Color(red: 0.10, green: 0.45, blue: 0.95)],
+                            startPoint: .leading, endPoint: .trailing),
+                            in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(.white)
 
                         Text("虚拟账号，请勿使用其他平台的真实密码")
                             .font(UI.smallBold)
                             .foregroundStyle(.orange)
                         Text("账号只存在这台手机里，不联网上传。每个新账号发 10,000 USDT 虚拟资金，卸载 App 后记录全部消失。")
                             .font(UI.small)
-                            .foregroundStyle(.white.opacity(0.65))
+                            .foregroundStyle(fg.opacity(0.65))
                             .multilineTextAlignment(.center)
                     }
                     .padding(11)
-                    .background(Color.white.opacity(0.07),
+                    .background(dark ? Color.white.opacity(0.07) : Color.white.opacity(0.85),
                                 in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(dark ? Theme.cyan.opacity(0.25)
+                                     : Color(red: 0.85, green: 0.90, blue: 0.97),
+                                lineWidth: 0.8))
                     Spacer(minLength: 30)
                 }
                 .padding(.horizontal, 20)
@@ -100,19 +118,19 @@ struct AuthView: View {
             if secure {
                 SecureField("", text: text,
                             prompt: Text(placeholder)
-                                .foregroundStyle(.white.opacity(0.55)))
+                                .foregroundStyle(fg.opacity(0.45)))
                     .textContentType(.oneTimeCode)
             } else {
                 TextField("", text: text,
                           prompt: Text(placeholder)
-                              .foregroundStyle(.white.opacity(0.55)))
+                              .foregroundStyle(fg.opacity(0.45)))
                     .textContentType(.oneTimeCode)
             }
         }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .font(.system(size: 15))
-        .foregroundStyle(.white)
+        .foregroundStyle(fg)
         .tint(.cyan)
         .focused($focused, equals: tag)
         .submitLabel(tag == 0 ? .next : .go)
@@ -122,7 +140,8 @@ struct AuthView: View {
             else { submit() }
         }
         .padding(.horizontal, 14).padding(.vertical, 13)
-        .background(Color.white.opacity(0.10),
+        .background(dark ? Color.white.opacity(0.10)
+                         : Color(red: 0.95, green: 0.97, blue: 1.0),
                     in: RoundedRectangle(cornerRadius: 11))
     }
 
