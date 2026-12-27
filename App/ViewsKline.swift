@@ -297,6 +297,10 @@ struct KlineFullView: View {
     @AppStorage("tidexContractLong") private var contractLong = true
     @State private var crosshairText = ""
     @State private var isFullscreen = false
+    // v1.9.1 旋转过渡遮罩：进/出全屏和横屏关闭时先盖不透明背景，
+    // 等旋转完成再揭开/dismiss，避免旧横屏页面残影圆角框闪现。
+    @State private var transitionCover = false
+    @State private var closing = false
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -323,6 +327,7 @@ struct KlineFullView: View {
     }
 
     var body: some View {
+        ZStack {
         GeometryReader { geo in
             let landscape = geo.size.width > geo.size.height
             VStack(spacing: landscape ? 4 : 8) {
@@ -352,12 +357,58 @@ struct KlineFullView: View {
             .padding(.bottom, landscape ? 6 : 12)
         }
         .appBackground()
+        if transitionCover {
+            // 与页面背景同色不透明遮罩，盖住整个旋转过渡
+            LinearGradient(
+                colors: dark
+                    ? [Color(red: 0.01, green: 0.03, blue: 0.08),
+                       Color(red: 0.01, green: 0.02, blue: 0.05)]
+                    : [Color(red: 0.93, green: 0.96, blue: 1.0),
+                       Color(red: 0.98, green: 0.99, blue: 1.0)],
+                startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+                .transition(.opacity)
+                .zIndex(10)
+        }
+        }
         .onAppear {
             // 默认竖屏，不随转动自动横屏；点「全屏」才横屏
             OrientationLock.requestPortrait()
             migrateSubIndicators()
         }
         .onDisappear { OrientationLock.requestPortrait() }
+    }
+
+    /// 进/出全屏：先盖遮罩再请求旋转，旋转动画结束才揭开，不闪残影框。
+    private func toggleFullscreen() {
+        guard !closing, !transitionCover else { return }
+        transitionCover = true
+        isFullscreen.toggle()
+        if isFullscreen { OrientationLock.requestLandscape() }
+        else { OrientationLock.requestPortrait() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+            withAnimation(.easeOut(duration: 0.15)) { transitionCover = false }
+        }
+    }
+
+    /// 关闭大图：横屏时先盖遮罩强制竖屏，等旋转完成再无动画 dismiss，
+    /// 避免 dismiss 动画与旋转同时进行闪出旧页面圆角框。
+    private func close() {
+        guard !closing else { return }
+        closing = true
+        if isFullscreen {
+            transitionCover = true
+            isFullscreen = false
+            OrientationLock.requestPortrait()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { dismiss() }
+            }
+        } else {
+            OrientationLock.requestPortrait()
+            dismiss()
+        }
     }
 
     /// 旧版副图选择（含 WR/OBV 或超过两个）迁移过滤，只留合法前两个；
@@ -408,9 +459,7 @@ struct KlineFullView: View {
                 Text("行情未连接").font(.caption.bold()).foregroundStyle(.orange).noWrap()
             }
             Button {
-                isFullscreen.toggle()
-                if isFullscreen { OrientationLock.requestLandscape() }
-                else { OrientationLock.requestPortrait() }
+                toggleFullscreen()
                 Haptics.tap()
             } label: {
                 HStack(spacing: 3) {
@@ -428,8 +477,7 @@ struct KlineFullView: View {
             }
             .buttonStyle(PressableButtonStyle())
             Button {
-                OrientationLock.requestPortrait()
-                dismiss()
+                close()
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .bold))
@@ -513,12 +561,12 @@ struct KlineFullView: View {
             tradeButton(title: tradeContract ? "开多" : "买入",
                         color: Theme.up(redUp: redUp)) {
                 if tradeContract { contractLong = true } else { spotBuy = true }
-                dismiss()
+                close()
             }
             tradeButton(title: tradeContract ? "开空" : "卖出",
                         color: Theme.down(redUp: redUp)) {
                 if tradeContract { contractLong = false } else { spotBuy = false }
-                dismiss()
+                close()
             }
         }
     }

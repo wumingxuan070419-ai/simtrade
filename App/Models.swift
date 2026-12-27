@@ -130,7 +130,14 @@ struct ContractPosition: Codable, Identifiable, Equatable {
     var fundingNet: Double? = nil       // 累计资金费净额（正=收到，负=付出）
     var lastFundingSettledAt: Date? = nil // 上次已结算的 nextFundingTime
     var note: String? = nil             // 开仓笔记
+    // v1.9.1 开仓保证金固定值：持仓卡显示与收益率分母只认它，
+    // 不随资金费/权益/可用余额漂移；追加/加仓才增加，部分平仓按比例减少。
+    // 老数据没有，optional 解码 nil 时回退 margin。
+    var initialMargin: Double? = nil
     var createdAt: Date = Date()
+
+    /// 持仓卡显示的保证金（开仓固定值）。
+    var displayMargin: Double { initialMargin ?? margin }
 }
 
 struct ContractOrder: Codable, Identifiable, Equatable {
@@ -159,6 +166,7 @@ struct ContractOrder: Codable, Identifiable, Equatable {
     var createdAt: Date = Date()
     var filledAt: Date? = nil
     var note: String? = nil // v1.9 笔记
+    var quantity: Double? = nil // v1.9.1 按步进取整后的数量，老挂单 nil 时按保证金反算
 }
 
 struct ClosedPosition: Codable, Identifiable, Equatable {

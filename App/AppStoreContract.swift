@@ -46,25 +46,34 @@ extension AppStore {
         let rate: Double = isMaker ? account.contractMakerRate
                                    : account.contractTakerRate
         let refPrice: Double = limitPrice ?? markPrice
+        // 数量自动按步进向下取整，保证金按取整后数量反算，不误拦能下的单。
+        var effectiveMargin: Double = margin
+        var flooredQty: Double? = nil
         if refPrice > 0 {
             let estQty: Double = TradingEngine.contractQuantity(
                 margin: margin, leverage: lev, entryPrice: refPrice)
+            let qty: Double = TradingEngine.floorToStep(
+                estQty, step: filter?.stepSize ?? 0)
+            flooredQty = qty
+            if qty > 0 {
+                effectiveMargin = qty * refPrice / lev
+            }
             if let error = TradingEngine.validateOrder(
                 price: limitPrice, quantity: estQty,
-                notional: margin * lev, filter: filter) {
+                notional: effectiveMargin * lev, filter: filter) {
                 return error
             }
         }
-        var fee = margin * lev * rate
-        if margin + fee > account.contractCash {
-            return "合约余额不足（需保证金+手续费 \(Fmt.money(margin + fee))，先划转）"
+        var fee = effectiveMargin * lev * rate
+        if effectiveMargin + fee > account.contractCash {
+            return "合约余额不足（需保证金+手续费 \(Fmt.money(effectiveMargin + fee))，先划转）"
         }
-        account.contractCash -= margin + fee
+        account.contractCash -= effectiveMargin + fee
         if let limitPrice {
             if limitPrice <= 0 { return "限价要大于 0" }
             var order = ContractOrder(symbol: symbol, isLong: isLong, leverage: lev,
-                                      marginMode: marginMode, margin: margin,
-                                      limitPrice: limitPrice, frozen: margin + fee,
+                                      marginMode: marginMode, margin: effectiveMargin,
+                                      limitPrice: limitPrice, frozen: effectiveMargin + fee,
                                       takeProfit: takeProfit, stopLoss: stopLoss)
             order.takeProfitAmount = takeProfitAmount
             order.takeProfitPercent = takeProfitPercent
@@ -79,15 +88,16 @@ extension AppStore {
                 order.autoAddAbove = trigger >= limitPrice
             }
             order.note = note
+            order.quantity = flooredQty
             account.contractOrders.insert(order, at: 0)
         } else {
             if markPrice <= 0 { return "等行情连接" }
             // 市价按盘口深度逐档成交；无盘口时按标记价并注明。
             // 深度不够部分成交：只用实际成交对应的保证金，余款退回。
             var entryPrice: Double = markPrice
-            var qty: Double = TradingEngine.contractQuantity(
+            var qty: Double = flooredQty ?? TradingEngine.contractQuantity(
                 margin: margin, leverage: lev, entryPrice: markPrice)
-            var usedMargin: Double = margin
+            var usedMargin: Double = effectiveMargin
             var slippage: Double? = nil
             var partialNote: String? = nil
             if !book.isEmpty {
@@ -98,7 +108,7 @@ extension AppStore {
                     usedMargin = fill.gross / lev
                     slippage = fill.slippagePercent
                     let actualFee: Double = fill.fee
-                    account.contractCash += (margin + fee) - (usedMargin + actualFee)
+                    account.contractCash += (effectiveMargin + fee) - (usedMargin + actualFee)
                     fee = actualFee
                     if fill.isPartial {
                         partialNote = "深度不够部分成交：开仓量 \(Fmt.qty(qty))，均价 \(Fmt.price(entryPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%，未用保证金已退回"
@@ -123,6 +133,7 @@ extension AppStore {
             position.takeProfitCloseFraction = takeProfitCloseFraction
             position.stopLossCloseFraction = stopLossCloseFraction
             position.note = note
+            position.initialMargin = usedMargin
             position.trailingExtreme = entryPrice
             if let trigger = autoAddTriggerPrice {
                 position.autoAddAbove = trigger >= entryPrice
@@ -216,6 +227,8 @@ extension AppStore {
             return "仓位不存在"
         }
         account.contractCash -= amount
+        account.contractPositions[i].initialMargin =
+            account.contractPositions[i].displayMargin + amount
         account.contractPositions[i].margin += amount
         accounts[account.username] = account
         save()
@@ -265,6 +278,9 @@ extension AppStore {
     /// 全仓预估强平价（其他仓位价格不变时反推），逐仓直接用逐仓公式。
     func estimatedLiquidationPrice(position: ContractPosition,
                                    prices: [String: Double]) -> Double {
+        // 永远用账户里的最新仓位重算，避免追加保证金后卡片/K线拿旧快照。
+        let position: ContractPosition = current?.contractPositions
+            .first(where: { $0.id == position.id }) ?? position
         if position.marginMode == .isolated {
             return TradingEngine.isolatedLiquidationPrice(
                 isLong: position.isLong, entryPrice: position.entryPrice,
@@ -323,6 +339,7 @@ extension AppStore {
             (position.entryPrice * position.quantity + price * addQty) / totalQty
         position.entryPrice = weightedEntry
         position.quantity = totalQty
+        position.initialMargin = position.displayMargin + addMargin
         position.margin += addMargin
         account.contractPositions[i] = position
         account.contractTrades.insert(
@@ -416,6 +433,9 @@ extension AppStore {
         } else {
             position.quantity -= closeQty
             position.margin -= closeMargin
+            if let initial = position.initialMargin {
+                position.initialMargin = initial * (1 - f)
+            }
             account.contractPositions[i] = position
         }
     }
@@ -455,9 +475,9 @@ extension AppStore {
             guard let price = prices[order.symbol], price > 0 else { continue }
             let hit = order.isLong ? price <= order.limitPrice : price >= order.limitPrice
             if hit {
-                let qty = TradingEngine.contractQuantity(margin: order.margin,
-                                                         leverage: order.leverage,
-                                                         entryPrice: order.limitPrice)
+                let qty = order.quantity ?? TradingEngine.contractQuantity(
+                    margin: order.margin, leverage: order.leverage,
+                    entryPrice: order.limitPrice)
                 var position = ContractPosition(symbol: order.symbol, isLong: order.isLong,
                                                 leverage: order.leverage,
                                                 marginMode: order.marginMode,
@@ -476,6 +496,7 @@ extension AppStore {
                 position.takeProfitCloseFraction = order.takeProfitCloseFraction
                 position.stopLossCloseFraction = order.stopLossCloseFraction
                 position.note = order.note
+                position.initialMargin = order.margin
                 position.trailingExtreme = order.limitPrice
                 account.contractPositions.insert(position, at: 0)
                 let fee = order.margin * order.leverage * account.contractMakerRate

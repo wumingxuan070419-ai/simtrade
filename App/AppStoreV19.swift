@@ -240,6 +240,7 @@ extension AppStore {
                 leverage: order.leverage, marginMode: order.marginMode,
                 margin: order.margin, quantity: qty, entryPrice: price)
             position.note = order.note
+            position.initialMargin = order.margin
             position.trailingExtreme = price
             account.contractPositions.insert(position, at: 0)
             account.contractTrades.insert(TradeRecord(
@@ -324,6 +325,7 @@ extension AppStore {
         position.entryPrice = (position.entryPrice * position.quantity
             + price * addQty) / totalQty
         position.quantity = totalQty
+        position.initialMargin = position.displayMargin + margin
         position.margin += margin
         account.contractPositions[i] = position
         account.contractTrades.insert(TradeRecord(
@@ -368,6 +370,7 @@ extension AppStore {
             leverage: position.leverage, marginMode: position.marginMode,
             margin: plan.newMargin, quantity: plan.newQuantity,
             entryPrice: markPrice)
+        newPosition.initialMargin = plan.newMargin
         newPosition.trailingExtreme = markPrice
         newPosition.note = position.note
         account.contractPositions.insert(newPosition, at: 0)

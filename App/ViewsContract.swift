@@ -672,43 +672,48 @@ struct PositionCardView: View {
     @State private var cardMessage: String? = nil
     @ObservedObject private var futures = FuturesStore.shared
 
+    /// 永远读账户最新仓位，追加保证金后保证金/强平价立即刷新，不拿旧快照。
+    private var live: ContractPosition {
+        appStore.current?.contractPositions.first(where: { $0.id == position.id })
+            ?? position
+    }
     private var markInfo: FuturesStore.MarkInfo? {
-        futures.markInfo(for: position.symbol)
+        futures.markInfo(for: live.symbol)
     }
     private var mark: Double {
-        markInfo?.markPrice ?? market.prices[position.symbol] ?? position.entryPrice
+        markInfo?.markPrice ?? market.prices[live.symbol] ?? live.entryPrice
     }
     private var pnl: Double {
-        TradingEngine.contractPnL(isLong: position.isLong, entryPrice: position.entryPrice,
-                                  markPrice: mark, quantity: position.quantity)
+        TradingEngine.contractPnL(isLong: live.isLong, entryPrice: live.entryPrice,
+                                  markPrice: mark, quantity: live.quantity)
     }
-    private var roe: Double { TradingEngine.contractROE(pnl: pnl, margin: position.margin) }
+    private var roe: Double { TradingEngine.contractROE(pnl: pnl, margin: live.displayMargin) }
     private var liqPrice: Double {
         appStore.estimatedLiquidationPrice(
-            position: position,
+            position: live,
             prices: futures.mergedPrices(spot: market.prices))
     }
     private var redUp: Bool { appStore.current?.redUp ?? true }
     private var sideColor: Color {
-        position.isLong ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
+        live.isLong ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                CoinIconView(symbol: position.symbol, size: 32)
-                Text(position.symbol).font(UI.bodyBold).noWrap()
+                CoinIconView(symbol: live.symbol, size: 32)
+                Text(live.symbol).font(UI.bodyBold).noWrap()
                 Text("永续").font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.gold)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Theme.gold.opacity(0.16), in: Capsule())
                     .noWrap()
-                Text(position.isLong ? "多" : "空")
+                Text(live.isLong ? "多" : "空")
                     .font(UI.smallBold)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(sideColor.opacity(0.18), in: Capsule())
                     .foregroundStyle(sideColor)
-                Text("\(Int(position.leverage))x · \(position.marginMode == .isolated ? "逐仓" : "全仓")")
+                Text("\(Int(live.leverage))x · \(live.marginMode == .isolated ? "逐仓" : "全仓")")
                     .font(UI.small).foregroundStyle(.secondary).noWrap()
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
@@ -720,42 +725,50 @@ struct PositionCardView: View {
                 }
             }
             HStack(spacing: 8) {
-                cell("数量", Fmt.qty(position.quantity))
-                cell("开仓价", Fmt.price(position.entryPrice))
+                cell("数量", Fmt.qty(live.quantity))
+                cell("开仓价", Fmt.price(live.entryPrice))
                 cell("标记价", Fmt.price(mark))
             }
             HStack(spacing: 8) {
-                cell(position.marginMode == .cross ? "强平价(预估)" : "强平价",
+                cell(live.marginMode == .cross ? "强平价(预估)" : "强平价",
                      Fmt.price(liqPrice))
-                cell("保证金", Fmt.money(position.margin))
+                cell("开仓保证金", Fmt.money(live.displayMargin))
                 cell("止盈/止损",
-                     "\(position.takeProfit.map { Fmt.price($0) } ?? "-") / \(position.stopLoss.map { Fmt.price($0) } ?? "-")")
+                     "\(live.takeProfit.map { Fmt.price($0) } ?? "-") / \(live.stopLoss.map { Fmt.price($0) } ?? "-")")
             }
             HStack(spacing: 8) {
                 cell("资金费率", markInfo.map {
                     "\(String(format: "%.4f", $0.fundingRate * 100))%"
                 } ?? "--")
-                cell("累计资金费", position.fundingNet.map {
+                cell("累计资金费", live.fundingNet.map {
                     "\($0 >= 0 ? "+" : "")\(Fmt.money($0))"
                 } ?? "--")
                 cell("追踪止损", trailingText)
             }
-            Text(futures.sourceNote(for: position.symbol))
+            if live.marginMode == .cross, let account = appStore.current {
+                HStack(spacing: 8) {
+                    cell("全仓权益", Fmt.money(account.contractEquity(
+                        prices: futures.mergedPrices(spot: market.prices))))
+                    cell("合约可用", Fmt.money(account.contractCash))
+                    cell("浮动盈亏", Fmt.money(pnl))
+                }
+            }
+            Text(futures.sourceNote(for: live.symbol))
                 .font(.caption2).foregroundStyle(.secondary)
-            if let note = position.note, !note.isEmpty {
+            if let note = live.note, !note.isEmpty {
                 Text("笔记：\(note)").font(UI.small).foregroundStyle(.secondary)
             }
             if let cardMessage {
                 Text(cardMessage).font(UI.smallBold).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let trigger = position.autoAddTriggerPrice {
+            if let trigger = live.autoAddTriggerPrice {
                 HStack(spacing: 8) {
                     Text("自动加仓 \(Fmt.price(trigger)) 触发")
                         .font(UI.small).foregroundStyle(.cyan).noWrap()
                     Spacer()
                     Button("取消") {
-                        appStore.cancelAutoAdd(id: position.id)
+                        appStore.cancelAutoAdd(id: live.id)
                         Haptics.tap()
                     }
                     .font(UI.smallBold).foregroundStyle(.red)
@@ -773,24 +786,24 @@ struct PositionCardView: View {
         }
         .padding(14)
         .solidCard(cornerRadius: 16)
-        .sheet(isPresented: $showTPSL) { TPSLSheet(position: position) }
-        .sheet(isPresented: $showClose) { CloseSheet(position: position) }
-        .sheet(isPresented: $showMore) { PositionMoreSheet(position: position) }
+        .sheet(isPresented: $showTPSL) { TPSLSheet(position: live) }
+        .sheet(isPresented: $showClose) { CloseSheet(position: live) }
+        .sheet(isPresented: $showMore) { PositionMoreSheet(position: live) }
         .confirmationDialog("一键反手？全平后反向开同保证金同杠杆",
                             isPresented: $showReverseConfirm,
                             titleVisibility: .visible) {
             Button("确认反手", role: .destructive) {
-                cardMessage = appStore.reversePosition(id: position.id,
+                cardMessage = appStore.reversePosition(id: live.id,
                                                       markPrice: mark)
                 Haptics.tap()
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("\(position.symbol) 现价 \(Fmt.price(mark))，两边收吃单手续费")
+            Text("\(live.symbol) 现价 \(Fmt.price(mark))，两边收吃单手续费")
         }
         .sheet(isPresented: $showAdd) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("加仓 \(position.symbol) \(position.isLong ? "多" : "空")")
+                Text("加仓 \(live.symbol) \(live.isLong ? "多" : "空")")
                     .font(.system(size: 16, weight: .bold))
                 Text("标记价 \(Fmt.price(mark)) · 合约可用 \(Fmt.money(appStore.current?.contractCash ?? 0)) USDT")
                     .font(UI.small).foregroundStyle(.secondary)
@@ -810,7 +823,7 @@ struct PositionCardView: View {
                 Button {
                     if let amount: Double = Double(addMarginText), amount > 0 {
                         cardMessage = appStore.addToPosition(
-                            id: position.id, margin: amount, price: mark)
+                            id: live.id, margin: amount, price: mark)
                         if cardMessage == nil {
                             showAdd = false
                             addMarginText = ""
@@ -837,10 +850,10 @@ struct PositionCardView: View {
     }
 
     private var trailingText: String {
-        if let percent = position.trailingPercent {
+        if let percent = live.trailingPercent {
             return "回撤 \(String(format: "%.2f", percent))%"
         }
-        if let amount = position.trailingAmount {
+        if let amount = live.trailingAmount {
             return "回撤 \(Fmt.money(amount)) USDT"
         }
         return "--"
@@ -879,13 +892,13 @@ struct CloseSheet: View {
     @State private var noteText = ""
     @ObservedObject private var futures = FuturesStore.shared
     private var mark: Double {
-        futures.markInfo(for: position.symbol)?.markPrice
-            ?? market.prices[position.symbol] ?? position.entryPrice
+        futures.markInfo(for: live.symbol)?.markPrice
+            ?? market.prices[live.symbol] ?? live.entryPrice
     }
-    private var closeQty: Double { position.quantity * percent / 100.0 }
+    private var closeQty: Double { live.quantity * percent / 100.0 }
     private var estPnl: Double {
         let pnl: Double = TradingEngine.contractPnL(
-            isLong: position.isLong, entryPrice: position.entryPrice,
+            isLong: live.isLong, entryPrice: live.entryPrice,
             markPrice: mark, quantity: closeQty)
         let fee: Double = closeQty * mark
             * (appStore.current?.contractTakerRate ?? 0.0005)
@@ -894,7 +907,7 @@ struct CloseSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("平仓 \(position.symbol) \(position.isLong ? "多" : "空")")
+            Text("平仓 \(live.symbol) \(live.isLong ? "多" : "空")")
                 .font(.system(size: 16, weight: .bold))
             HStack {
                 Text("标记价 \(Fmt.price(mark))").font(UI.numSmall)
@@ -947,8 +960,8 @@ struct CloseSheet: View {
 
     private func doClose() {
         let error = appStore.closePosition(
-            id: position.id, fraction: percent / 100.0, markPrice: mark,
-            book: position.isLong ? market.bids : market.asks,
+            id: live.id, fraction: percent / 100.0, markPrice: mark,
+            book: live.isLong ? market.bids : market.asks,
             note: noteText.trimmingCharacters(in: .whitespaces).isEmpty
                 ? nil : noteText)
         if let error { message = error; Haptics.error() }
@@ -993,6 +1006,8 @@ struct PositionMoreSheet: View {
                     Text("追加保证金").font(UI.bodyBold)
                     Text("合约可用 \(Fmt.money(available)) USDT")
                         .font(UI.small).foregroundStyle(.secondary)
+                    Text("\(live.marginMode == .cross ? "强平价(预估)" : "强平价") \(Fmt.price(appStore.estimatedLiquidationPrice(position: live, prices: futures.mergedPrices(spot: market.prices)))) · 当前保证金 \(Fmt.money(live.displayMargin)) USDT")
+                        .font(UI.small).foregroundStyle(.secondary)
                     field("金额 USDT", text: $addText)
                     PercentSlider(value: $addPercent, disabled: available <= 0)
                         .onChange(of: addPercent) { _, _ in
@@ -1004,8 +1019,17 @@ struct PositionMoreSheet: View {
                     PercentQuickButtons(value: $addPercent, disabled: available <= 0)
                     Button("确定追加") {
                         if let amount: Double = Double(addText), amount > 0 {
-                            message = appStore.addMargin(id: position.id, amount: amount)
-                                ?? "已追加保证金"
+                            if let error = appStore.addMargin(id: position.id, amount: amount) {
+                                message = error
+                            } else {
+                                let updated = appStore.current?.contractPositions
+                                    .first(where: { $0.id == position.id }) ?? live
+                                let liq: Double = appStore.estimatedLiquidationPrice(
+                                    position: updated,
+                                    prices: futures.mergedPrices(spot: market.prices))
+                                message = "已追加保证金，新强平价 \(Fmt.price(liq))"
+                                addText = ""; addPercent = 0
+                            }
                         } else { message = "先填追加金额" }
                     }
                     .font(UI.bodyBold).foregroundStyle(.cyan)

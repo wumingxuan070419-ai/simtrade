@@ -309,7 +309,8 @@ final class FilterValidationTests: XCTestCase {
             price: 100.25, quantity: 1.234, notional: 100, filter: filter))
         XCTAssertNotNil(TradingEngine.validateOrder(
             price: 100.255, quantity: 1, notional: 100, filter: filter))
-        XCTAssertNotNil(TradingEngine.validateOrder(
+        // 数量精度不拦截：下单时自动按步进向下取整
+        XCTAssertNil(TradingEngine.validateOrder(
             price: 100, quantity: 1.2345, notional: 100, filter: filter))
         XCTAssertNotNil(TradingEngine.validateOrder(
             price: 100, quantity: 0.0005, notional: 100, filter: filter))
@@ -318,6 +319,49 @@ final class FilterValidationTests: XCTestCase {
         // 没拉到过滤器不阻断
         XCTAssertNil(TradingEngine.validateOrder(
             price: 100.255, quantity: 1.2345, notional: 1, filter: nil))
+    }
+    func testFloorToStepScreenshotCase() {
+        // 真机截图：BTC 保证金 873.59、50x、价 49789.01，
+        // 可开约 0.877292，步进 0.00001，取整后 0.87729 且不被拦截
+        let qty: Double = TradingEngine.contractQuantity(
+            margin: 873.59, leverage: 50, entryPrice: 49789.01)
+        let floored: Double = TradingEngine.floorToStep(qty, step: 0.00001)
+        XCTAssertEqual(floored, 0.87729, accuracy: 0.0000001)
+        let filter = SymbolFilter(tickSize: 0.01, stepSize: 0.00001,
+                                  minQty: 0.00001, minNotional: 5)
+        XCTAssertNil(TradingEngine.validateOrder(
+            price: nil, quantity: qty, notional: 873.59 * 50, filter: filter))
+        // 提示格式：无科学计数、无长尾小数
+        XCTAssertEqual(TradingEngine.formatStepValue(0.00001, step: 0.00001),
+                       "0.00001")
+        XCTAssertEqual(TradingEngine.formatStepValue(0.87776, step: 0.00001),
+                       "0.87776")
+        XCTAssertEqual(TradingEngine.floorToStep(1.2345, step: 0.001),
+                       1.234, accuracy: 0.0000001)
+    }
+    func testAddMarginMovesLiquidationPrice() {
+        // 逐仓多单：开仓 100、量 500、保证金 1000，追加 500 后强平价下移
+        let before: Double = TradingEngine.isolatedLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500, margin: 1000)
+        let after: Double = TradingEngine.isolatedLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500, margin: 1500)
+        XCTAssertLessThan(after, before)
+        XCTAssertEqual(after, 48500.0 / 498.0, accuracy: 0.000001)
+        // 逐仓空单追加后强平价上移
+        let shortBefore: Double = TradingEngine.isolatedLiquidationPrice(
+            isLong: false, entryPrice: 100, quantity: 500, margin: 1000)
+        let shortAfter: Double = TradingEngine.isolatedLiquidationPrice(
+            isLong: false, entryPrice: 100, quantity: 500, margin: 1500)
+        XCTAssertGreaterThan(shortAfter, shortBefore)
+        // 全仓：权益增加 500（新权益反推）后预估强平价下移
+        let crossBefore: Double = TradingEngine.crossLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500,
+            equityBase: 1000, otherCrossPositionValue: 0)
+        let crossAfter: Double = TradingEngine.crossLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500,
+            equityBase: 1500, otherCrossPositionValue: 0)
+        XCTAssertLessThan(crossAfter, crossBefore)
+        XCTAssertEqual(crossAfter, after, accuracy: 0.000001)
     }
     func testNearestValid() {
         let value: Double = TradingEngine.nearestValid(100.255, step: 0.01)
@@ -511,6 +555,25 @@ final class ReviewMetricsTests: XCTestCase {
         XCTAssertNil(m.maxDrawdownPercent)
         XCTAssertNil(m.profitLossRatio)
         XCTAssertEqual(m.winRate ?? 0, 1.0, accuracy: 0.000001)
+    }
+    func testDisplayMarginFixedAgainstFundingDrift() {
+        // 全仓保证金显示固定开仓值：margin 字段被资金费等改动也不漂移，
+        // 收益率分母同样用开仓保证金（截图 -149.02 / 9614.68 = -1.55%）。
+        var position = ContractPosition(symbol: "PIXELUSDT", isLong: false,
+                                        leverage: 20, marginMode: .cross,
+                                        margin: 9614.68, quantity: 11645423.92,
+                                        entryPrice: 0.0027272)
+        position.initialMargin = 9614.68
+        position.margin = 9042.90 // 模拟权益/资金费污染 margin 字段
+        XCTAssertEqual(position.displayMargin, 9614.68, accuracy: 0.001)
+        let pnl: Double = -149.02
+        XCTAssertEqual(TradingEngine.contractROE(pnl: pnl,
+                                                 margin: position.displayMargin) * 100,
+                       -1.55, accuracy: 0.01)
+        // 老数据无 initialMargin 时回退 margin
+        var old = position
+        old.initialMargin = nil
+        XCTAssertEqual(old.displayMargin, 9042.90, accuracy: 0.001)
     }
     func testOldAccountJSONDecodesV19() throws {
         let json = """

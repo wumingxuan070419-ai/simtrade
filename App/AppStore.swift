@@ -263,6 +263,9 @@ final class AppStore: ObservableObject {
         let available = account.holdings[symbol]?.available ?? 0
         if quantity <= 0 { return "数量要大于 0" }
         if quantity > available + 0.00000001 { return "可用持仓不足" }
+        // 数量自动按步进向下取整，不拦截能卖的单
+        let quantity: Double = TradingEngine.floorToStep(
+            quantity, step: filter?.stepSize ?? 0)
         if let error = TradingEngine.validateOrder(
             price: nil, quantity: quantity, notional: nil, filter: filter) {
             return error
@@ -297,6 +300,9 @@ final class AppStore: ObservableObject {
                           filter: SymbolFilter? = nil) -> String? {
         guard var account = current else { return "未登录" }
         if price <= 0 { return "价格要大于 0" }
+        let quantity: Double = side == .sell
+            ? TradingEngine.floorToStep(quantity, step: filter?.stepSize ?? 0)
+            : quantity
         let checkQty: Double = side == .buy
             ? amountUSDT * (1 - account.spotMakerRate) / price : quantity
         let checkNotional: Double = side == .buy ? amountUSDT : quantity * price

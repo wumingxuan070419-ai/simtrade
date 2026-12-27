@@ -269,6 +269,31 @@ extension TradingEngine {
         return (value / step).rounded() * step
     }
 
+    /// 数量按最小步进向下取整。加极小容差抵消二进制浮点误差，
+    /// 例如 0.877292 / 0.00001 不会因 87729.199999... 被少算一档。
+    nonisolated static func floorToStep(_ value: Double, step: Double) -> Double {
+        guard step > 0, value > 0 else { return max(0, value) }
+        let units: Double = (value / step + 0.000000001).rounded(.down)
+        return units * step
+    }
+
+    /// 步进/数量的正常十进制显示：不用科学计数法，不带长尾小数。
+    nonisolated static func formatStepValue(_ value: Double, step: Double) -> String {
+        guard value.isFinite else { return "--" }
+        var decimals = 0
+        if step > 0, step < 1 {
+            decimals = min(12, max(0, Int(ceil(-log10(step)))))
+        } else if abs(value) < 1, value != 0 {
+            decimals = min(12, max(0, Int(ceil(-log10(abs(value)))) + 2))
+        }
+        var text = String(format: "%.*f", decimals, value)
+        if text.contains(".") {
+            while text.hasSuffix("0") { text.removeLast() }
+            if text.hasSuffix(".") { text.removeLast() }
+        }
+        return text.isEmpty ? "0" : text
+    }
+
     /// 校验价格精度、数量精度、最小数量、最小下单额。返回错误文案，nil 通过。
     /// filter 为 nil（没拉到 exchangeInfo）时只做 >0 默认校验，不阻断。
     nonisolated static func validateOrder(price: Double?, quantity: Double?,
@@ -279,19 +304,18 @@ extension TradingEngine {
         guard let filter else { return nil }
         if let price, filter.tickSize > 0, !isMultiple(price, of: filter.tickSize) {
             let suggestion: Double = nearestValid(price, step: filter.tickSize)
-            return "价格精度不对，最小变动 \(filter.tickSize)，可改 \(suggestion)"
+            return "价格精度不对，最小变动 \(formatStepValue(filter.tickSize, step: filter.tickSize))，可改 \(formatStepValue(suggestion, step: filter.tickSize))"
         }
         if let quantity {
-            if filter.stepSize > 0, !isMultiple(quantity, of: filter.stepSize) {
-                let suggestion: Double = nearestValid(quantity, step: filter.stepSize)
-                return "数量精度不对，最小步进 \(filter.stepSize)，可改 \(suggestion)"
-            }
-            if filter.minQty > 0, quantity < filter.minQty {
-                return "数量太小，最少 \(filter.minQty)"
+            // 数量精度不拦截：下单时自动按步进向下取整（见 floorToStep 调用处）。
+            // 这里只按取整后的数量校验最小数量，避免能下的单被误拦。
+            let floored: Double = floorToStep(quantity, step: filter.stepSize)
+            if filter.minQty > 0, floored < filter.minQty {
+                return "数量太小，最少 \(formatStepValue(filter.minQty, step: filter.stepSize))"
             }
         }
         if let notional, filter.minNotional > 0, notional < filter.minNotional {
-            return "下单额太小，最少 \(filter.minNotional) USDT"
+            return "下单额太小，最少 \(formatStepValue(filter.minNotional, step: 0.01)) USDT"
         }
         return nil
     }
