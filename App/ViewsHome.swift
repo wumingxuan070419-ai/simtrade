@@ -452,7 +452,6 @@ struct MarketView: View {
                             }
                         }
                         .listStyle(.plain)
-                        .environment(\.editMode, .constant(.active))
                         .padding(.bottom, 70)
                     } else {
                         ScrollView {

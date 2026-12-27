@@ -180,7 +180,7 @@ final class AppStore: ObservableObject {
     }
 
     func removePriceAlert(_ id: UUID) {
-        updateAccount { $0.priceAlerts.removeAll { $0.id == id } }
+        updateAccount { account in account.priceAlerts.removeAll { $0.id == id } }
     }
 
     func moveFavorites(from: IndexSet, to: Int) {
