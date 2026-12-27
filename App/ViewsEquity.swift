@@ -30,7 +30,7 @@ func equityPoints(in history: [EquityPoint], range: EquityRange,
     return result
 }
 
-/// 平滑曲线 + 渐变填充，长按拖动看当时时间/总资产/盈亏，固定显示「模拟盘」。
+/// 平滑曲线 + 渐变填充，长按拖动看当时时间/总资产/盈亏。
 struct EquityChartView: View {
     var points: [EquityPoint]
     var redUp: Bool
@@ -58,11 +58,6 @@ struct EquityChartView: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("模拟盘")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Color.orange.opacity(0.15), in: Capsule())
             }
             if points.count < 2 {
                 Text("记录还不够，打开 App 交易一段时间后这里画真实资产走势，不编数据。")
@@ -242,7 +237,7 @@ struct PnLAnalysisView: View {
                         .foregroundStyle(Theme.changeColor(totalPnL, redUp: redUp))
                     EquityRangePicker(range: $range)
                     EquityChartView(points: cumulativePoints, redUp: redUp, height: 150)
-                    Text("数据来自本账号真实模拟成交与行情记录；App 没打开的时段按持仓币种历史K线补算，补不了的留空，不编造。")
+                    Text("数据来自本账号真实成交与行情记录；App 没打开的时段按持仓币种历史K线补算，补不了的留空，不编造。")
                         .font(.caption2).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -255,7 +250,7 @@ struct PnLAnalysisView: View {
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
-            .padding(.bottom, 96)
+            .padding(.bottom, 120)
         }
         .navigationTitle("盈亏分析")
         .navigationBarTitleDisplayMode(.inline)

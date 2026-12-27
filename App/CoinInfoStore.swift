@@ -51,6 +51,18 @@ final class CoinInfoStore: ObservableObject {
         return URL(string: s)
     }
 
+    /// 清除图片缓存：图标/简介缓存全清，下次自动重新排队拉取。
+    func clearCache() {
+        cache = CoinCache()
+        icons = [:]
+        infos = [:]
+        infoRequested = []
+        try? FileManager.default.removeItem(at: cacheFile)
+        URLCache.shared.removeAllCachedResponses()
+        started = false
+        start()
+    }
+
     func start() {
         guard !started else { return }
         started = true

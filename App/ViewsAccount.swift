@@ -6,13 +6,43 @@ struct OrdersView: View {
     @EnvironmentObject var appStore: AppStore
     @State private var segment = 0
     @State private var isContract = false
+    @State private var search = ""
+    @State private var typeFilter = "全部"
+    @State private var timeFilter = "全部"
 
     private var account: UserAccount? { appStore.current }
+    private func timeOK(_ date: Date) -> Bool {
+        switch timeFilter {
+        case "今天": return Calendar.current.isDateInToday(date)
+        case "7天": return date >= Date().addingTimeInterval(-7 * 24 * 3600)
+        case "30天": return date >= Date().addingTimeInterval(-30 * 24 * 3600)
+        default: return true
+        }
+    }
+    private func symbolOK(_ symbol: String) -> Bool {
+        CoinAlias.matches(symbol: symbol, query: search,
+                          custom: account?.customNames ?? [:])
+    }
+    private func typeOK(_ text: String) -> Bool {
+        typeFilter == "全部" || text.contains(typeFilter)
+    }
     private var openOrders: [SpotOrder] {
-        (account?.orders ?? []).filter { $0.status == .open }
+        (account?.orders ?? []).filter {
+            $0.status == .open && symbolOK($0.symbol) && timeOK($0.createdAt)
+                && typeOK(typeName($0) + ($0.side == .buy ? "买入" : "卖出"))
+        }
     }
     private var historyOrders: [SpotOrder] {
-        (account?.orders ?? []).filter { $0.status != .open }
+        (account?.orders ?? []).filter {
+            $0.status != .open && symbolOK($0.symbol) && timeOK($0.createdAt)
+                && typeOK(typeName($0) + ($0.side == .buy ? "买入" : "卖出"))
+        }
+    }
+    private func filteredTrades(_ trades: [TradeRecord]) -> [TradeRecord] {
+        trades.filter {
+            symbolOK($0.symbol) && timeOK($0.time)
+                && typeOK($0.kind + ($0.side == .buy ? "买入多" : "卖出空"))
+        }
     }
 
     var body: some View {
@@ -23,6 +53,28 @@ struct OrdersView: View {
                     Text("合约").tag(true)
                 }
                 .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                SearchField(text: $search)
+                    .padding(.horizontal, 16)
+                HStack(spacing: 10) {
+                    Menu {
+                        ForEach(["全部", "买入", "卖出", "多", "空", "市价", "限价", "止盈", "止损", "强平"], id: \.self) { item in
+                            Button(item) { typeFilter = item }
+                        }
+                    } label: {
+                        Label("类型：\(typeFilter)", systemImage: "line.3.horizontal.decrease.circle")
+                            .font(UI.smallBold)
+                    }
+                    Menu {
+                        ForEach(["全部", "今天", "7天", "30天"], id: \.self) { item in
+                            Button(item) { timeFilter = item }
+                        }
+                    } label: {
+                        Label("时间：\(timeFilter)", systemImage: "calendar")
+                            .font(UI.smallBold)
+                    }
+                    Spacer()
+                }
                 .padding(.horizontal, 16)
                 Picker("", selection: $segment) {
                     Text("当前委托").tag(0)
@@ -47,14 +99,14 @@ struct OrdersView: View {
                                 orderRow(order, cancellable: false)
                             }
                         } else {
-                            if (account?.trades ?? []).isEmpty { emptyText("还没有成交") }
-                            ForEach(account?.trades ?? []) { trade in
+                            if filteredTrades(account?.trades ?? []).isEmpty { emptyText("还没有成交") }
+                            ForEach(filteredTrades(account?.trades ?? [])) { trade in
                                 tradeRow(trade)
                             }
                         }
                     }
                     .padding(.horizontal, 14)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 120)
                 }
             }
             .navigationTitle("订单")
@@ -62,10 +114,22 @@ struct OrdersView: View {
     }
 
     private var openContractOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter { $0.status == .open }
+        (account?.contractOrders ?? []).filter {
+            $0.status == .open && symbolOK($0.symbol) && timeOK($0.createdAt)
+                && typeOK("限价" + ($0.isLong ? "多" : "空"))
+        }
     }
     private var historyContractOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter { $0.status != .open }
+        (account?.contractOrders ?? []).filter {
+            $0.status != .open && symbolOK($0.symbol) && timeOK($0.createdAt)
+                && typeOK("限价" + ($0.isLong ? "多" : "空"))
+        }
+    }
+    private var filteredClosed: [ClosedPosition] {
+        (account?.closedPositions ?? []).filter {
+            symbolOK($0.symbol) && timeOK($0.closedAt)
+                && typeOK($0.reason + ($0.isLong ? "多" : "空"))
+        }
     }
 
     @ViewBuilder
@@ -75,13 +139,13 @@ struct OrdersView: View {
             ForEach(openContractOrders) { order in ContractOrderRow(order: order) }
             ForEach(historyContractOrders) { order in ContractOrderRow(order: order) }
         } else if segment == 1 {
-            if (account?.closedPositions ?? []).isEmpty { emptyText("没有历史仓位") }
-            ForEach(account?.closedPositions ?? []) { closed in
+            if filteredClosed.isEmpty { emptyText("没有历史仓位") }
+            ForEach(filteredClosed) { closed in
                 closedRow(closed)
             }
         } else {
-            if (account?.contractTrades ?? []).isEmpty { emptyText("还没有合约成交") }
-            ForEach(account?.contractTrades ?? []) { trade in
+            if filteredTrades(account?.contractTrades ?? []).isEmpty { emptyText("还没有合约成交") }
+            ForEach(filteredTrades(account?.contractTrades ?? [])) { trade in
                 tradeRow(trade)
             }
         }
@@ -182,7 +246,7 @@ struct OrdersView: View {
                         .foregroundStyle(trade.side == .buy ? .green : .red)
                     Text(trade.kind).font(.caption).foregroundStyle(.secondary)
                 }
-                Text("价 \(Fmt.price(trade.price)) · 量 \(Fmt.qty(trade.quantity)) · 手续费 \(Fmt.money(trade.fee))")
+                Text("价 \(Fmt.price(trade.price)) · 量 \(Fmt.qty(trade.quantity)) · 手续费 \(Fmt.money(trade.fee)) · 已实现盈亏 \(trade.realizedPnL.map { ($0 >= 0 ? "+" : "") + Fmt.money($0) } ?? "--")")
                     .font(UI.numSmall)
                     .foregroundStyle(.secondary)
                 Text(Fmt.day(trade.time)).font(.caption2).foregroundStyle(.secondary)
@@ -202,7 +266,6 @@ struct OrdersView: View {
 struct AssetsView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
-    @State private var showSettings = false
 
     private var account: UserAccount? { appStore.current }
     private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
@@ -234,20 +297,17 @@ struct AssetsView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
-                .padding(.bottom, 96)
+                .padding(.bottom, 120)
             }
             .navigationTitle("资产")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showSettings = true
+                    NavigationLink {
+                        SettingsView()
                     } label: {
                         Image(systemName: "gearshape.fill")
                     }
                 }
-            }
-            .sheet(isPresented: $showSettings) {
-                SettingsView()
             }
         }
     }
@@ -362,109 +422,5 @@ struct AssetsView: View {
         }
         .padding(11)
         .solidCard(cornerRadius: 12)
-    }
-}
-
-// MARK: - 设置
-
-struct SettingsView: View {
-    @EnvironmentObject var appStore: AppStore
-    @Environment(\.dismiss) private var dismiss
-    @State private var feeText = ""
-    @State private var oldPassword = ""
-    @State private var newPassword = ""
-    @State private var message: String? = nil
-    @State private var confirmReset = false
-
-    private var account: UserAccount? { appStore.current }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("外观") {
-                    Picker("主题", selection: Binding(
-                        get: { account?.appearance ?? "dark" },
-                        set: { appStore.updateSettings(appearance: $0) }
-                    )) {
-                        Text("深色").tag("dark")
-                        Text("浅色").tag("light")
-                        Text("跟随系统").tag("system")
-                    }
-                    Toggle("红涨绿跌", isOn: Binding(
-                        get: { account?.redUp ?? true },
-                        set: { appStore.updateSettings(redUp: $0) }
-                    ))
-                }
-                Section("交易") {
-                    HStack {
-                        Text("现货手续费率 %")
-                        Spacer()
-                        TextField("0.10", text: $feeText)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 90)
-                        Button("保存") {
-                            if let value = Double(feeText) {
-                                appStore.updateSettings(feeRate: value / 100)
-                                message = "手续费率已保存"
-                            } else {
-                                message = "手续费率填数字，比如 0.10"
-                            }
-                        }
-                    }
-                    Text("默认 0.10%。合约手续费固定为仓位价值的 0.05%（第二批）。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Section("账号（虚拟）") {
-                    LabeledContent("用户名", value: account?.username ?? "")
-                    SecureField("", text: $oldPassword, prompt: Text("旧密码")).textContentType(.oneTimeCode)
-                    SecureField("", text: $newPassword, prompt: Text("新密码（至少 6 位）")).textContentType(.oneTimeCode)
-                    Button("修改密码") {
-                        message = appStore.changePassword(old: oldPassword, new: newPassword)
-                            ?? "密码已修改"
-                        oldPassword = ""
-                        newPassword = ""
-                    }
-                    Button("重置账户（恢复 10,000 USDT）", role: .destructive) {
-                        confirmReset = true
-                    }
-                    Button("退出登录", role: .destructive) {
-                        // 先关弹窗再退出，避免弹窗盖住登录页点按没反应
-                        dismiss()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            appStore.logout()
-                        }
-                    }
-                }
-                Section("数据") {
-                    Text("账号和交易数据只存在这台手机的 App 沙盒里，密码哈希保存，不联网上传，不用 iCloud，系统备份已关闭。卸载 App 后全部消失。")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text("行情来自币安公开接口，没有充值、提现、转账。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if let message {
-                    Section {
-                        Text(message).font(.footnote.bold())
-                    }
-                }
-            }
-            .navigationTitle("设置")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") { dismiss() }
-                }
-            }
-            .onAppear {
-                feeText = String(format: "%.2f", (account?.feeRate ?? 0.001) * 100)
-            }
-            .confirmationDialog("确定重置？持仓、订单、记录全清，恢复 10,000 USDT",
-                                isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("确定重置", role: .destructive) {
-                    appStore.resetAccount()
-                    message = "账户已重置"
-                }
-                Button("取消", role: .cancel) {}
-            }
-        }
     }
 }

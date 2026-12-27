@@ -11,6 +11,20 @@ struct DetailView: View {
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
 
+    var positionLines: [(price: Double, label: String, color: Color)] {
+        guard let account = appStore.current else { return [] }
+        var lines: [(Double, String, Color)] = []
+        for position in account.contractPositions where position.symbol == market.detailSymbol {
+            lines.append((position.entryPrice, "开仓", .cyan))
+            let liq = appStore.estimatedLiquidationPrice(position: position,
+                                                         prices: market.prices)
+            if liq > 0 { lines.append((liq, "强平", .orange)) }
+            if let tp = position.takeProfit { lines.append((tp, "止盈", .green)) }
+            if let sl = position.stopLoss { lines.append((sl, "止损", .red)) }
+        }
+        return lines
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -31,7 +45,7 @@ struct DetailView: View {
                     } else {
                         priceHeader
                         intervalPicker
-                        CandleChartView(candles: market.candles, redUp: redUp)
+                        CandleChartView(candles: market.candles, redUp: redUp, positionLines: positionLines)
                             .frame(height: 260)
                             .padding(8)
                             .solidCard(cornerRadius: 14)
@@ -42,9 +56,9 @@ struct DetailView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
-                .padding(.bottom, 96)
+                .padding(.bottom, 120)
             }
-            .navigationTitle("\(ticker?.base ?? "")/USDT \(isContract ? "合约" : "现货")")
+            .navigationTitle(isContract ? "合约" : "\(ticker?.base ?? "")/USDT 现货")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -235,6 +249,20 @@ struct KlineSheetView: View {
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
 
+    private var positionLines: [(price: Double, label: String, color: Color)] {
+        guard let account = appStore.current else { return [] }
+        var lines: [(Double, String, Color)] = []
+        for position in account.contractPositions where position.symbol == market.detailSymbol {
+            lines.append((position.entryPrice, "开仓", .cyan))
+            let liq = appStore.estimatedLiquidationPrice(position: position,
+                                                         prices: market.prices)
+            if liq > 0 { lines.append((liq, "强平", .orange)) }
+            if let tp = position.takeProfit { lines.append((tp, "止盈", .green)) }
+            if let sl = position.stopLoss { lines.append((sl, "止损", .red)) }
+        }
+        return lines
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -260,7 +288,7 @@ struct KlineSheetView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    CandleChartView(candles: market.candles, redUp: redUp)
+                    CandleChartView(candles: market.candles, redUp: redUp, positionLines: positionLines)
                         .frame(height: 430)
                         .padding(8)
                         .solidCard(cornerRadius: 14)
@@ -298,6 +326,7 @@ struct KlineSheetView: View {
 struct CandleChartView: View {
     var candles: [Candle]
     var redUp: Bool
+    var positionLines: [(price: Double, label: String, color: Color)] = []
     @State private var visibleCount: Double = 90
     @State private var crosshairIndex: Int? = nil
     @State private var lastScale: Double = 1
@@ -367,8 +396,12 @@ struct CandleChartView: View {
         let priceHeight = size.height * 0.80
         let volumeTop = size.height * 0.84
         let volumeHeight = size.height * 0.16
-        let minPrice = data.map { $0.low }.min() ?? 0
-        let maxPrice = data.map { $0.high }.max() ?? 1
+        var minPrice = data.map { $0.low }.min() ?? 0
+        var maxPrice = data.map { $0.high }.max() ?? 1
+        for line in positionLines where line.price > 0 {
+            minPrice = min(minPrice, line.price)
+            maxPrice = max(maxPrice, line.price)
+        }
         let range = max(maxPrice - minPrice, 0.00000001)
         let maxVolume = max(data.map { $0.volume }.max() ?? 1, 0.00000001)
         let step = size.width / CGFloat(data.count)
@@ -421,6 +454,19 @@ struct CandleChartView: View {
             }
             context.stroke(path, with: .color(color.opacity(0.9)), lineWidth: 1.2)
         }
+        // 持仓线：开仓/强平/止盈/止损
+        for item in positionLines where item.price > 0 {
+            let ly = y(item.price)
+            guard ly >= 0, ly <= priceHeight else { continue }
+            var line = Path()
+            line.move(to: CGPoint(x: 0, y: ly))
+            line.addLine(to: CGPoint(x: size.width, y: ly))
+            context.stroke(line, with: .color(item.color.opacity(0.9)),
+                           style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+            context.draw(Text("\(item.label) \(Fmt.price(item.price))")
+                            .font(.caption2.bold()).foregroundColor(item.color),
+                         at: CGPoint(x: 42, y: ly - 7))
+        }
         // 十字光标
         if let index = crosshairIndex, data.indices.contains(index) {
             let x = step * CGFloat(index) + step / 2
@@ -445,6 +491,7 @@ struct TradePanelView: View {
     @State private var percent: Double = 0
     @State private var message: String? = nil
     @State private var isError = false
+    @State private var showConfirm = false
 
     private var symbol: String { market.detailSymbol }
     private var ticker: Ticker? { market.tickers[symbol] }
@@ -511,39 +558,6 @@ struct TradePanelView: View {
                 .onChange(of: percent) { _, _ in applyPercent() }
             PercentQuickButtons(value: $percent) { applyPercent() }
 
-            HStack {
-                Text(side == .buy ? "金额 USDT" : "数量 \(ticker?.base ?? "")")
-                    .foregroundStyle(.secondary)
-                TextField("0", text: $amountText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .font(UI.num)
-                    .onChange(of: amountText) { _, _ in }
-            }
-            .padding(12)
-            .background(Color.primary.opacity(0.05),
-                        in: RoundedRectangle(cornerRadius: 12))
-
-            VStack(spacing: 4) {
-                Slider(value: $percent, in: 0...100, step: 1) { editing in
-                    if !editing { applyPercent() }
-                }
-                .onChange(of: percent) { _, _ in applyPercent() }
-                HStack {
-                        ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                            Button("\(Int(value))%") {
-                                percent = value
-                                applyPercent()
-                            }
-                            .font(.caption.bold())
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
-                        }
-                }
-            }
-
-            HStack {
                 Text(side == .buy
                      ? "可用 \(Fmt.money(availableCash)) USDT"
                      : "可用 \(Fmt.qty(availableQty)) \(ticker?.base ?? "")")
@@ -562,7 +576,8 @@ struct TradePanelView: View {
             }
 
             Button {
-                place()
+                if account?.confirmOrder == true { showConfirm = true }
+                else { place() }
             } label: {
                 Text(buttonTitle)
                     .font(UI.bodyBold)
@@ -577,6 +592,11 @@ struct TradePanelView: View {
         }
         .padding(12)
         .solidCard(cornerRadius: 14)
+        .confirmationDialog("确认下单？\(buttonTitle) \(amountText)",
+                            isPresented: $showConfirm, titleVisibility: .visible) {
+            Button("确认下单") { place() }
+            Button("取消", role: .cancel) {}
+        }
         .onAppear { fillPriceIfNeeded() }
         .onChange(of: symbol) { _, _ in
             amountText = ""
@@ -648,7 +668,13 @@ struct TradePanelView: View {
 
 struct CoinIntroView: View {
     @EnvironmentObject var coinInfo: CoinInfoStore
+    @EnvironmentObject var appStore: AppStore
+    @EnvironmentObject var market: MarketStore
     var symbol: String
+    @State private var customNameText = ""
+    @State private var alertPriceText = ""
+    @State private var alertAbove = true
+    @State private var localMessage: String? = nil
 
     private var base: String { CoinInfoStore.base(of: symbol) }
     private var info: CoinInfo? { coinInfo.infos[base] }
@@ -691,15 +717,78 @@ struct CoinIntroView: View {
             } else {
                 Text("暂无").foregroundStyle(.secondary)
             }
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("自定义中文名").font(UI.bodyBold)
+                HStack(spacing: 8) {
+                    TextField("如 大饼（留空清除）", text: $customNameText)
+                        .font(UI.body)
+                        .padding(.horizontal, 10).padding(.vertical, 8)
+                        .background(Color.primary.opacity(0.05),
+                                    in: RoundedRectangle(cornerRadius: 9))
+                    Button("保存") {
+                        appStore.setCustomName(symbol: symbol, name: customNameText)
+                        localMessage = "自定义中文名已保存，搜索能搜到"
+                    }
+                    .font(UI.smallBold).foregroundStyle(.cyan)
+                }
+                Text("当前显示名：\(CoinAlias.displayName(symbol, custom: appStore.current?.customNames ?? [:]))\(CoinAlias.isStock(symbol) ? " · 股票代币" : "")")
+                    .font(UI.small).foregroundStyle(.secondary)
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("价格提醒").font(UI.bodyBold)
+                HStack(spacing: 8) {
+                    Picker("", selection: $alertAbove) {
+                        Text("涨到").tag(true)
+                        Text("跌到").tag(false)
+                    }
+                    .pickerStyle(.segmented).frame(width: 120)
+                    TextField("目标价", text: $alertPriceText)
+                        .keyboardType(.decimalPad).font(UI.num)
+                        .padding(.horizontal, 10).padding(.vertical, 8)
+                        .background(Color.primary.opacity(0.05),
+                                    in: RoundedRectangle(cornerRadius: 9))
+                    Button("添加") {
+                        if let target = Double(alertPriceText), target > 0 {
+                            appStore.addPriceAlert(symbol: symbol, target: target,
+                                                   above: alertAbove)
+                            alertPriceText = ""
+                            localMessage = "价格提醒已添加"
+                        } else {
+                            localMessage = "先填目标价"
+                        }
+                    }
+                    .font(UI.smallBold).foregroundStyle(.cyan)
+                }
+                ForEach((appStore.current?.priceAlerts ?? []).filter { $0.symbol == symbol }) { alert in
+                    HStack(spacing: 8) {
+                        Text("\(alert.above ? "涨到" : "跌到") \(Fmt.price(alert.targetPrice))\(alert.triggeredAt != nil ? "（已触发）" : "")")
+                            .font(UI.numSmall)
+                        Spacer()
+                        Button("删除") { appStore.removePriceAlert(alert.id) }
+                            .font(UI.small).foregroundStyle(.red)
+                    }
+                }
+                Text("本地通知提醒。App 在后台时行情连接会断，可能收不到，回到 App 会补查。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let localMessage {
+                Text(localMessage).font(UI.smallBold).foregroundStyle(.cyan)
+            }
             Text("数据来自 CoinGecko")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .solidCard(cornerRadius: 14)
-        .onAppear { coinInfo.requestInfo(symbol: symbol) }
+        .onAppear {
+            coinInfo.requestInfo(symbol: symbol)
+            customNameText = appStore.current?.customNames[symbol] ?? ""
+        }
         .onChange(of: symbol) { _, newSymbol in
             coinInfo.requestInfo(symbol: newSymbol)
+            customNameText = appStore.current?.customNames[newSymbol] ?? ""
         }
     }
 

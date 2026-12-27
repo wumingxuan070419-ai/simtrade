@@ -323,7 +323,12 @@ extension AppStore {
         account.contractTrades.insert(
             TradeRecord(symbol: position.symbol, side: position.isLong ? .sell : .buy,
                         kind: "合约平仓·\(reason)", price: price, quantity: closeQty,
-                        fee: fee, total: max(0, closeMargin + pnl - fee), time: time), at: 0)
+                        fee: fee, total: max(0, closeMargin + pnl - fee), time: time,
+                        realizedPnL: pnl - fee), at: 0)
+        Notifier.tradeEvent(account: account,
+                            title: reason.contains("强平") ? "强平提醒" : "平仓成交",
+                            body: "\(position.symbol) \(reason) @ \(Fmt.price(price))，盈亏 \(Fmt.money(pnl - fee)) USDT",
+                            at: time)
         if f >= 0.999999 {
             account.contractPositions.remove(at: i)
         } else {

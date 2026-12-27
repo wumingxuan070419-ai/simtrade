@@ -22,6 +22,7 @@ struct RootView: View {
     @EnvironmentObject var coinInfo: CoinInfoStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 0
+    @State private var unlocked = false
 
     private var colorScheme: ColorScheme? {
         switch appStore.current?.appearance ?? "dark" {
@@ -35,6 +36,8 @@ struct RootView: View {
         Group {
             if appStore.current == nil {
                 AuthView()
+            } else if (appStore.current?.faceIDEnabled ?? false) && !unlocked {
+                LockGateView(unlocked: $unlocked)
             } else {
                 MainTabView(tab: $tab)
             }
@@ -61,6 +64,8 @@ struct RootView: View {
             if phase == .active {
                 market.reconnectNow()
                 catchUp()
+            } else if phase == .background {
+                if appStore.current?.faceIDEnabled == true { unlocked = false }
             }
         }
         .onChange(of: market.tickers) { _, _ in
@@ -103,7 +108,8 @@ struct RootView: View {
         if offline < 16 * 3600 { interval = "1m" }
         else if offline < 7 * 24 * 3600 { interval = "15m" }
         else { interval = "1h" }
-        let since = account.lastActive
+        let lastEquity = account.equityHistory.map { $0.time }.max() ?? account.lastActive
+        let since = min(account.lastActive, lastEquity)
         Task {
             var result: [String: [Candle]] = [:]
             for symbol in openSymbols {

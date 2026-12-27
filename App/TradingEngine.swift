@@ -50,7 +50,7 @@ enum TradingEngine {
         return (gross - fee, gross / quantity, fee)
     }
 
-    // MARK: - 合约公式（第二批界面使用，公式先锁死并测好）
+    // MARK: - 合约公式（公式锁死并测好）
 
     static let contractFeeRate = 0.0005   // 仓位价值的 0.05%，开平各一次
     static let maintenanceRate = 0.004    // 维持保证金率 0.4%

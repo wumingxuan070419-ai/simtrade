@@ -10,6 +10,7 @@ struct ContractTradeView: View {
     @State private var bottomTab = 0
     @State private var pickedPrice: Double? = nil
     @State private var showTransfer = false
+    @State private var showCloseAllConfirm = false
 
     private var symbol: String { market.detailSymbol }
     private var ticker: Ticker? { market.tickers[symbol] }
@@ -36,6 +37,14 @@ struct ContractTradeView: View {
             bottomTabs
         }
         .sheet(isPresented: $showTransfer) { TransferView() }
+        .confirmationDialog("确认一键平掉全部持仓？",
+                            isPresented: $showCloseAllConfirm, titleVisibility: .visible) {
+            Button("确认平仓", role: .destructive) {
+                appStore.closeAllPositions(prices: market.prices)
+                Haptics.tap()
+            }
+            Button("取消", role: .cancel) {}
+        }
     }
 
     private var topBar: some View {
@@ -86,8 +95,11 @@ struct ContractTradeView: View {
                 Spacer()
                 if bottomTab == 0 && !positions.isEmpty {
                     Button("一键平仓") {
-                        appStore.closeAllPositions(prices: market.prices)
-                        Haptics.tap()
+                        if account?.confirmClose == true { showCloseAllConfirm = true }
+                        else {
+                            appStore.closeAllPositions(prices: market.prices)
+                            Haptics.tap()
+                        }
                     }
                     .font(UI.smallBold).foregroundStyle(.red).noWrap()
                 }
@@ -254,6 +266,8 @@ struct ContractOrderPanel: View {
     @State private var message: String? = nil
     @State private var isError = false
     @State private var showLeverage = false
+    @State private var showConfirm = false
+    @State private var appliedDefaults = false
 
     private var symbol: String { market.detailSymbol }
     private var ticker: Ticker? { market.tickers[symbol] }
@@ -282,8 +296,12 @@ struct ContractOrderPanel: View {
                 }
                 smallButton("\(Int(leverage))x") { showLeverage = true }
                 Spacer()
-                Text("可用 \(Fmt.money(contractAvailable))")
-                    .font(UI.numSmall).foregroundStyle(.secondary).noWrap()
+            }
+            HStack {
+                Text("合约可用").font(UI.small).foregroundStyle(.secondary).noWrap()
+                Spacer()
+                Text("\(Fmt.money(contractAvailable)) USDT")
+                    .font(UI.num).noWrap()
             }
             HStack(spacing: 6) {
                 sideButton("开多", selected: isLong,
@@ -334,7 +352,7 @@ struct ContractOrderPanel: View {
                     .foregroundStyle(isError ? .red : .green)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button { open() } label: {
+            Button { if account?.confirmOrder == true { showConfirm = true } else { open() } } label: {
                 Text("\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "")")
                     .font(.system(size: 15, weight: .bold)).noWrap()
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -355,6 +373,18 @@ struct ContractOrderPanel: View {
         }
         .sheet(isPresented: $showLeverage) {
             LeverageSheet(leverage: $leverage)
+        }
+        .confirmationDialog("确认下单？\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "") 保证金 \(marginText) USDT \(Int(leverage))x",
+                            isPresented: $showConfirm, titleVisibility: .visible) {
+            Button("确认下单") { open() }
+            Button("取消", role: .cancel) {}
+        }
+        .onAppear {
+            if !appliedDefaults {
+                appliedDefaults = true
+                leverage = account?.defaultLeverage ?? 10
+                marginMode = (account?.defaultMarginMode == "cross") ? .cross : .isolated
+            }
         }
     }
 
@@ -604,6 +634,7 @@ struct CloseSheet: View {
     var position: ContractPosition
     @State private var percent: Double = 100
     @State private var message: String? = nil
+    @State private var showConfirm = false
     private var mark: Double { market.prices[position.symbol] ?? position.entryPrice }
     private var closeQty: Double { position.quantity * percent / 100.0 }
     private var estPnl: Double {
@@ -633,11 +664,8 @@ struct CloseSheet: View {
                 Text(message).font(UI.smallBold).foregroundStyle(.red)
             }
             Button {
-                let error = appStore.closePosition(id: position.id,
-                                                   fraction: percent / 100.0,
-                                                   markPrice: mark)
-                if let error { message = error; Haptics.error() }
-                else { Haptics.success(); dismiss() }
+                if appStore.current?.confirmClose == true { showConfirm = true }
+                else { doClose() }
             } label: {
                 Text("确认平仓").font(UI.bodyBold)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -650,6 +678,19 @@ struct CloseSheet: View {
         .padding(18)
         .presentationDetents([.fraction(0.45)])
         .presentationDragIndicator(.visible)
+        .confirmationDialog("确认平仓 \(Int(percent))%？",
+                            isPresented: $showConfirm, titleVisibility: .visible) {
+            Button("确认平仓", role: .destructive) { doClose() }
+            Button("取消", role: .cancel) {}
+        }
+    }
+
+    private func doClose() {
+        let error = appStore.closePosition(id: position.id,
+                                           fraction: percent / 100.0,
+                                           markPrice: mark)
+        if let error { message = error; Haptics.error() }
+        else { Haptics.success(); dismiss() }
     }
 }
 

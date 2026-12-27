@@ -45,6 +45,9 @@ final class AppStore: ObservableObject {
            let decoded = try? decoder.decode([String: UserAccount].self, from: data) {
             accounts = decoded
         }
+        for name in Array(accounts.keys) where accounts[name]?.uid == nil {
+            accounts[name]?.uid = String(Int.random(in: 10000000...99999999))
+        }
         if let data = try? Data(contentsOf: sessionFile),
            let name = try? decoder.decode(String.self, from: data),
            accounts[name] != nil {
@@ -86,6 +89,7 @@ final class AppStore: ObservableObject {
         let salt = UUID().uuidString
         var account = UserAccount(username: name, salt: salt,
                                   passwordHash: hash(password: password, salt: salt))
+        account.uid = String(Int.random(in: 10000000...99999999))
         account.dayStartDay = Self.todayKey()
         account.equityHistory = [EquityPoint(time: Date(), equity: 10_000)]
         accounts[name] = account
@@ -154,6 +158,41 @@ final class AppStore: ObservableObject {
         save()
     }
 
+    func updateAccount(_ mutate: (inout UserAccount) -> Void) {
+        guard var account = current else { return }
+        mutate(&account)
+        accounts[account.username] = account
+        save()
+    }
+
+    func setCustomName(symbol: String, name: String) {
+        updateAccount { account in
+            let trimmed = name.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { account.customNames[symbol] = nil }
+            else { account.customNames[symbol] = trimmed }
+        }
+    }
+
+    func addPriceAlert(symbol: String, target: Double, above: Bool) {
+        updateAccount { $0.priceAlerts.insert(
+            PriceAlert(symbol: symbol, targetPrice: target, above: above), at: 0) }
+        Notifier.requestPermission()
+    }
+
+    func removePriceAlert(_ id: UUID) {
+        updateAccount { $0.priceAlerts.removeAll { $0.id == id } }
+    }
+
+    func moveFavorites(from: IndexSet, to: Int) {
+        updateAccount { account in
+            let moving = from.sorted().map { account.favorites[$0] }
+            for index in from.sorted(by: >) { account.favorites.remove(at: index) }
+            let insertAt = min(max(to - from.filter { $0 < to }.count, 0),
+                               account.favorites.count)
+            account.favorites.insert(contentsOf: moving, at: insertAt)
+        }
+    }
+
     func toggleFavorite(_ symbol: String) {
         guard var account = current else { return }
         if let i = account.favorites.firstIndex(of: symbol) {
@@ -208,11 +247,13 @@ final class AppStore: ObservableObject {
                                                   feeRate: account.feeRate) else {
             return bids.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小数量"
         }
+        let avgCost: Double = account.holdings[symbol]?.avgCost ?? fill.avgPrice
         account.cash += fill.proceeds
         reduceHolding(&account, symbol: symbol, qty: quantity)
         account.trades.insert(TradeRecord(symbol: symbol, side: .sell, kind: "市价",
                                           price: fill.avgPrice, quantity: quantity,
-                                          fee: fill.fee, total: fill.proceeds), at: 0)
+                                          fee: fill.fee, total: fill.proceeds,
+                                          realizedPnL: (fill.avgPrice - avgCost) * quantity - fill.fee), at: 0)
         accounts[account.username] = account
         save()
         return nil
@@ -327,6 +368,7 @@ final class AppStore: ObservableObject {
         } else {
             let gross = order.quantity * fillPrice
             let fee = gross * account.feeRate
+            let avgCost: Double = account.holdings[order.symbol]?.avgCost ?? fillPrice
             account.cash += gross - fee
             if var holding = account.holdings[order.symbol] {
                 holding.frozenQuantity = max(0, holding.frozenQuantity - order.frozenQty)
@@ -335,8 +377,12 @@ final class AppStore: ObservableObject {
             reduceHolding(&account, symbol: order.symbol, qty: order.quantity)
             account.trades.insert(TradeRecord(symbol: order.symbol, side: .sell, kind: kind,
                                               price: fillPrice, quantity: order.quantity, fee: fee,
-                                              total: gross - fee, time: time), at: 0)
+                                              total: gross - fee, time: time,
+                                              realizedPnL: (fillPrice - avgCost) * order.quantity - fee), at: 0)
         }
+        Notifier.tradeEvent(account: account, title: "挂单成交",
+                            body: "\(order.symbol) \(kind)\(order.side == .buy ? "买入" : "卖出") @ \(Fmt.price(fillPrice))",
+                            at: time)
         order.status = .filled
         order.filledAt = time
         order.avgPrice = fillPrice
@@ -363,6 +409,22 @@ final class AppStore: ObservableObject {
         if checkContractTriggers(&account, prices: prices, at: Date()) {
             changed = true
         }
+        // 价格提醒（前台行情检查触发；后台可能收不到，界面已说明）
+        for i in account.priceAlerts.indices where account.priceAlerts[i].triggeredAt == nil {
+            let alert = account.priceAlerts[i]
+            guard let price = prices[alert.symbol], price > 0 else { continue }
+            let hit = alert.above ? price >= alert.targetPrice : price <= alert.targetPrice
+            if hit {
+                account.priceAlerts[i].triggeredAt = Date()
+                changed = true
+                if account.notifyPrice {
+                    Notifier.send(title: "价格提醒",
+                                  body: "\(alert.symbol) 已\(alert.above ? "涨到" : "跌到") \(Fmt.price(price))（目标 \(Fmt.price(alert.targetPrice))）",
+                                  sound: account.notifySound, haptic: account.notifyHaptic)
+                }
+                toast = "\(alert.symbol) 价格提醒：\(Fmt.price(price))"
+            }
+        }
         let equity = account.equity(prices: prices)
         if account.dayStartDay != Self.todayKey() {
             account.dayStartDay = Self.todayKey()
@@ -370,7 +432,7 @@ final class AppStore: ObservableObject {
             changed = true
         }
         if let last = account.equityHistory.last {
-            if Date().timeIntervalSince(last.time) >= 300 {
+            if Date().timeIntervalSince(last.time) >= 60 {
                 account.equityHistory.append(EquityPoint(time: Date(), equity: equity))
                 if account.equityHistory.count > 10_000 {
                     account.equityHistory.removeFirst(account.equityHistory.count - 10_000)
@@ -421,7 +483,7 @@ final class AppStore: ObservableObject {
         let sorted = account.equityHistory.sorted { $0.time < $1.time }
         guard let last = sorted.last else { return }
         let gap: TimeInterval = Date().timeIntervalSince(last.time)
-        guard gap > 15 * 60 else { return }
+        guard gap > 10 * 60 else { return }
         let heldSymbols = Set(account.holdings.filter { $0.value.quantity > 0 }.keys)
         let positionSymbols = Set(account.contractPositions.map { $0.symbol })
         let needed = heldSymbols.union(positionSymbols)
@@ -437,7 +499,10 @@ final class AppStore: ObservableObject {
         // 基准价：缺口开始时刻各币种收盘价，缺了就放弃补算
         var basePrices: [String: Double] = [:]
         for symbol in needed {
-            guard let price = closePrice(symbol, at: last.time) else { return }
+            // 缺口开始前没有K线时，用缺口内第一根收盘价作基准（仍是真实K线）
+            let price = closePrice(symbol, at: last.time)
+                ?? candlesBySymbol[symbol]?.first(where: { $0.time > last.time })?.close
+            guard let price else { return }
             basePrices[symbol] = price
         }
         var points: [EquityPoint] = []

@@ -194,3 +194,44 @@ final class AuthLogicTests: XCTestCase {
         store.logout()
     }
 }
+
+// MARK: 中文搜索别名表（v1.6）
+
+final class CoinAliasTests: XCTestCase {
+    func testAliasTableLoaded() {
+        XCTAssertGreaterThan(CoinAlias.entries.count, 500)
+        XCTAssertEqual(CoinAlias.entry("BTCUSDT")?.zh, "比特币")
+        XCTAssertEqual(CoinAlias.entry("ETHUSDT")?.zh, "以太坊")
+        XCTAssertEqual(CoinAlias.entry("SNDKBUSDT")?.zh, "闪迪")
+        XCTAssertTrue(CoinAlias.isStock("NVDABUSDT"))
+        XCTAssertTrue(CoinAlias.isStock("TSLABUSDT"))
+        XCTAssertFalse(CoinAlias.isStock("BNBUSDT"))
+        XCTAssertFalse(CoinAlias.isStock("BTCUSDT"))
+    }
+    func testChinesePinyinInitialSearch() {
+        let custom: [String: String] = ["XYZUSDT": "我的币"]
+        XCTAssertTrue(CoinAlias.matches(symbol: "BTCUSDT", query: "比特币", custom: [:]))
+        XCTAssertTrue(CoinAlias.matches(symbol: "BTCUSDT", query: "大饼", custom: [:]))
+        XCTAssertTrue(CoinAlias.matches(symbol: "BTCUSDT", query: "btb", custom: [:]))
+        XCTAssertTrue(CoinAlias.matches(symbol: "BTCUSDT", query: "bitcoin", custom: [:]))
+        XCTAssertTrue(CoinAlias.matches(symbol: "ETHUSDT", query: "yitaifang", custom: [:]))
+        XCTAssertTrue(CoinAlias.matches(symbol: "XYZUSDT", query: "我的币", custom: custom))
+        XCTAssertFalse(CoinAlias.matches(symbol: "BTCUSDT", query: "狗狗币", custom: [:]))
+        let exact: Int = CoinAlias.score(symbol: "BTCUSDT", query: "比特币", custom: [:])
+        let partial: Int = CoinAlias.score(symbol: "BTCUSDT", query: "比特", custom: [:])
+        XCTAssertGreaterThan(exact, partial)
+    }
+    func testOldAccountJSONDecodes() throws {
+        let json = """
+        {"username":"old","salt":"s","passwordHash":"h","cash":123.0}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let account = try decoder.decode(UserAccount.self, from: Data(json.utf8))
+        XCTAssertEqual(account.cash, 123.0, accuracy: 0.001)
+        XCTAssertEqual(account.defaultLeverage, 10.0, accuracy: 0.001)
+        XCTAssertTrue(account.customNames.isEmpty)
+        XCTAssertTrue(account.priceAlerts.isEmpty)
+        XCTAssertFalse(account.faceIDEnabled)
+    }
+}

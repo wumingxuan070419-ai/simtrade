@@ -180,7 +180,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     header
                     assetCard
-                    section(title: "热门币", tickers: Array(sortedByVolume.prefix(5)),
+                    section(title: "热门币", tickers: Array(sortedByVolume.filter { !CoinAlias.isStable($0.symbol) }.prefix(5)),
                             rankTab: .volume)
                     section(title: "涨幅榜", tickers: Array(gainers.prefix(10)),
                             rankTab: .gainers)
@@ -189,7 +189,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
-                .padding(.bottom, 96)
+                .padding(.bottom, 120)
             }
             .navigationTitle("TIDEX")
         }
@@ -226,11 +226,6 @@ struct HomeView: View {
                         Text("总资产（USDT）")
                             .font(UI.body)
                             .foregroundStyle(.secondary)
-                        Text("模拟盘")
-                            .font(.caption2.bold())
-                            .foregroundStyle(.orange)
-                            .padding(.horizontal, 7).padding(.vertical, 2)
-                            .background(Color.orange.opacity(0.15), in: Capsule())
                         Spacer()
                         Text(account?.username ?? "")
                             .font(UI.body)
@@ -330,7 +325,7 @@ struct TickerRow: View {
             }
             CoinIconView(symbol: ticker.symbol, size: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(ticker.base)/USDT").font(UI.bodyBold)
+                CoinNameLabel(symbol: ticker.symbol)
                 Text("24h量 \(Fmt.compact(ticker.quoteVolume))")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -372,12 +367,20 @@ struct MarketView: View {
 
     private var rows: [Ticker] {
         var list = Array(market.tickers.values)
+        let custom = appStore.current?.customNames ?? [:]
+        if favoritesOnly && search.isEmpty {
+            // 自选按保存顺序，可拖动排序
+            let order = appStore.current?.favorites ?? []
+            let bySymbol = Dictionary(uniqueKeysWithValues: list.map { ($0.symbol, $0) })
+            return order.compactMap { bySymbol[$0] }
+        }
         if favoritesOnly {
             let favs = Set(appStore.current?.favorites ?? [])
             list = list.filter { favs.contains($0.symbol) }
         }
         if !search.isEmpty {
-            list = list.filter { $0.symbol.localizedCaseInsensitiveContains(search) }
+            list = list.filter { CoinAlias.matches(symbol: $0.symbol, query: search, custom: custom) }
+            return CoinAlias.sortForSearch(list, query: search, custom: custom)
         }
         switch sortMode {
         case "涨幅": list.sort { $0.changePercent > $1.changePercent }
@@ -425,8 +428,8 @@ struct MarketView: View {
                         .buttonStyle(.borderedProminent)
                     Spacer()
                 } else {
-                    ScrollView {
-                        LazyVStack(spacing: 8) {
+                    if favoritesOnly && search.isEmpty {
+                        List {
                             ForEach(rows) { ticker in
                                 Button {
                                     market.setDetailSymbol(ticker.symbol)
@@ -435,20 +438,48 @@ struct MarketView: View {
                                     TickerRow(ticker: ticker, showStar: true)
                                 }
                                 .buttonStyle(.plain)
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                            }
+                            .onMove { from, to in
+                                appStore.moveFavorites(from: from, to: to)
                             }
                             if rows.isEmpty {
-                                Text(favoritesOnly ? "还没有自选，点星星添加" : "没搜到这个币")
+                                Text("还没有自选，点星星添加")
                                     .foregroundStyle(.secondary)
-                                    .padding(.top, 40)
+                                    .listRowSeparator(.hidden)
+                                    .listRowBackground(Color.clear)
                             }
                         }
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 96)
+                        .listStyle(.plain)
+                        .environment(\.editMode, .constant(.active))
+                        .padding(.bottom, 70)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 8) {
+                                ForEach(rows) { ticker in
+                                    Button {
+                                        market.setDetailSymbol(ticker.symbol)
+                                        tab = 2
+                                    } label: {
+                                        TickerRow(ticker: ticker, showStar: true)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                if rows.isEmpty {
+                                    Text("没搜到这个币")
+                                        .foregroundStyle(.secondary)
+                                        .padding(.top, 40)
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 120)
+                        }
                     }
                 }
             }
             .navigationTitle("行情")
-            .searchable(text: $search, prompt: "搜索 BTC、ETH…")
+            .searchable(text: $search, prompt: "搜中文/拼音/代码，如 比特币、btc、大饼")
         }
     }
 }

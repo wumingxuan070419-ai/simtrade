@@ -77,6 +77,16 @@ struct TradeRecord: Codable, Identifiable, Equatable {
     var fee: Double
     var total: Double
     var time: Date = Date()
+    var realizedPnL: Double? = nil // 已实现盈亏（老数据没有，显示 --）
+}
+
+struct PriceAlert: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var symbol: String
+    var targetPrice: Double
+    var above: Bool // true 涨到提醒，false 跌到提醒
+    var createdAt: Date = Date()
+    var triggeredAt: Date? = nil
 }
 
 struct EquityPoint: Codable, Equatable {
@@ -177,13 +187,30 @@ struct UserAccount: Codable, Equatable {
     var contractOrders: [ContractOrder] = []
     var closedPositions: [ClosedPosition] = []
     var contractTrades: [TradeRecord] = []
+    // v1.6 设置/自定义名/提醒（老数据没有，解码给默认值）
+    var uid: String? = nil
+    var nickname: String? = nil
+    var customNames: [String: String] = [:]
+    var priceAlerts: [PriceAlert] = []
+    var defaultLeverage: Double = 10
+    var defaultMarginMode: String = "isolated"
+    var confirmOrder: Bool = false
+    var confirmClose: Bool = false
+    var notifyPrice: Bool = true
+    var notifyTrade: Bool = true
+    var notifySound: Bool = true
+    var notifyHaptic: Bool = true
+    var faceIDEnabled: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case username, salt, passwordHash, cash, holdings, orders, trades,
              favorites, feeRate, redUp, appearance, equityHistory,
              dayStartEquity, dayStartDay, lastActive,
              contractCash, contractPositions, contractOrders,
-             closedPositions, contractTrades
+             closedPositions, contractTrades,
+             uid, nickname, customNames, priceAlerts, defaultLeverage,
+             defaultMarginMode, confirmOrder, confirmClose, notifyPrice,
+             notifyTrade, notifySound, notifyHaptic, faceIDEnabled
     }
 
     init(username: String, salt: String, passwordHash: String) {
@@ -214,6 +241,19 @@ struct UserAccount: Codable, Equatable {
         contractOrders = try c.decodeIfPresent([ContractOrder].self, forKey: .contractOrders) ?? []
         closedPositions = try c.decodeIfPresent([ClosedPosition].self, forKey: .closedPositions) ?? []
         contractTrades = try c.decodeIfPresent([TradeRecord].self, forKey: .contractTrades) ?? []
+        uid = try c.decodeIfPresent(String.self, forKey: .uid)
+        nickname = try c.decodeIfPresent(String.self, forKey: .nickname)
+        customNames = try c.decodeIfPresent([String: String].self, forKey: .customNames) ?? [:]
+        priceAlerts = try c.decodeIfPresent([PriceAlert].self, forKey: .priceAlerts) ?? []
+        defaultLeverage = try c.decodeIfPresent(Double.self, forKey: .defaultLeverage) ?? 10
+        defaultMarginMode = try c.decodeIfPresent(String.self, forKey: .defaultMarginMode) ?? "isolated"
+        confirmOrder = try c.decodeIfPresent(Bool.self, forKey: .confirmOrder) ?? false
+        confirmClose = try c.decodeIfPresent(Bool.self, forKey: .confirmClose) ?? false
+        notifyPrice = try c.decodeIfPresent(Bool.self, forKey: .notifyPrice) ?? true
+        notifyTrade = try c.decodeIfPresent(Bool.self, forKey: .notifyTrade) ?? true
+        notifySound = try c.decodeIfPresent(Bool.self, forKey: .notifySound) ?? true
+        notifyHaptic = try c.decodeIfPresent(Bool.self, forKey: .notifyHaptic) ?? true
+        faceIDEnabled = try c.decodeIfPresent(Bool.self, forKey: .faceIDEnabled) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -238,6 +278,19 @@ struct UserAccount: Codable, Equatable {
         try c.encode(contractOrders, forKey: .contractOrders)
         try c.encode(closedPositions, forKey: .closedPositions)
         try c.encode(contractTrades, forKey: .contractTrades)
+        try c.encodeIfPresent(uid, forKey: .uid)
+        try c.encodeIfPresent(nickname, forKey: .nickname)
+        try c.encode(customNames, forKey: .customNames)
+        try c.encode(priceAlerts, forKey: .priceAlerts)
+        try c.encode(defaultLeverage, forKey: .defaultLeverage)
+        try c.encode(defaultMarginMode, forKey: .defaultMarginMode)
+        try c.encode(confirmOrder, forKey: .confirmOrder)
+        try c.encode(confirmClose, forKey: .confirmClose)
+        try c.encode(notifyPrice, forKey: .notifyPrice)
+        try c.encode(notifyTrade, forKey: .notifyTrade)
+        try c.encode(notifySound, forKey: .notifySound)
+        try c.encode(notifyHaptic, forKey: .notifyHaptic)
+        try c.encode(faceIDEnabled, forKey: .faceIDEnabled)
     }
 
     var frozenUSDT: Double {

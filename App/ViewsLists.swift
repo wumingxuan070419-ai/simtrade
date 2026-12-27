@@ -18,9 +18,8 @@ struct CompactTickerRow: View {
         HStack(spacing: 8) {
             CoinIconView(symbol: ticker.symbol, size: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(ticker.base)/USDT")
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                CoinNameLabel(symbol: ticker.symbol,
+                              font: .system(size: 13, weight: .semibold))
                 Text("24h额 \(Fmt.compact(ticker.quoteVolume))")
                     .font(.caption2).foregroundStyle(.secondary)
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
@@ -105,7 +104,7 @@ struct FrozenRankList: View {
                 }
             }
             .padding(.horizontal, 6)
-            .padding(.bottom, 24)
+            .padding(.bottom, 120)
         }
         .simultaneousGesture(
             DragGesture(minimumDistance: 10)
@@ -133,8 +132,17 @@ struct FrozenRankList: View {
             let favs = Set(appStore.current?.favorites ?? [])
             list = list.filter { favs.contains($0.symbol) }
         }
+        let custom = appStore.current?.customNames ?? [:]
         if !search.isEmpty {
-            list = list.filter { $0.symbol.localizedCaseInsensitiveContains(search) }
+            list = list.filter { CoinAlias.matches(symbol: $0.symbol, query: search, custom: custom) }
+            ordered = CoinAlias.sortForSearch(list, query: search, custom: custom).map { $0.symbol }
+            return
+        }
+        if tab == .favorites {
+            let order = appStore.current?.favorites ?? []
+            let bySymbol = Dictionary(uniqueKeysWithValues: list.map { ($0.symbol, $0) })
+            ordered = order.compactMap { bySymbol[$0]?.symbol }
+            return
         }
         switch tab {
         case .gainers:
@@ -154,7 +162,7 @@ struct SearchField: View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
-            TextField("搜索 BTC、ETH…", text: $text)
+            TextField("搜中文/拼音/代码，如 比特币、btc、大饼", text: $text)
                 .font(.system(size: 13))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
