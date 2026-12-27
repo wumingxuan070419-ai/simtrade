@@ -14,6 +14,16 @@ struct GlassModifier: ViewModifier {
     }
 }
 
+/// 全 App 统一按压反馈：按下轻微缩放+变淡，整块区域可点。
+struct PressableButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+            .opacity(configuration.isPressed ? 0.82 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 extension View {
     func glassCard(cornerRadius: CGFloat = 16) -> some View {
         modifier(GlassModifier(cornerRadius: cornerRadius))
@@ -95,22 +105,22 @@ struct AppBackgroundModifier: ViewModifier {
                              Color(red: 0.02, green: 0.06, blue: 0.14),
                              Color(red: 0.01, green: 0.02, blue: 0.05)],
                     startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Theme.cyan.opacity(0.16), .clear],
                                center: .topLeading, startRadius: 0, endRadius: 420)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Theme.gold.opacity(0.10), .clear],
                                center: .topTrailing, startRadius: 0, endRadius: 360)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea().allowsHitTesting(false)
             } else {
                 LinearGradient(
                     colors: [Color(red: 0.93, green: 0.96, blue: 1.0),
                              Color(red: 0.98, green: 0.99, blue: 1.0)],
                     startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Theme.cyan.opacity(0.14), .clear],
                                center: .topTrailing, startRadius: 0, endRadius: 420)
-                    .ignoresSafeArea()
+                    .ignoresSafeArea().allowsHitTesting(false)
             }
             content
         }
@@ -136,7 +146,8 @@ enum Theme {
 }
 
 
-/// 价格数字滚动 + 闪色。
+/// 价格数字 + 闪色。v1.8.0 去掉 numericText 滚动动画：
+/// 真机末位重影/错位就是它引起的，改等宽数字直接换值。
 struct PriceText: View {
     var value: Double
     var flashDirection: Int = 0
@@ -145,10 +156,12 @@ struct PriceText: View {
     var body: some View {
         Text(Fmt.price(value))
             .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(flashDirection == 0 ? Color.primary
                              : Theme.changeColor(Double(flashDirection), redUp: redUp))
-            .contentTransition(.numericText())
-            .animation(.easeOut(duration: 0.25), value: value)
+            .transaction { $0.animation = nil }
     }
 }
 
@@ -193,6 +206,7 @@ struct Sparkline: View {
             context.stroke(path, with: .color(color.opacity(0.35)), lineWidth: 3.5)
             context.stroke(path, with: .color(color), lineWidth: 1.5)
         }
+        .allowsHitTesting(false)
     }
 }
 
@@ -290,7 +304,7 @@ struct PercentQuickButtons: View {
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .foregroundStyle(value == pct ? Color.cyan : Color.secondary)
                 .disabled(disabled)
             }
@@ -301,45 +315,55 @@ struct PercentQuickButtons: View {
 
 // MARK: - 设计稿组件（v1.7.1 UI 还原）
 
-/// TIDEX 标志：三道斜切竖条，青→蓝→金渐变（对设计稿左上小标）。
+/// TIDEX 标志（v1.8.0 与桌面图标统一）：青左金右的几何 T/盾形，
+/// 三层嵌套折线 + 两侧小三角。桌面图标由 Scripts/make_icon.py
+/// 用同一套坐标绘制，深浅主题都用青金原色。
 struct TidexLogoMark: View {
     var size: CGFloat = 22
     var body: some View {
         Canvas { context, canvasSize in
             let w: CGFloat = canvasSize.width
             let h: CGFloat = canvasSize.height
-            let bars: [(CGFloat, CGFloat, CGFloat)] = [
-                (0.02, 0.00, 0.62), (0.36, 0.00, 0.92), (0.70, 0.00, 0.62)
-            ]
-            let colors: [Color] = [Theme.cyan,
-                                   Color(red: 0.20, green: 0.62, blue: 0.98),
-                                   Theme.gold]
-            for (index, bar) in bars.enumerated() {
-                var path = Path()
-                let x0: CGFloat = w * bar.0
-                let bw: CGFloat = w * 0.24
-                let top: CGFloat = h * bar.1
-                let bottom: CGFloat = h * (bar.1 + bar.2)
-                let slant: CGFloat = w * 0.14
-                path.move(to: CGPoint(x: x0 + slant, y: top))
-                path.addLine(to: CGPoint(x: x0 + slant + bw, y: top))
-                path.addLine(to: CGPoint(x: x0 + bw, y: bottom))
-                path.addLine(to: CGPoint(x: x0, y: bottom))
-                path.closeSubpath()
-                context.fill(path, with: .color(colors[index]))
+            let cyan = Color(red: 0.10, green: 0.78, blue: 0.92)
+            let gold = Color(red: 0.95, green: 0.78, blue: 0.45)
+            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: x * w, y: y * h)
             }
-            var cross = Path()
-            cross.move(to: CGPoint(x: 0, y: h * 0.16))
-            cross.addLine(to: CGPoint(x: w, y: h * 0.16))
-            cross.addLine(to: CGPoint(x: w - w * 0.10, y: h * 0.34))
-            cross.addLine(to: CGPoint(x: w * 0.10, y: h * 0.34))
-            cross.closeSubpath()
-            context.fill(cross, with: .linearGradient(
-                Gradient(colors: [Theme.cyan, Theme.gold]),
-                startPoint: CGPoint(x: 0, y: 0),
-                endPoint: CGPoint(x: w, y: 0)))
+            for layer in 0..<3 {
+                let d: CGFloat = CGFloat(layer) * 0.16
+                let left: [CGPoint] = [
+                    pt(0.04 + d * 0.55, 0.38 + d * 0.25),
+                    pt(0.23 + d * 0.45, 0.10 + d * 0.62),
+                    pt(0.47 - d * 0.35, 0.10 + d * 0.62),
+                    pt(0.47 - d * 0.35, 0.96 - d * 0.95)
+                ]
+                let right: [CGPoint] = left.map { CGPoint(x: w - $0.x, y: $0.y) }
+                for (points, color) in [(left, cyan), (right, gold)] {
+                    var path = Path()
+                    path.move(to: points[0])
+                    for point in points.dropFirst() { path.addLine(to: point) }
+                    context.stroke(path, with: .color(color),
+                                   style: StrokeStyle(lineWidth: max(w * 0.052, 1.2),
+                                                      lineCap: .round,
+                                                      lineJoin: .round))
+                }
+            }
+            // 两侧小三角（设计稿标志的点缀）
+            var triL = Path()
+            triL.move(to: pt(0.17, 0.58))
+            triL.addLine(to: pt(0.17, 0.69))
+            triL.addLine(to: pt(0.26, 0.635))
+            triL.closeSubpath()
+            context.fill(triL, with: .color(cyan))
+            var triR = Path()
+            triR.move(to: pt(0.83, 0.58))
+            triR.addLine(to: pt(0.83, 0.69))
+            triR.addLine(to: pt(0.74, 0.635))
+            triR.closeSubpath()
+            context.fill(triR, with: .color(gold))
         }
         .frame(width: size, height: size)
+        .allowsHitTesting(false)
     }
 }
 
@@ -398,7 +422,7 @@ struct CircleIconButton: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -459,7 +483,7 @@ struct UnderlineTabs: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -524,6 +548,6 @@ struct QuickEntry: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }

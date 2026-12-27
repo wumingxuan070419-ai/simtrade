@@ -24,13 +24,13 @@ struct AuthView: View {
                                : [Color(red: 0.93, green: 0.96, blue: 1.0),
                                   Color(red: 0.99, green: 1.0, blue: 1.0)],
                            startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+                .ignoresSafeArea().allowsHitTesting(false)
             RadialGradient(colors: [Theme.cyan.opacity(dark ? 0.22 : 0.16), .clear],
                            center: .top, startRadius: 0, endRadius: 400)
-                .ignoresSafeArea()
+                .ignoresSafeArea().allowsHitTesting(false)
             RadialGradient(colors: [Theme.gold.opacity(dark ? 0.12 : 0.06), .clear],
                            center: .bottomTrailing, startRadius: 0, endRadius: 360)
-                .ignoresSafeArea()
+                .ignoresSafeArea().allowsHitTesting(false)
             waveDecoration
             ScrollView {
                 VStack(spacing: 0) {
@@ -45,13 +45,19 @@ struct AuthView: View {
                 }
                 .padding(.horizontal, 24)
             }
-            .scrollDismissesKeyboard(.interactively)
+            // v1.8.0：不用 interactively 收键盘手势，真机键盘弹起时
+            // 它会吞掉登录/注册按钮的点击（只有键盘确认键能提交）
+            .scrollDismissesKeyboard(.never)
         }
         .onAppear {
             password = ""
             confirm = ""
             error = nil
             focused = nil
+            showPassword = false // 密码默认圆点，进页面重置
+        }
+        .onChange(of: isRegister) { _, _ in
+            showPassword = false // 切登录/注册也回到圆点
         }
     }
 
@@ -107,7 +113,7 @@ struct AuthView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var logoBlock: some View {
@@ -157,15 +163,19 @@ struct AuthView: View {
             Button { submit() } label: {
                 Text(isRegister ? "注册" : "登录")
                     .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
+                    .background(LinearGradient(
+                        colors: [Theme.cyan,
+                                 Color(red: 0.10, green: 0.45, blue: 0.98)],
+                        startPoint: .leading, endPoint: .trailing),
+                        in: RoundedRectangle(cornerRadius: 14,
+                                             style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: 14,
+                                                   style: .continuous))
             }
-            .buttonStyle(.plain)
-            .background(LinearGradient(
-                colors: [Theme.cyan, Color(red: 0.10, green: 0.45, blue: 0.98)],
-                startPoint: .leading, endPoint: .trailing),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .foregroundStyle(.white)
+            .buttonStyle(PressableButtonStyle())
             .shadow(color: Theme.cyan.opacity(0.35), radius: 12, y: 4)
             Text("虚拟账号，请勿使用其他平台的真实密码")
                 .font(UI.smallBold)
@@ -181,13 +191,19 @@ struct AuthView: View {
         HStack(spacing: 6) {
             Text(isRegister ? "已经有账号？" : "还没有账号？")
                 .font(UI.body).foregroundStyle(fg.opacity(0.7))
-            Button(isRegister ? "立即登录" : "立即注册") {
+            Button {
                 isRegister.toggle()
                 error = nil
                 Haptics.tap()
+            } label: {
+                Text(isRegister ? "立即登录" : "立即注册")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Theme.gold)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.primary.opacity(0.06), in: Capsule())
+                    .contentShape(Capsule())
             }
-            .font(.system(size: 14, weight: .bold))
-            .foregroundStyle(Theme.gold)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -224,12 +240,20 @@ struct AuthView: View {
                 else { submit() }
             }
             if eye {
-                Button { showPassword.toggle() } label: {
+                Button {
+                    showPassword.toggle()
+                    Haptics.tap()
+                    // SecureField/TextField 切换会丢焦点，下一帧把焦点还回去
+                    let keepFocus = focused
+                    DispatchQueue.main.async { focused = keepFocus }
+                } label: {
                     Image(systemName: showPassword ? "eye" : "eye.slash")
                         .font(.system(size: 15))
                         .foregroundStyle(fg.opacity(0.5))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 15)
@@ -337,7 +361,7 @@ struct HomeView: View {
                 AvatarView(name: account?.nickname ?? account?.username ?? "T",
                            size: 34)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -357,7 +381,7 @@ struct HomeView: View {
             .padding(.horizontal, 9).padding(.vertical, 5)
             .background(Color.primary.opacity(0.06), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var assetCard: some View {
@@ -369,7 +393,7 @@ struct HomeView: View {
                     Image(systemName: hideAmounts ? "eye.slash" : "eye")
                         .font(.system(size: 13)).foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 Spacer()
                 NavigationLink {
                     PnLAnalysisView()
@@ -382,8 +406,7 @@ struct HomeView: View {
                 Text(hideAmounts ? "••••••" : Fmt.money(equity))
                     .font(.system(size: 33, weight: .bold).monospacedDigit())
                     .foregroundStyle(.primary)
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.25), value: equity)
+                    .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
                 ChangeBadge(text: Fmt.pct(todayPct), value: todayPnL,
@@ -434,14 +457,14 @@ struct HomeView: View {
                 quickLabel(systemName: "chart.bar.fill", title: "排行榜",
                            tint: Color(red: 0.35, green: 0.75, blue: 0.45))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             NavigationLink {
                 SettingsView()
             } label: {
                 quickLabel(systemName: "gearshape.fill", title: "设置",
                            tint: Color(red: 0.55, green: 0.50, blue: 0.95))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
         .padding(.vertical, 12)
         .solidCard(cornerRadius: 18)
@@ -489,7 +512,7 @@ struct HomeView: View {
                     } label: {
                         TickerRow(ticker: pair.element, showSparkline: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     if pair.offset < tickers.count - 1 {
                         Divider().padding(.leading, 52).opacity(0.5)
                     }
@@ -528,7 +551,7 @@ struct TickerRow: View {
                         .font(.system(size: 14))
                         .foregroundStyle(.yellow)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
             }
             CoinIconView(symbol: ticker.symbol, size: 36)
             VStack(alignment: .leading, spacing: 3) {
@@ -642,7 +665,7 @@ struct MarketView: View {
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
         .padding(.horizontal, 16)
     }
@@ -706,7 +729,7 @@ struct MarketView: View {
                             TickerRow(ticker: pair.element, showStar: true,
                                       showSparkline: true)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableButtonStyle())
                         if pair.offset < rows.count - 1 {
                             Divider().padding(.leading, 76).opacity(0.45)
                         }
@@ -732,7 +755,7 @@ struct MarketView: View {
                     TickerRow(ticker: ticker, showStar: true,
                               showSparkline: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 16,

@@ -49,9 +49,8 @@ struct ContractTradeView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            Text("合约账户").font(UI.small).foregroundStyle(.secondary)
-            Text("\(Fmt.money(account?.contractCash ?? 0)) USDT")
-                .font(UI.num).noWrap()
+            // 合约可用只在下单区显示一次，这里不再重复金额
+            Text("合约交易").font(UI.bodyBold)
             Spacer()
             Button { showTransfer = true } label: {
                 HStack(spacing: 4) {
@@ -63,7 +62,7 @@ struct ContractTradeView: View {
                 .background(Theme.cyan.opacity(0.16), in: Capsule())
                 .foregroundStyle(.cyan)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -82,7 +81,9 @@ struct ContractTradeView: View {
                             Haptics.tap()
                         }
                     }
-                    .font(UI.smallBold).foregroundStyle(.red).noWrap()
+                    .font(UI.smallBold).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle()).noWrap()
                 }
             }
             Divider()
@@ -123,7 +124,7 @@ struct ContractTradeView: View {
                     .frame(height: 2)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -178,7 +179,7 @@ struct OrderBookColumn: View {
                 Text("等盘口…").font(UI.small).foregroundStyle(.secondary)
                     .padding(.vertical, 20)
             }
-            ForEach(Array(market.asks.prefix(8).reversed())) { level in
+            ForEach(Array(market.asks.prefix(6).reversed())) { level in
                 row(level: level, isAsk: true)
             }
             HStack(spacing: 5) {
@@ -192,7 +193,7 @@ struct OrderBookColumn: View {
                     .noWrap()
             }
             .padding(.vertical, 3)
-            ForEach(Array(market.bids.prefix(8))) { level in
+            ForEach(Array(market.bids.prefix(6))) { level in
                 row(level: level, isAsk: false)
             }
             Text("点价格填限价").font(.caption2).foregroundStyle(.secondary)
@@ -222,7 +223,7 @@ struct OrderBookColumn: View {
             .frame(height: 19)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -233,7 +234,8 @@ struct ContractOrderPanel: View {
     @EnvironmentObject var market: MarketStore
     @Binding var pickedPrice: Double?
     @Binding var showTransfer: Bool
-    @State private var isLong = true
+    // K线页底部开多/开空按钮写这个，回来直接是对应方向
+    @AppStorage("tidexContractLong") private var isLong = true
     @State private var isLimit = false
     @State private var leverage: Double = 10
     @State private var marginMode: MarginMode = .isolated
@@ -306,13 +308,8 @@ struct ContractOrderPanel: View {
                                 disabled: contractAvailable <= 0) {
                 applyMarginPercent()
             }
-            if contractAvailable <= 0 {
-                Button("合约可用为 0，点此划转") { showTransfer = true }
-                    .font(UI.small).foregroundStyle(.orange).noWrap()
-            }
             infoLine("可开", "\(Fmt.qty(openQty)) \(ticker?.base ?? "")")
             infoLine("强平价(预估)", margin > 0 ? Fmt.price(estLiq) : "--")
-            infoLine("手续费", "\(Fmt.money(fee)) USDT")
             Button {
                 showTPSL.toggle()
                 Haptics.tap()
@@ -324,7 +321,7 @@ struct ContractOrderPanel: View {
                     Spacer()
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             if showTPSL {
                 fieldRow(title: "止盈价", text: $tpText, placeholder: "可选")
                 fieldRow(title: "止损价", text: $slText, placeholder: "可选")
@@ -334,15 +331,25 @@ struct ContractOrderPanel: View {
                     .foregroundStyle(isError ? .red : .green)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button { if account?.confirmOrder == true { showConfirm = true } else { open() } } label: {
-                Text("\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "")")
+            Button {
+                if contractAvailable <= 0 { showTransfer = true; Haptics.tap() }
+                else if account?.confirmOrder == true { showConfirm = true }
+                else { open() }
+            } label: {
+                Text(contractAvailable <= 0
+                     ? "划转资金"
+                     : "\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "")")
                     .font(.system(size: 16, weight: .bold)).noWrap()
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(contractAvailable <= 0
+                                ? Theme.cyan
+                                : (isLong ? Theme.up(redUp: redUp)
+                                          : Theme.down(redUp: redUp)),
+                                in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
             }
-            .buttonStyle(.plain)
-            .background(isLong ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp),
-                        in: RoundedRectangle(cornerRadius: 12))
-            .foregroundStyle(.white)
+            .buttonStyle(PressableButtonStyle())
             Text("现货价作标记价 · 手续费 0.05% 开平各一次")
                 .font(.caption2).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -381,7 +388,7 @@ struct ContractOrderPanel: View {
                         in: RoundedRectangle(cornerRadius: 8))
             .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func sideButton(_ title: String, selected: Bool, color: Color,
@@ -394,7 +401,7 @@ struct ContractOrderPanel: View {
                             in: RoundedRectangle(cornerRadius: 11))
                 .foregroundStyle(selected ? .white : .secondary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func typeButton(_ title: String, selected: Bool,
@@ -409,7 +416,7 @@ struct ContractOrderPanel: View {
                             in: Capsule())
                 .foregroundStyle(selected ? Theme.cyan : .secondary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func fieldRow(title: String, text: Binding<String>,
@@ -508,11 +515,12 @@ struct LeverageSheet: View {
                 .font(UI.small).foregroundStyle(.secondary)
             Button { dismiss() } label: {
                 Text("确定").font(UI.bodyBold)
+                    .foregroundStyle(.black)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(Color.cyan, in: RoundedRectangle(cornerRadius: 10))
+                    .contentShape(RoundedRectangle(cornerRadius: 10))
             }
-            .buttonStyle(.plain)
-            .background(Color.cyan, in: RoundedRectangle(cornerRadius: 10))
-            .foregroundStyle(.black)
+            .buttonStyle(PressableButtonStyle())
             Spacer()
         }
         .padding(18)
@@ -594,6 +602,8 @@ struct PositionCardView: View {
                         Haptics.tap()
                     }
                     .font(UI.smallBold).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
             }
             HStack(spacing: 8) {
@@ -617,7 +627,7 @@ struct PositionCardView: View {
                             in: RoundedRectangle(cornerRadius: 9))
                 .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func cell(_ title: String, _ value: String) -> some View {
@@ -666,17 +676,20 @@ struct CloseSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let message {
                 Text(message).font(UI.smallBold).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
             }
             Button {
                 if appStore.current?.confirmClose == true { showConfirm = true }
                 else { doClose() }
             } label: {
                 Text("确认平仓").font(UI.bodyBold)
+                    .foregroundStyle(.black)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(Color.cyan, in: RoundedRectangle(cornerRadius: 10))
+                    .contentShape(RoundedRectangle(cornerRadius: 10))
             }
-            .buttonStyle(.plain)
-            .background(Color.cyan, in: RoundedRectangle(cornerRadius: 10))
-            .foregroundStyle(.black)
+            .buttonStyle(PressableButtonStyle())
             Spacer()
         }
         .padding(18)
@@ -743,6 +756,8 @@ struct PositionMoreSheet: View {
                         } else { message = "先填追加金额" }
                     }
                     .font(UI.bodyBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: 8) {
@@ -757,6 +772,8 @@ struct PositionMoreSheet: View {
                                 message = "自动加仓已取消"
                             }
                             .font(UI.smallBold).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                         }
                     }
                     field("触发价", text: $autoPriceText)
@@ -782,6 +799,8 @@ struct PositionMoreSheet: View {
                             ? "先填触发价" : "自动加仓已保存"
                     }
                     .font(UI.bodyBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
                 if let message {
                     Text(message).font(UI.smallBold).foregroundStyle(.orange)
@@ -840,6 +859,8 @@ struct ContractOrderRow: View {
                     Haptics.tap()
                 }
                 .font(UI.smallBold).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(Color.red.opacity(0.12), in: Capsule())
             } else {
@@ -860,76 +881,106 @@ struct TransferView: View {
     @State private var toContract = true
     @State private var amountText = ""
     @State private var message: String? = nil
+    @State private var succeeded = false
+    @FocusState private var amountFocused: Bool
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 8) {
-                        directionButton("现货 → 合约", selected: toContract) {
-                            toContract = true
-                        }
-                        directionButton("合约 → 现货", selected: !toContract) {
-                            toContract = false
-                        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                header
+                HStack(spacing: 8) {
+                    directionButton("现货 → 合约", selected: toContract) {
+                        toContract = true
                     }
-                    HStack {
-                        Text("金额 USDT").foregroundStyle(.secondary)
-                        Spacer()
-                        TextField("0", text: $amountText)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .font(.system(size: 18, weight: .bold).monospacedDigit())
-                            .frame(width: 140)
+                    directionButton("合约 → 现货", selected: !toContract) {
+                        toContract = false
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 14)
-                    .background(Color.primary.opacity(0.05),
-                                in: RoundedRectangle(cornerRadius: 12))
-                    balanceRow("现货可用", appStore.current?.cash ?? 0)
-                    balanceRow("合约可用", appStore.current?.contractCash ?? 0)
-                    if let message {
+                }
+                HStack {
+                    Text("金额 USDT").foregroundStyle(.secondary)
+                    Spacer()
+                    TextField("0", text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .font(.system(size: 18, weight: .bold).monospacedDigit())
+                        .frame(width: 140)
+                        .focused($amountFocused)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 14)
+                .background(Color.primary.opacity(0.05),
+                            in: RoundedRectangle(cornerRadius: 12))
+                balanceRow("现货可用", appStore.current?.cash ?? 0)
+                balanceRow("合约可用", appStore.current?.contractCash ?? 0)
+                if let message {
+                    HStack(spacing: 6) {
+                        Image(systemName: succeeded
+                              ? "checkmark.circle.fill"
+                              : "exclamationmark.circle.fill")
                         Text(message).font(.footnote.bold())
-                            .foregroundStyle(.red)
+                        Spacer()
                     }
-                    Button {
-                        let error = appStore.transfer(
-                            toContract: toContract,
-                            amount: Double(amountText) ?? 0)
-                        if let error {
-                            message = error
-                            Haptics.error()
-                        } else {
-                            Haptics.success()
-                            dismiss()
-                        }
-                    } label: {
-                        Text("确认划转")
-                            .font(.system(size: 16, weight: .bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                    }
-                    .buttonStyle(.plain)
-                    .background(LinearGradient(
-                        colors: [Theme.cyan,
-                                 Color(red: 0.10, green: 0.45, blue: 0.98)],
-                        startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 13))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(succeeded ? .green : .red)
                 }
-                .padding(16)
-                .solidCard(cornerRadius: 18)
-                .padding(16)
+                Button { confirm() } label: {
+                    Text(succeeded ? "划转成功" : "确认划转")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(LinearGradient(
+                            colors: [Theme.cyan,
+                                     Color(red: 0.10, green: 0.45, blue: 0.98)],
+                            startPoint: .leading, endPoint: .trailing),
+                            in: RoundedRectangle(cornerRadius: 13))
+                        .contentShape(RoundedRectangle(cornerRadius: 13))
+                }
+                .buttonStyle(PressableButtonStyle())
+                .disabled(succeeded)
             }
-            .appBackground()
-            .navigationTitle("划转")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }
-                }
+            .padding(16)
+            .solidCard(cornerRadius: 18)
+            .padding(16)
+        }
+        // v1.8.0：不用 interactively 收键盘手势，它会吞确认按钮点击
+        .scrollDismissesKeyboard(.never)
+        .appBackground()
+        .presentationDetents([.fraction(0.55)])
+    }
+
+    private var header: some View {
+        HStack {
+            Text("划转").font(.system(size: 17, weight: .bold))
+            Spacer()
+            // 关闭改无下划线图标（原来系统 toolbar 文字带下划线）
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .background(Color.primary.opacity(0.07), in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PressableButtonStyle())
+        }
+    }
+
+    private func confirm() {
+        guard !succeeded else { return }
+        amountFocused = false
+        let error = appStore.transfer(toContract: toContract,
+                                      amount: Double(amountText) ?? 0)
+        if let error {
+            message = error
+            Haptics.error()
+        } else {
+            // 两边余额已由 appStore 更新并刷新显示，提示后自动关闭
+            succeeded = true
+            message = "划转成功，现货 \(Fmt.money(appStore.current?.cash ?? 0)) USDT · 合约 \(Fmt.money(appStore.current?.contractCash ?? 0)) USDT"
+            Haptics.success()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                dismiss()
             }
         }
-        .presentationDetents([.fraction(0.55)])
     }
 
     private func directionButton(_ title: String, selected: Bool,
@@ -941,8 +992,9 @@ struct TransferView: View {
                                      : Color.primary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 11))
                 .foregroundStyle(selected ? Theme.cyan : .secondary)
+                .contentShape(RoundedRectangle(cornerRadius: 11))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func balanceRow(_ title: String, _ value: Double) -> some View {
@@ -950,6 +1002,7 @@ struct TransferView: View {
             Text(title).foregroundStyle(.secondary)
             Spacer()
             Text("\(Fmt.money(value)) USDT").font(UI.num).noWrap()
+                .transaction { $0.animation = nil }
         }
     }
 }
@@ -1006,6 +1059,8 @@ struct TPSLSheet: View {
                     advancedSection
                     if let message {
                         Text(message).font(UI.smallBold).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -1172,7 +1227,7 @@ struct TPSLSheet: View {
                         .font(UI.smallBold).foregroundStyle(.secondary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             if showAdvanced {
                 HStack(spacing: 6) {
                     Text("利润达到").font(UI.small).foregroundStyle(.secondary).noWrap()
@@ -1205,11 +1260,12 @@ struct TPSLSheet: View {
             Divider()
             Button { confirm() } label: {
                 Text("确认").font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.black)
                     .frame(maxWidth: .infinity).padding(.vertical, 13)
+                    .background(Color.cyan, in: RoundedRectangle(cornerRadius: 11))
+                    .contentShape(RoundedRectangle(cornerRadius: 11))
             }
-            .buttonStyle(.plain)
-            .background(Color.cyan, in: RoundedRectangle(cornerRadius: 11))
-            .foregroundStyle(.black)
+            .buttonStyle(PressableButtonStyle())
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }

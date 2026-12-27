@@ -1,5634 +1,6352 @@
 [
-{
-"symbol": "0GUSDT",
-"base": "0G",
-"zh": "零重力",
-"en": "0G",
-"pinyin": "lingzhongli",
-"initials": "lzl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "1000CATUSDT",
-"base": "1000CAT",
-"zh": "猫币",
-"en": "Simons Cat",
-"pinyin": "maobi",
-"initials": "mb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "1000CHEEMSUSDT",
-"base": "1000CHEEMS",
-"zh": "柴犬",
-"en": "Cheems",
-"pinyin": "chaiquan",
-"initials": "cq",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "1000SATSUSDT",
-"base": "1000SATS",
-"zh": "聪",
-"en": "Sats",
-"pinyin": "cong",
-"initials": "c",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "1INCHUSDT",
-"base": "1INCH",
-"zh": "一英寸",
-"en": "1inch",
-"pinyin": "yiyingcun",
-"initials": "yyc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "1MBABYDOGEUSDT",
-"base": "1MBABYDOGE",
-"zh": "宝贝狗",
-"en": "Baby Doge",
-"pinyin": "baobeigou",
-"initials": "bbg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "2ZUSDT",
-"base": "2Z",
-"zh": "双零",
-"en": "DoubleZero",
-"pinyin": "shuangling",
-"initials": "sl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AUSDT",
-"base": "A",
-"zh": "维纳斯",
-"en": "Vaulta",
-"pinyin": "weinasi",
-"initials": "wns",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AAOIBUSDT",
-"base": "AAOIB",
-"zh": "应用光电",
-"en": "Applied Optoelectronics",
-"pinyin": "yingyongguangdian",
-"initials": "yygd",
-"aliases": [
-"AAOI"
-],
-"stock": true
-},
-{
-"symbol": "AAPLBUSDT",
-"base": "AAPLB",
-"zh": "苹果",
-"en": "Apple",
-"pinyin": "pingguo",
-"initials": "pg",
-"aliases": [
-"AAPL"
-],
-"stock": true
-},
-{
-"symbol": "AAVEUSDT",
-"base": "AAVE",
-"zh": "幽灵",
-"en": "Aave",
-"pinyin": "youling",
-"initials": "yl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ACEUSDT",
-"base": "ACE",
-"zh": "王牌",
-"en": "Fusionist",
-"pinyin": "wangpai",
-"initials": "wp",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ACHUSDT",
-"base": "ACH",
-"zh": "炼金支付",
-"en": "Alchemy Pay",
-"pinyin": "lianjinzhifu",
-"initials": "ljzf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ACMUSDT",
-"base": "ACM",
-"zh": "AC米兰",
-"en": "AC Milan",
-"pinyin": "ACmilan",
-"initials": "ACml",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ACTUSDT",
-"base": "ACT",
-"zh": "行动",
-"en": "Act",
-"pinyin": "xingdong",
-"initials": "xd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ADAUSDT",
-"base": "ADA",
-"zh": "艾达币",
-"en": "Cardano",
-"pinyin": "aidabi",
-"initials": "adb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ADBEBUSDT",
-"base": "ADBEB",
-"zh": "奥多比",
-"en": "Adobe",
-"pinyin": "aoduobi",
-"initials": "adb",
-"aliases": [
-"ADBE"
-],
-"stock": true
-},
-{
-"symbol": "ADXUSDT",
-"base": "ADX",
-"zh": "广告币",
-"en": "AdEx",
-"pinyin": "guanggaobi",
-"initials": "ggb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AEROUSDT",
-"base": "AERO",
-"zh": "航空",
-"en": "Aerodrome",
-"pinyin": "hangkong",
-"initials": "hk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AEVOUSDT",
-"base": "AEVO",
-"zh": "艾沃",
-"en": "Aevo",
-"pinyin": "aiwo",
-"initials": "aw",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AGLDUSDT",
-"base": "AGLD",
-"zh": "冒险黄金",
-"en": "Adventure Gold",
-"pinyin": "maoxianhuangjin",
-"initials": "mxhj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AGPUBUSDT",
-"base": "AGPUB",
-"zh": "",
-"en": "AGPUB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AIUSDT",
-"base": "AI",
-"zh": "人工智能",
-"en": "Sleepless AI",
-"pinyin": "rengongzhineng",
-"initials": "rgzn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AIGENSYNUSDT",
-"base": "AIGENSYN",
-"zh": "",
-"en": "AIGENSYN",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AIXBTUSDT",
-"base": "AIXBT",
-"zh": "艾克斯",
-"en": "aixbt",
-"pinyin": "aikesi",
-"initials": "aks",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ALABBUSDT",
-"base": "ALABB",
-"zh": "阿里巴巴",
-"en": "Alibaba",
-"pinyin": "alibaba",
-"initials": "albb",
-"aliases": [
-"BABA"
-],
-"stock": true
-},
-{
-"symbol": "ALGOUSDT",
-"base": "ALGO",
-"zh": "阿尔戈",
-"en": "Algorand",
-"pinyin": "aerge",
-"initials": "aeg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ALICEUSDT",
-"base": "ALICE",
-"zh": "爱丽丝",
-"en": "MyNeighborAlice",
-"pinyin": "ailisi",
-"initials": "als",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ALLOUSDT",
-"base": "ALLO",
-"zh": "阿洛",
-"en": "Allora",
-"pinyin": "aluo",
-"initials": "al",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ALPINEUSDT",
-"base": "ALPINE",
-"zh": "高山",
-"en": "Alpine F1",
-"pinyin": "gaoshan",
-"initials": "gs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ALTUSDT",
-"base": "ALT",
-"zh": "阿尔特",
-"en": "AltLayer",
-"pinyin": "aerte",
-"initials": "aet",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AMATBUSDT",
-"base": "AMATB",
-"zh": "应用材料",
-"en": "Applied Materials",
-"pinyin": "yingyongcailiao",
-"initials": "yycl",
-"aliases": [
-"AMAT"
-],
-"stock": true
-},
-{
-"symbol": "AMCBUSDT",
-"base": "AMCB",
-"zh": "美国电影院线",
-"en": "AMC",
-"pinyin": "meiguodianyingyuanxian",
-"initials": "mgdyyx",
-"aliases": [
-"AMC"
-],
-"stock": true
-},
-{
-"symbol": "AMDBUSDT",
-"base": "AMDB",
-"zh": "超微半导体",
-"en": "AMD",
-"pinyin": "chaoweibandaoti",
-"initials": "cwbdt",
-"aliases": [
-"AMD",
-"AMD公司"
-],
-"stock": true
-},
-{
-"symbol": "AMPUSDT",
-"base": "AMP",
-"zh": "安培",
-"en": "Amp",
-"pinyin": "anpei",
-"initials": "ap",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AMZNBUSDT",
-"base": "AMZNB",
-"zh": "亚马逊",
-"en": "Amazon",
-"pinyin": "yamaxun",
-"initials": "ymx",
-"aliases": [
-"AMZN"
-],
-"stock": true
-},
-{
-"symbol": "ANIMEUSDT",
-"base": "ANIME",
-"zh": "动漫",
-"en": "Animecoin",
-"pinyin": "dongman",
-"initials": "dm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ANKRUSDT",
-"base": "ANKR",
-"zh": "锚点",
-"en": "Ankr",
-"pinyin": "maodian",
-"initials": "md",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ANTBUSDT",
-"base": "ANTB",
-"zh": "",
-"en": "ANTB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "APEUSDT",
-"base": "APE",
-"zh": "猿币",
-"en": "ApeCoin",
-"pinyin": "yuanbi",
-"initials": "yb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "API3USDT",
-"base": "API3",
-"zh": "接口",
-"en": "API3",
-"pinyin": "jiekou",
-"initials": "jk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "APPBUSDT",
-"base": "APPB",
-"zh": "应用洛文",
-"en": "AppLovin",
-"pinyin": "yingyongluowen",
-"initials": "yylw",
-"aliases": [
-"APP"
-],
-"stock": true
-},
-{
-"symbol": "APTUSDT",
-"base": "APT",
-"zh": "阿普托斯",
-"en": "Aptos",
-"pinyin": "aputuosi",
-"initials": "apts",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ARUSDT",
-"base": "AR",
-"zh": "永久存储",
-"en": "Arweave",
-"pinyin": "yongjiucunchu",
-"initials": "yjcc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ARBUSDT",
-"base": "ARB",
-"zh": "仲裁",
-"en": "Arbitrum",
-"pinyin": "zhongcai",
-"initials": "zc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ARKUSDT",
-"base": "ARK",
-"zh": "方舟",
-"en": "ARK",
-"pinyin": "fangzhou",
-"initials": "fz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ARKMUSDT",
-"base": "ARKM",
-"zh": "阿卡姆",
-"en": "Arkham",
-"pinyin": "akamu",
-"initials": "akm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ARMBUSDT",
-"base": "ARMB",
-"zh": "安谋",
-"en": "Arm",
-"pinyin": "anmou",
-"initials": "am",
-"aliases": [
-"ARM"
-],
-"stock": true
-},
-{
-"symbol": "ARPAUSDT",
-"base": "ARPA",
-"zh": "阿帕",
-"en": "ARPA",
-"pinyin": "apa",
-"initials": "ap",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ARTYBUSDT",
-"base": "ARTYB",
-"zh": "",
-"en": "ARTYB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ASMLBUSDT",
-"base": "ASMLB",
-"zh": "阿斯麦",
-"en": "ASML",
-"pinyin": "asimai",
-"initials": "asm",
-"aliases": [
-"ASML"
-],
-"stock": true
-},
-{
-"symbol": "ASRUSDT",
-"base": "ASR",
-"zh": "罗马",
-"en": "AS Roma",
-"pinyin": "luoma",
-"initials": "lm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ASTERUSDT",
-"base": "ASTER",
-"zh": "星币",
-"en": "Aster",
-"pinyin": "xingbi",
-"initials": "xb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ASTRUSDT",
-"base": "ASTR",
-"zh": "阿斯特",
-"en": "Astar",
-"pinyin": "asite",
-"initials": "ast",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ASTSBUSDT",
-"base": "ASTSB",
-"zh": "太空移动",
-"en": "AST SpaceMobile",
-"pinyin": "taikongyidong",
-"initials": "tkyd",
-"aliases": [
-"ASTS"
-],
-"stock": true
-},
-{
-"symbol": "ATUSDT",
-"base": "AT",
-"zh": "应用链",
-"en": "APRO",
-"pinyin": "yingyonglian",
-"initials": "yyl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ATMUSDT",
-"base": "ATM",
-"zh": "马德里竞技",
-"en": "Atlético Madrid",
-"pinyin": "madelijingji",
-"initials": "mdljj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ATOMUSDT",
-"base": "ATOM",
-"zh": "宇宙",
-"en": "Cosmos",
-"pinyin": "yuzhou",
-"initials": "yz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AUCTIONUSDT",
-"base": "AUCTION",
-"zh": "拍卖",
-"en": "Bounce",
-"pinyin": "paimai",
-"initials": "pm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AUDIOUSDT",
-"base": "AUDIO",
-"zh": "音频",
-"en": "Audius",
-"pinyin": "yinpin",
-"initials": "yp",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AVAUSDT",
-"base": "AVA",
-"zh": "旅行币",
-"en": "AVA",
-"pinyin": "lvxingbi",
-"initials": "lxb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AVAXUSDT",
-"base": "AVAX",
-"zh": "雪崩",
-"en": "Avalanche",
-"pinyin": "xuebeng",
-"initials": "xb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AVGOBUSDT",
-"base": "AVGOB",
-"zh": "博通",
-"en": "Broadcom",
-"pinyin": "botong",
-"initials": "bt",
-"aliases": [
-"AVGO"
-],
-"stock": true
-},
-{
-"symbol": "AVNTUSDT",
-"base": "AVNT",
-"zh": "阿万特",
-"en": "Avantis",
-"pinyin": "awante",
-"initials": "awt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AWEUSDT",
-"base": "AWE",
-"zh": "敬畏",
-"en": "AWE",
-"pinyin": "jingwei",
-"initials": "jw",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AXLUSDT",
-"base": "AXL",
-"zh": "阿克塞尔",
-"en": "Axelar",
-"pinyin": "akesaier",
-"initials": "akse",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AXSUSDT",
-"base": "AXS",
-"zh": "阿蟹",
-"en": "Axie Infinity",
-"pinyin": "axie",
-"initials": "ax",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "AXTIBUSDT",
-"base": "AXTIB",
-"zh": "埃克斯特",
-"en": "AXT",
-"pinyin": "aikesite",
-"initials": "akst",
-"aliases": [
-"AXTI"
-],
-"stock": true
-},
-{
-"symbol": "BABABUSDT",
-"base": "BABAB",
-"zh": "阿里巴巴",
-"en": "Alibaba",
-"pinyin": "alibaba",
-"initials": "albb",
-"aliases": [
-"BABA"
-],
-"stock": true
-},
-{
-"symbol": "BABYUSDT",
-"base": "BABY",
-"zh": "宝贝",
-"en": "Babylon",
-"pinyin": "baobei",
-"initials": "bb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BANANAUSDT",
-"base": "BANANA",
-"zh": "香蕉",
-"en": "Banana Gun",
-"pinyin": "xiangjiao",
-"initials": "xj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BANANAS31USDT",
-"base": "BANANAS31",
-"zh": "香蕉",
-"en": "Banana",
-"pinyin": "xiangjiao",
-"initials": "xj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BANDUSDT",
-"base": "BAND",
-"zh": "乐队",
-"en": "Band Protocol",
-"pinyin": "yuedui",
-"initials": "yd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BANKUSDT",
-"base": "BANK",
-"zh": "银行币",
-"en": "Lorenzo",
-"pinyin": "yinhangbi",
-"initials": "yhb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BARUSDT",
-"base": "BAR",
-"zh": "巴塞罗那",
-"en": "FC Barcelona",
-"pinyin": "basailuona",
-"initials": "bsln",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BARDUSDT",
-"base": "BARD",
-"zh": "吟游",
-"en": "Lombard",
-"pinyin": "yinyou",
-"initials": "yy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BATUSDT",
-"base": "BAT",
-"zh": "蝙蝠币",
-"en": "Basic Attention Token",
-"pinyin": "bianfubi",
-"initials": "bfb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BBUSDT",
-"base": "BB",
-"zh": "弹跳位",
-"en": "BounceBit",
-"pinyin": "dantiaowei",
-"initials": "dtw",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BBBUSDT",
-"base": "BBB",
-"zh": "",
-"en": "BBB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BCHUSDT",
-"base": "BCH",
-"zh": "比特现金",
-"en": "Bitcoin Cash",
-"pinyin": "bitexianjin",
-"initials": "btxj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BEAMXUSDT",
-"base": "BEAMX",
-"zh": "光束",
-"en": "Beam",
-"pinyin": "guangshu",
-"initials": "gs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BEBUSDT",
-"base": "BEB",
-"zh": "",
-"en": "BEB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BELUSDT",
-"base": "BEL",
-"zh": "贝尔",
-"en": "Bella Protocol",
-"pinyin": "beier",
-"initials": "be",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BERAUSDT",
-"base": "BERA",
-"zh": "熊链",
-"en": "Berachain",
-"pinyin": "xionglian",
-"initials": "xl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BFUSDUSDT",
-"base": "BFUSD",
-"zh": "币安期货美元",
-"en": "Binance BFUSD",
-"pinyin": "bianqihuomeiyuan",
-"initials": "baqhmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BICOUSDT",
-"base": "BICO",
-"zh": "比科",
-"en": "Biconomy",
-"pinyin": "bike",
-"initials": "bk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BIGTIMEUSDT",
-"base": "BIGTIME",
-"zh": "大时代",
-"en": "Big Time",
-"pinyin": "dashidai",
-"initials": "dsd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BIOUSDT",
-"base": "BIO",
-"zh": "生物协议",
-"en": "Bio Protocol",
-"pinyin": "shengwuxieyi",
-"initials": "swxy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BLURUSDT",
-"base": "BLUR",
-"zh": "模糊",
-"en": "Blur",
-"pinyin": "mohu",
-"initials": "mh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BMNRBUSDT",
-"base": "BMNRB",
-"zh": "比特矿业",
-"en": "BitMine",
-"pinyin": "bitekuangye",
-"initials": "btky",
-"aliases": [
-"BMNR"
-],
-"stock": true
-},
-{
-"symbol": "BMTUSDT",
-"base": "BMT",
-"zh": "气泡图",
-"en": "Bubblemaps",
-"pinyin": "qipaotu",
-"initials": "qpt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BNBUSDT",
-"base": "BNB",
-"zh": "币安币",
-"en": "BNB Chain",
-"pinyin": "bianbi",
-"initials": "bab",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BNCBUSDT",
-"base": "BNCB",
-"zh": "",
-"en": "BNCB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BNSOLUSDT",
-"base": "BNSOL",
-"zh": "币安索拉纳",
-"en": "Binance Staked SOL",
-"pinyin": "biansuolana",
-"initials": "basln",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BNTUSDT",
-"base": "BNT",
-"zh": "班科",
-"en": "Bancor",
-"pinyin": "banke",
-"initials": "bk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BOMEUSDT",
-"base": "BOME",
-"zh": "书币",
-"en": "Book of Meme",
-"pinyin": "shubi",
-"initials": "sb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BONKUSDT",
-"base": "BONK",
-"zh": "棒克",
-"en": "Bonk",
-"pinyin": "bangke",
-"initials": "bk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BOTBUSDT",
-"base": "BOTB",
-"zh": "",
-"en": "BOTB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BREVUSDT",
-"base": "BREV",
-"zh": "布雷维斯",
-"en": "Brevis",
-"pinyin": "buleiweisi",
-"initials": "blws",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BRKBBUSDT",
-"base": "BRKBB",
-"zh": "伯克希尔",
-"en": "Berkshire Hathaway B",
-"pinyin": "bokexier",
-"initials": "bkxe",
-"aliases": [
-"BRK.B",
-"BRKB"
-],
-"stock": true
-},
-{
-"symbol": "BROCCOLI714USDT",
-"base": "BROCCOLI714",
-"zh": "西兰花",
-"en": "Broccoli",
-"pinyin": "xilanhua",
-"initials": "xlh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BSPBUSDT",
-"base": "BSPB",
-"zh": "",
-"en": "BSPB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BTCUSDT",
-"base": "BTC",
-"zh": "比特币",
-"en": "Bitcoin",
-"pinyin": "bitebi",
-"initials": "btb",
-"aliases": [
-"大饼"
-],
-"stock": false
-},
-{
-"symbol": "BTTCUSDT",
-"base": "BTTC",
-"zh": "比特流",
-"en": "BitTorrent",
-"pinyin": "biteliu",
-"initials": "btl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "BYDBUSDT",
-"base": "BYDB",
-"zh": "比亚迪",
-"en": "BYD",
-"pinyin": "biyadi",
-"initials": "byd",
-"aliases": [
-"BYD"
-],
-"stock": true
-},
-{
-"symbol": "CUSDT",
-"base": "C",
-"zh": "链基",
-"en": "Chainbase",
-"pinyin": "lianji",
-"initials": "lj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "C98USDT",
-"base": "C98",
-"zh": "币98",
-"en": "Coin98",
-"pinyin": "bi98",
-"initials": "b98",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CAKEUSDT",
-"base": "CAKE",
-"zh": "蛋糕",
-"en": "PancakeSwap",
-"pinyin": "dangao",
-"initials": "dg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CATIUSDT",
-"base": "CATI",
-"zh": "猫币",
-"en": "Catizen",
-"pinyin": "maobi",
-"initials": "mb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CBRSBUSDT",
-"base": "CBRSB",
-"zh": "塞布拉斯",
-"en": "Cerebras",
-"pinyin": "saibulasi",
-"initials": "sbls",
-"aliases": [
-"CBRS"
-],
-"stock": true
-},
-{
-"symbol": "CELOUSDT",
-"base": "CELO",
-"zh": "赛洛",
-"en": "Celo",
-"pinyin": "sailuo",
-"initials": "sl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CELRUSDT",
-"base": "CELR",
-"zh": "赛尔",
-"en": "Celer",
-"pinyin": "saier",
-"initials": "se",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CETUSUSDT",
-"base": "CETUS",
-"zh": "赛图斯",
-"en": "Cetus",
-"pinyin": "saitusi",
-"initials": "sts",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CFGUSDT",
-"base": "CFG",
-"zh": "世纪",
-"en": "Centrifuge",
-"pinyin": "shiji",
-"initials": "sj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CFXUSDT",
-"base": "CFX",
-"zh": "树图",
-"en": "Conflux",
-"pinyin": "shutu",
-"initials": "st",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CGPTUSDT",
-"base": "CGPT",
-"zh": "链GPT",
-"en": "ChainGPT",
-"pinyin": "lianGPT",
-"initials": "lGPT",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CHIPUSDT",
-"base": "CHIP",
-"zh": "芯片",
-"en": "USD.AI",
-"pinyin": "xinpian",
-"initials": "xp",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CHRUSDT",
-"base": "CHR",
-"zh": "色度",
-"en": "Chromia",
-"pinyin": "sedu",
-"initials": "sd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CHZUSDT",
-"base": "CHZ",
-"zh": "辣椒",
-"en": "Chiliz",
-"pinyin": "lajiao",
-"initials": "lj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CITYUSDT",
-"base": "CITY",
-"zh": "曼城",
-"en": "Manchester City",
-"pinyin": "mancheng",
-"initials": "mc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CKBUSDT",
-"base": "CKB",
-"zh": "神经币",
-"en": "Nervos",
-"pinyin": "shenjingbi",
-"initials": "sjb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "COHRBUSDT",
-"base": "COHRB",
-"zh": "相干",
-"en": "Coherent",
-"pinyin": "xianggan",
-"initials": "xg",
-"aliases": [
-"COHR"
-],
-"stock": true
-},
-{
-"symbol": "COINBUSDT",
-"base": "COINB",
-"zh": "币基",
-"en": "Coinbase",
-"pinyin": "biji",
-"initials": "bj",
-"aliases": [
-"COIN"
-],
-"stock": true
-},
-{
-"symbol": "COMPUSDT",
-"base": "COMP",
-"zh": "复合",
-"en": "Compound",
-"pinyin": "fuhe",
-"initials": "fh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "COOKIEUSDT",
-"base": "COOKIE",
-"zh": "饼干",
-"en": "Cookie DAO",
-"pinyin": "binggan",
-"initials": "bg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "COSTBUSDT",
-"base": "COSTB",
-"zh": "好市多",
-"en": "Costco",
-"pinyin": "haoshiduo",
-"initials": "hsd",
-"aliases": [
-"COST"
-],
-"stock": true
-},
-{
-"symbol": "COTIUSDT",
-"base": "COTI",
-"zh": "科蒂",
-"en": "COTI",
-"pinyin": "kedi",
-"initials": "kd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "COWUSDT",
-"base": "COW",
-"zh": "奶牛协议",
-"en": "CoW Protocol",
-"pinyin": "nainiuxieyi",
-"initials": "nnxy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CRCLBUSDT",
-"base": "CRCLB",
-"zh": "圆圈",
-"en": "Circle",
-"pinyin": "yuanquan",
-"initials": "yq",
-"aliases": [
-"CRCL"
-],
-"stock": true
-},
-{
-"symbol": "CRDOBUSDT",
-"base": "CRDOB",
-"zh": "克雷多",
-"en": "Credo",
-"pinyin": "keleiduo",
-"initials": "kld",
-"aliases": [
-"CRDO"
-],
-"stock": true
-},
-{
-"symbol": "CRMBUSDT",
-"base": "CRMB",
-"zh": "销售力量",
-"en": "Salesforce",
-"pinyin": "xiaoshouliliang",
-"initials": "xsll",
-"aliases": [
-"CRM"
-],
-"stock": true
-},
-{
-"symbol": "CRVUSDT",
-"base": "CRV",
-"zh": "曲线",
-"en": "Curve",
-"pinyin": "quxian",
-"initials": "qx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CRWDBUSDT",
-"base": "CRWDB",
-"zh": "众击",
-"en": "CrowdStrike",
-"pinyin": "zhongji",
-"initials": "zj",
-"aliases": [
-"CRWD"
-],
-"stock": true
-},
-{
-"symbol": "CRWVBUSDT",
-"base": "CRWVB",
-"zh": "",
-"en": "CRWVB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CTKUSDT",
-"base": "CTK",
-"zh": "认证币",
-"en": "Shentu",
-"pinyin": "renzhengbi",
-"initials": "rzb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CTSIUSDT",
-"base": "CTSI",
-"zh": "卡特",
-"en": "Cartesi",
-"pinyin": "kate",
-"initials": "kt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CVCUSDT",
-"base": "CVC",
-"zh": "公民币",
-"en": "Civic",
-"pinyin": "gongminbi",
-"initials": "gmb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CVXUSDT",
-"base": "CVX",
-"zh": "凸性",
-"en": "Convex",
-"pinyin": "tuxing",
-"initials": "tx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CYBERUSDT",
-"base": "CYBER",
-"zh": "赛博",
-"en": "CyberConnect",
-"pinyin": "saibo",
-"initials": "sb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "CYPHBUSDT",
-"base": "CYPHB",
-"zh": "",
-"en": "CYPHB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DASHUSDT",
-"base": "DASH",
-"zh": "达世币",
-"en": "Dash",
-"pinyin": "dashibi",
-"initials": "dsb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DCRUSDT",
-"base": "DCR",
-"zh": "德信币",
-"en": "Decred",
-"pinyin": "dexinbi",
-"initials": "dxb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DELLBUSDT",
-"base": "DELLB",
-"zh": "戴尔",
-"en": "Dell",
-"pinyin": "daier",
-"initials": "de",
-"aliases": [
-"DELL"
-],
-"stock": true
-},
-{
-"symbol": "DEXEUSDT",
-"base": "DEXE",
-"zh": "德克斯",
-"en": "DeXe",
-"pinyin": "dekesi",
-"initials": "dks",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DGBUSDT",
-"base": "DGB",
-"zh": "极特币",
-"en": "DigiByte",
-"pinyin": "jitebi",
-"initials": "jtb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DIAUSDT",
-"base": "DIA",
-"zh": "钻石",
-"en": "DIA",
-"pinyin": "zuanshi",
-"initials": "zs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DJTBUSDT",
-"base": "DJTB",
-"zh": "特朗普媒体",
-"en": "Trump Media",
-"pinyin": "telangpumeiti",
-"initials": "tlpmt",
-"aliases": [
-"DJT"
-],
-"stock": true
-},
-{
-"symbol": "DODOUSDT",
-"base": "DODO",
-"zh": "渡渡鸟",
-"en": "DODO",
-"pinyin": "duduniao",
-"initials": "ddn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DOGEUSDT",
-"base": "DOGE",
-"zh": "狗狗币",
-"en": "Dogecoin",
-"pinyin": "gougoubi",
-"initials": "ggb",
-"aliases": [
-"狗币"
-],
-"stock": false
-},
-{
-"symbol": "DOGSUSDT",
-"base": "DOGS",
-"zh": "狗狗",
-"en": "Dogs",
-"pinyin": "gougou",
-"initials": "gg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DOLOUSDT",
-"base": "DOLO",
-"zh": "多洛",
-"en": "Dolomite",
-"pinyin": "duoluo",
-"initials": "dl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DOTUSDT",
-"base": "DOT",
-"zh": "波卡",
-"en": "Polkadot",
-"pinyin": "boka",
-"initials": "bk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DRAMBUSDT",
-"base": "DRAMB",
-"zh": "",
-"en": "DRAMB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DUSKUSDT",
-"base": "DUSK",
-"zh": "黄昏",
-"en": "Dusk",
-"pinyin": "huanghun",
-"initials": "hh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DYDXUSDT",
-"base": "DYDX",
-"zh": "去中心化衍生品",
-"en": "dYdX",
-"pinyin": "quzhongxinhuayanshengpin",
-"initials": "qzxhysp",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "DYMUSDT",
-"base": "DYM",
-"zh": "维度",
-"en": "Dymension",
-"pinyin": "weidu",
-"initials": "wd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EDENUSDT",
-"base": "EDEN",
-"zh": "伊甸",
-"en": "OpenEden",
-"pinyin": "yidian",
-"initials": "yd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EDUUSDT",
-"base": "EDU",
-"zh": "教育",
-"en": "Open Campus",
-"pinyin": "jiaoyu",
-"initials": "jy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EGLDUSDT",
-"base": "EGLD",
-"zh": "黄金币",
-"en": "MultiversX",
-"pinyin": "huangjinbi",
-"initials": "hjb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EIGENUSDT",
-"base": "EIGEN",
-"zh": "艾根",
-"en": "EigenLayer",
-"pinyin": "aigen",
-"initials": "ag",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ENAUSDT",
-"base": "ENA",
-"zh": "伊娜",
-"en": "Ethena",
-"pinyin": "yina",
-"initials": "yn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ENJUSDT",
-"base": "ENJ",
-"zh": "恩金",
-"en": "Enjin",
-"pinyin": "enjin",
-"initials": "ej",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ENSUSDT",
-"base": "ENS",
-"zh": "域名",
-"en": "Ethereum Name Service",
-"pinyin": "yuming",
-"initials": "ym",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ENSOUSDT",
-"base": "ENSO",
-"zh": "恩索",
-"en": "Enso",
-"pinyin": "ensuo",
-"initials": "es",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ERAUSDT",
-"base": "ERA",
-"zh": "卡尔德拉",
-"en": "Caldera",
-"pinyin": "kaerdela",
-"initials": "kedl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ESPUSDT",
-"base": "ESP",
-"zh": "浓缩咖啡",
-"en": "Espresso",
-"pinyin": "nongsuokafei",
-"initials": "nskf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ETCUSDT",
-"base": "ETC",
-"zh": "以太经典",
-"en": "Ethereum Classic",
-"pinyin": "yitaijingdian",
-"initials": "ytjd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ETHUSDT",
-"base": "ETH",
-"zh": "以太坊",
-"en": "Ethereum",
-"pinyin": "yitaifang",
-"initials": "ytf",
-"aliases": [
-"以太",
-"二饼"
-],
-"stock": false
-},
-{
-"symbol": "ETHFIUSDT",
-"base": "ETHFI",
-"zh": "以太菲",
-"en": "ether.fi",
-"pinyin": "yitaifei",
-"initials": "ytf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EULUSDT",
-"base": "EUL",
-"zh": "欧拉",
-"en": "Euler",
-"pinyin": "oula",
-"initials": "ol",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EURUSDT",
-"base": "EUR",
-"zh": "欧元",
-"en": "Euro",
-"pinyin": "ouyuan",
-"initials": "oy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EURIUSDT",
-"base": "EURI",
-"zh": "欧元稳定币",
-"en": "Eurite",
-"pinyin": "ouyuanwendingbi",
-"initials": "oywdb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "EWJBUSDT",
-"base": "EWJB",
-"zh": "日本ETF",
-"en": "iShares MSCI Japan",
-"pinyin": "ribenETF",
-"initials": "rbETF",
-"aliases": [
-"EWJ"
-],
-"stock": true
-},
-{
-"symbol": "EWTBUSDT",
-"base": "EWTB",
-"zh": "台湾ETF",
-"en": "iShares MSCI Taiwan",
-"pinyin": "taiwanETF",
-"initials": "twETF",
-"aliases": [
-"EWT"
-],
-"stock": true
-},
-{
-"symbol": "EWYBUSDT",
-"base": "EWYB",
-"zh": "韩国ETF",
-"en": "iShares MSCI South Korea",
-"pinyin": "hanguoETF",
-"initials": "hgETF",
-"aliases": [
-"EWY"
-],
-"stock": true
-},
-{
-"symbol": "EWZBUSDT",
-"base": "EWZB",
-"zh": "巴西ETF",
-"en": "iShares MSCI Brazil",
-"pinyin": "baxiETF",
-"initials": "bxETF",
-"aliases": [
-"EWZ"
-],
-"stock": true
-},
-{
-"symbol": "EWZSBUSDT",
-"base": "EWZSB",
-"zh": "",
-"en": "EWZSB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FUSDT",
-"base": "F",
-"zh": "合约币",
-"en": "SynFutures",
-"pinyin": "heyuebi",
-"initials": "hyb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FDUSDUSDT",
-"base": "FDUSD",
-"zh": "第一数字美元",
-"en": "First Digital USD",
-"pinyin": "diyishuzimeiyuan",
-"initials": "dyszmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FETUSDT",
-"base": "FET",
-"zh": "人工",
-"en": "Fetch.ai",
-"pinyin": "rengong",
-"initials": "rg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FFUSDT",
-"base": "FF",
-"zh": "猎鹰",
-"en": "Falcon Finance",
-"pinyin": "lieying",
-"initials": "ly",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FIDAUSDT",
-"base": "FIDA",
-"zh": "博纳",
-"en": "Bonfida",
-"pinyin": "bona",
-"initials": "bn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FILUSDT",
-"base": "FIL",
-"zh": "文件币",
-"en": "Filecoin",
-"pinyin": "wenjianbi",
-"initials": "wjb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FLNCBUSDT",
-"base": "FLNCB",
-"zh": "弗伦斯",
-"en": "Fluence",
-"pinyin": "fulunsi",
-"initials": "fls",
-"aliases": [
-"FLNC"
-],
-"stock": true
-},
-{
-"symbol": "FLOKIUSDT",
-"base": "FLOKI",
-"zh": "弗洛基",
-"en": "Floki",
-"pinyin": "fuluoji",
-"initials": "flj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FLOWUSDT",
-"base": "FLOW",
-"zh": "流动",
-"en": "Flow",
-"pinyin": "liudong",
-"initials": "ld",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FLUXUSDT",
-"base": "FLUX",
-"zh": "通量",
-"en": "Flux",
-"pinyin": "tongliang",
-"initials": "tl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FOGOUSDT",
-"base": "FOGO",
-"zh": "福戈",
-"en": "Fogo",
-"pinyin": "fuge",
-"initials": "fg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FORMUSDT",
-"base": "FORM",
-"zh": "四方",
-"en": "Four",
-"pinyin": "sifang",
-"initials": "sf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FRAXUSDT",
-"base": "FRAX",
-"zh": "弗雷克斯美元",
-"en": "Frax",
-"pinyin": "fuleikesimeiyuan",
-"initials": "flksmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FRHCBUSDT",
-"base": "FRHCB",
-"zh": "",
-"en": "FRHCB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FTTUSDT",
-"base": "FTT",
-"zh": "交易所币",
-"en": "FTX Token",
-"pinyin": "jiaoyisuobi",
-"initials": "jysb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "FWDIBUSDT",
-"base": "FWDIB",
-"zh": "",
-"en": "FWDIB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GUSDT",
-"base": "G",
-"zh": "重力",
-"en": "Gravity",
-"pinyin": "zhongli",
-"initials": "zl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GALAUSDT",
-"base": "GALA",
-"zh": "加拉",
-"en": "Gala",
-"pinyin": "jiala",
-"initials": "jl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GASUSDT",
-"base": "GAS",
-"zh": "小蚁气体",
-"en": "Gas",
-"pinyin": "xiaoyiqiti",
-"initials": "xyqt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GENIUSUSDT",
-"base": "GENIUS",
-"zh": "天才",
-"en": "Genius",
-"pinyin": "tiancai",
-"initials": "tc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GEVBUSDT",
-"base": "GEVB",
-"zh": "通用电气",
-"en": "GE Vernova",
-"pinyin": "tongyongdianqi",
-"initials": "tydq",
-"aliases": [
-"GEV"
-],
-"stock": true
-},
-{
-"symbol": "GIGADEVBUSDT",
-"base": "GIGADEVB",
-"zh": "",
-"en": "GIGADEVB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GIGGLEUSDT",
-"base": "GIGGLE",
-"zh": "咯咯",
-"en": "Giggle",
-"pinyin": "gege",
-"initials": "gg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GLMUSDT",
-"base": "GLM",
-"zh": "魔像",
-"en": "Golem",
-"pinyin": "moxiang",
-"initials": "mx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GLWBUSDT",
-"base": "GLWB",
-"zh": "康宁",
-"en": "Corning",
-"pinyin": "kangning",
-"initials": "kn",
-"aliases": [
-"GLW"
-],
-"stock": true
-},
-{
-"symbol": "GMEBUSDT",
-"base": "GMEB",
-"zh": "游戏驿站",
-"en": "GameStop",
-"pinyin": "youxiyizhan",
-"initials": "yxyz",
-"aliases": [
-"GME"
-],
-"stock": true
-},
-{
-"symbol": "GMTUSDT",
-"base": "GMT",
-"zh": "步数币",
-"en": "STEPN",
-"pinyin": "bushubi",
-"initials": "bsb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GMXUSDT",
-"base": "GMX",
-"zh": "吉米",
-"en": "GMX",
-"pinyin": "jimi",
-"initials": "jm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GNOUSDT",
-"base": "GNO",
-"zh": "诺西斯",
-"en": "Gnosis",
-"pinyin": "nuoxisi",
-"initials": "nxs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GOOGLBUSDT",
-"base": "GOOGLB",
-"zh": "谷歌",
-"en": "Alphabet",
-"pinyin": "guge",
-"initials": "gg",
-"aliases": [
-"GOOGL"
-],
-"stock": true
-},
-{
-"symbol": "GPROBUSDT",
-"base": "GPROB",
-"zh": "运动相机",
-"en": "GoPro",
-"pinyin": "yundongxiangji",
-"initials": "ydxj",
-"aliases": [
-"GPRO"
-],
-"stock": true
-},
-{
-"symbol": "GPSUSDT",
-"base": "GPS",
-"zh": "定位币",
-"en": "GoPlus",
-"pinyin": "dingweibi",
-"initials": "dwb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GRAMUSDT",
-"base": "GRAM",
-"zh": "电报币",
-"en": "Gram",
-"pinyin": "dianbaobi",
-"initials": "dbb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GRTUSDT",
-"base": "GRT",
-"zh": "图表",
-"en": "The Graph",
-"pinyin": "tubiao",
-"initials": "tb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GSBUSDT",
-"base": "GSB",
-"zh": "高盛",
-"en": "Goldman Sachs",
-"pinyin": "gaosheng",
-"initials": "gs",
-"aliases": [
-"GS"
-],
-"stock": true
-},
-{
-"symbol": "GTCUSDT",
-"base": "GTC",
-"zh": "治理币",
-"en": "Gitcoin",
-"pinyin": "zhilibi",
-"initials": "zlb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "GUNUSDT",
-"base": "GUN",
-"zh": "枪币",
-"en": "GUNZ",
-"pinyin": "qiangbi",
-"initials": "qb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HAEDALUSDT",
-"base": "HAEDAL",
-"zh": "海达",
-"en": "Haedal",
-"pinyin": "haida",
-"initials": "hd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HBARUSDT",
-"base": "HBAR",
-"zh": "哈希图",
-"en": "Hedera",
-"pinyin": "haxitu",
-"initials": "hxt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HEMIUSDT",
-"base": "HEMI",
-"zh": "半链",
-"en": "Hemi",
-"pinyin": "banlian",
-"initials": "bl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HIMSBUSDT",
-"base": "HIMSB",
-"zh": "希姆斯",
-"en": "Hims & Hers",
-"pinyin": "ximusi",
-"initials": "xms",
-"aliases": [
-"HIMS"
-],
-"stock": true
-},
-{
-"symbol": "HIVEUSDT",
-"base": "HIVE",
-"zh": "蜂巢",
-"en": "Hive",
-"pinyin": "fengchao",
-"initials": "fc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HMSTRUSDT",
-"base": "HMSTR",
-"zh": "仓鼠",
-"en": "Hamster Kombat",
-"pinyin": "cangshu",
-"initials": "cs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HOLOUSDT",
-"base": "HOLO",
-"zh": "全息",
-"en": "Holo",
-"pinyin": "quanxi",
-"initials": "qx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HOMEUSDT",
-"base": "HOME",
-"zh": "家园",
-"en": "Defi App",
-"pinyin": "jiayuan",
-"initials": "jy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HOODBUSDT",
-"base": "HOODB",
-"zh": "罗宾汉",
-"en": "Robinhood",
-"pinyin": "luobinhan",
-"initials": "lbh",
-"aliases": [
-"HOOD"
-],
-"stock": true
-},
-{
-"symbol": "HOTUSDT",
-"base": "HOT",
-"zh": "热币",
-"en": "Holo",
-"pinyin": "rebi",
-"initials": "rb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HPEBUSDT",
-"base": "HPEB",
-"zh": "慧与",
-"en": "HPE",
-"pinyin": "huiyu",
-"initials": "hy",
-"aliases": [
-"HPE"
-],
-"stock": true
-},
-{
-"symbol": "HUMAUSDT",
-"base": "HUMA",
-"zh": "胡马",
-"en": "Huma",
-"pinyin": "huma",
-"initials": "hm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HYPEUSDT",
-"base": "HYPE",
-"zh": "超液体",
-"en": "Hyperliquid",
-"pinyin": "chaoyeti",
-"initials": "cyt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "HYPERUSDT",
-"base": "HYPER",
-"zh": "超链",
-"en": "Hyperlane",
-"pinyin": "chaolian",
-"initials": "cl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IBITBUSDT",
-"base": "IBITB",
-"zh": "比特币ETF",
-"en": "iShares Bitcoin Trust",
-"pinyin": "bitebiETF",
-"initials": "btbETF",
-"aliases": [
-"IBIT"
-],
-"stock": true
-},
-{
-"symbol": "IBMBUSDT",
-"base": "IBMB",
-"zh": "国际商业机器",
-"en": "IBM",
-"pinyin": "guojishangyejiqi",
-"initials": "gjsyjq",
-"aliases": [
-"IBM"
-],
-"stock": true
-},
-{
-"symbol": "ICPUSDT",
-"base": "ICP",
-"zh": "互联网计算机",
-"en": "Internet Computer",
-"pinyin": "hulianwangjisuanji",
-"initials": "hlwjsj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IDUSDT",
-"base": "ID",
-"zh": "太空编号",
-"en": "Space ID",
-"pinyin": "taikongbianhao",
-"initials": "tkbh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IGVBUSDT",
-"base": "IGVB",
-"zh": "软件ETF",
-"en": "iShares Expanded Tech-Software",
-"pinyin": "ruanjianETF",
-"initials": "rjETF",
-"aliases": [
-"IGV"
-],
-"stock": true
-},
-{
-"symbol": "ILVUSDT",
-"base": "ILV",
-"zh": "幻影游戏",
-"en": "Illuvium",
-"pinyin": "huanyingyouxi",
-"initials": "hyyx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IMXUSDT",
-"base": "IMX",
-"zh": "不可变",
-"en": "Immutable",
-"pinyin": "bukebian",
-"initials": "bkb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "INITUSDT",
-"base": "INIT",
-"zh": "初始化",
-"en": "Initia",
-"pinyin": "chushihua",
-"initials": "csh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "INJUSDT",
-"base": "INJ",
-"zh": "注射",
-"en": "Injective",
-"pinyin": "zhushe",
-"initials": "zs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "INTCBUSDT",
-"base": "INTCB",
-"zh": "英特尔",
-"en": "Intel",
-"pinyin": "yingteer",
-"initials": "yte",
-"aliases": [
-"INTC"
-],
-"stock": true
-},
-{
-"symbol": "INTWBUSDT",
-"base": "INTWB",
-"zh": "",
-"en": "INTWB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IOUSDT",
-"base": "IO",
-"zh": "艾欧",
-"en": "io.net",
-"pinyin": "aiou",
-"initials": "ao",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IOSTUSDT",
-"base": "IOST",
-"zh": "艾欧斯特",
-"en": "IOST",
-"pinyin": "aiousite",
-"initials": "aost",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IOTAUSDT",
-"base": "IOTA",
-"zh": "埃欧塔",
-"en": "IOTA",
-"pinyin": "aiouta",
-"initials": "aot",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IOTXUSDT",
-"base": "IOTX",
-"zh": "物联网",
-"en": "IoTeX",
-"pinyin": "wulianwang",
-"initials": "wlw",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IQUSDT",
-"base": "IQ",
-"zh": "智商币",
-"en": "IQ",
-"pinyin": "zhishangbi",
-"initials": "zsb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "IRENBUSDT",
-"base": "IRENB",
-"zh": "艾伦能源",
-"en": "IREN",
-"pinyin": "ailunnengyuan",
-"initials": "alny",
-"aliases": [
-"IREN"
-],
-"stock": true
-},
-{
-"symbol": "IWMBUSDT",
-"base": "IWMB",
-"zh": "罗素ETF",
-"en": "iShares Russell 2000",
-"pinyin": "luosuETF",
-"initials": "lsETF",
-"aliases": [
-"IWM"
-],
-"stock": true
-},
-{
-"symbol": "JASMYUSDT",
-"base": "JASMY",
-"zh": "贾斯米",
-"en": "JasmyCoin",
-"pinyin": "jiasimi",
-"initials": "jsm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "JOEUSDT",
-"base": "JOE",
-"zh": "乔币",
-"en": "Trader Joe",
-"pinyin": "qiaobi",
-"initials": "qb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "JPMBUSDT",
-"base": "JPMB",
-"zh": "摩根大通",
-"en": "JPMorgan",
-"pinyin": "mogendatong",
-"initials": "mgdt",
-"aliases": [
-"JPM"
-],
-"stock": true
-},
-{
-"symbol": "JSTUSDT",
-"base": "JST",
-"zh": "正义",
-"en": "JUST",
-"pinyin": "zhengyi",
-"initials": "zy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "JTOUSDT",
-"base": "JTO",
-"zh": "吉托",
-"en": "Jito",
-"pinyin": "jituo",
-"initials": "jt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "JUPUSDT",
-"base": "JUP",
-"zh": "木星",
-"en": "Jupiter",
-"pinyin": "muxing",
-"initials": "mx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "JUVUSDT",
-"base": "JUV",
-"zh": "尤文图斯",
-"en": "Juventus",
-"pinyin": "youwentusi",
-"initials": "ywts",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KAIAUSDT",
-"base": "KAIA",
-"zh": "凯亚",
-"en": "Kaia",
-"pinyin": "kaiya",
-"initials": "ky",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KAITOUSDT",
-"base": "KAITO",
-"zh": "海盗",
-"en": "Kaito",
-"pinyin": "haidao",
-"initials": "hd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KATUSDT",
-"base": "KAT",
-"zh": "卡塔纳",
-"en": "Katana",
-"pinyin": "katana",
-"initials": "ktn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KAVAUSDT",
-"base": "KAVA",
-"zh": "卡瓦",
-"en": "Kava",
-"pinyin": "kawa",
-"initials": "kw",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KERNELUSDT",
-"base": "KERNEL",
-"zh": "内核",
-"en": "KernelDAO",
-"pinyin": "neihe",
-"initials": "nh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KGSTUSDT",
-"base": "KGST",
-"zh": "吉尔吉斯索姆",
-"en": "KGST",
-"pinyin": "jierjisisuomu",
-"initials": "jejssm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KITEUSDT",
-"base": "KITE",
-"zh": "风筝",
-"en": "Kite",
-"pinyin": "fengzheng",
-"initials": "fz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KMNOUSDT",
-"base": "KMNO",
-"zh": "卡米",
-"en": "Kamino",
-"pinyin": "kami",
-"initials": "km",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KNCUSDT",
-"base": "KNC",
-"zh": "凯伯",
-"en": "Kyber",
-"pinyin": "kaibo",
-"initials": "kb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KORUBUSDT",
-"base": "KORUB",
-"zh": "韩国ETF",
-"en": "KORU",
-"pinyin": "hanguoETF",
-"initials": "hgETF",
-"aliases": [
-"KORU"
-],
-"stock": true
-},
-{
-"symbol": "KSMUSDT",
-"base": "KSM",
-"zh": "草间",
-"en": "Kusama",
-"pinyin": "caojian",
-"initials": "cj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KSTRBUSDT",
-"base": "KSTRB",
-"zh": "",
-"en": "KSTRB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "KUAISHOUBUSDT",
-"base": "KUAISHOUB",
-"zh": "快手",
-"en": "Kuaishou",
-"pinyin": "kuaishou",
-"initials": "ks",
-"aliases": [
-"KUAISHOU"
-],
-"stock": true
-},
-{
-"symbol": "LAUSDT",
-"base": "LA",
-"zh": "拉格朗日",
-"en": "Lagrange",
-"pinyin": "lagelangri",
-"initials": "lglr",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LAYERUSDT",
-"base": "LAYER",
-"zh": "索雷尔",
-"en": "Solayer",
-"pinyin": "suoleier",
-"initials": "sle",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LAZIOUSDT",
-"base": "LAZIO",
-"zh": "拉齐奥",
-"en": "Lazio",
-"pinyin": "laqiao",
-"initials": "lqa",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LDOUSDT",
-"base": "LDO",
-"zh": "液体质押",
-"en": "Lido DAO",
-"pinyin": "yetizhiya",
-"initials": "ytzy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LINEAUSDT",
-"base": "LINEA",
-"zh": "线链",
-"en": "Linea",
-"pinyin": "xianlian",
-"initials": "xl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LINKUSDT",
-"base": "LINK",
-"zh": "预言机",
-"en": "Chainlink",
-"pinyin": "yuyanji",
-"initials": "yyj",
-"aliases": [
-"链环"
-],
-"stock": false
-},
-{
-"symbol": "LISTAUSDT",
-"base": "LISTA",
-"zh": "丽萨",
-"en": "Lista",
-"pinyin": "lisa",
-"initials": "ls",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LITEBUSDT",
-"base": "LITEB",
-"zh": "莱特",
-"en": "Lumentum",
-"pinyin": "laite",
-"initials": "lt",
-"aliases": [
-"LITE"
-],
-"stock": true
-},
-{
-"symbol": "LLYBUSDT",
-"base": "LLYB",
-"zh": "礼来",
-"en": "Eli Lilly",
-"pinyin": "lilai",
-"initials": "ll",
-"aliases": [
-"LLY"
-],
-"stock": true
-},
-{
-"symbol": "LPTUSDT",
-"base": "LPT",
-"zh": "直播",
-"en": "Livepeer",
-"pinyin": "zhibo",
-"initials": "zb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LQTYUSDT",
-"base": "LQTY",
-"zh": "流动性",
-"en": "Liquity",
-"pinyin": "liudongxing",
-"initials": "ldx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LSKUSDT",
-"base": "LSK",
-"zh": "里斯克",
-"en": "Lisk",
-"pinyin": "lisike",
-"initials": "lsk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LTCUSDT",
-"base": "LTC",
-"zh": "莱特币",
-"en": "Litecoin",
-"pinyin": "laitebi",
-"initials": "ltb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LUMIAUSDT",
-"base": "LUMIA",
-"zh": "卢米亚",
-"en": "Lumia",
-"pinyin": "lumiya",
-"initials": "lmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LUNAUSDT",
-"base": "LUNA",
-"zh": "露娜",
-"en": "Terra",
-"pinyin": "luna",
-"initials": "ln",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "LUNCUSDT",
-"base": "LUNC",
-"zh": "露娜经典",
-"en": "Terra Luna Classic",
-"pinyin": "lunajingdian",
-"initials": "lnjd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MAGICUSDT",
-"base": "MAGIC",
-"zh": "魔法",
-"en": "Magic",
-"pinyin": "mofa",
-"initials": "mf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MANAUSDT",
-"base": "MANA",
-"zh": "法力",
-"en": "Decentraland",
-"pinyin": "fali",
-"initials": "fl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MANTAUSDT",
-"base": "MANTA",
-"zh": "蝠鲼",
-"en": "Manta",
-"pinyin": "fufen",
-"initials": "ff",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MANTRAUSDT",
-"base": "MANTRA",
-"zh": "曼陀罗",
-"en": "MANTRA",
-"pinyin": "mantuoluo",
-"initials": "mtl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MARSCOINUSDT",
-"base": "MARSCOIN",
-"zh": "火星币",
-"en": "Marscoin",
-"pinyin": "huoxingbi",
-"initials": "hxb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MASKUSDT",
-"base": "MASK",
-"zh": "假面",
-"en": "Mask Network",
-"pinyin": "jiamian",
-"initials": "jm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MAVUSDT",
-"base": "MAV",
-"zh": "特立独行",
-"en": "Maverick",
-"pinyin": "teliduxing",
-"initials": "tldx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MBLUSDT",
-"base": "MBL",
-"zh": "电影币",
-"en": "MovieBloc",
-"pinyin": "dianyingbi",
-"initials": "dyb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MDBBUSDT",
-"base": "MDBB",
-"zh": "芒果数据库",
-"en": "MongoDB",
-"pinyin": "mangguoshujuku",
-"initials": "mgsjk",
-"aliases": [
-"MDB"
-],
-"stock": true
-},
-{
-"symbol": "MEUSDT",
-"base": "ME",
-"zh": "魔法伊甸",
-"en": "Magic Eden",
-"pinyin": "mofayidian",
-"initials": "mfyd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MEGAUSDT",
-"base": "MEGA",
-"zh": "兆币",
-"en": "MegaETH",
-"pinyin": "zhaobi",
-"initials": "zb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MEITUANBUSDT",
-"base": "MEITUANB",
-"zh": "美团",
-"en": "Meituan",
-"pinyin": "meituan",
-"initials": "mt",
-"aliases": [
-"MEITUAN"
-],
-"stock": true
-},
-{
-"symbol": "MELIBUSDT",
-"base": "MELIB",
-"zh": "美客多",
-"en": "MercadoLibre",
-"pinyin": "meikeduo",
-"initials": "mkd",
-"aliases": [
-"MELI"
-],
-"stock": true
-},
-{
-"symbol": "MEMEUSDT",
-"base": "MEME",
-"zh": "迷因",
-"en": "Memecoin",
-"pinyin": "miyin",
-"initials": "my",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "METUSDT",
-"base": "MET",
-"zh": "流星",
-"en": "Meteora",
-"pinyin": "liuxing",
-"initials": "lx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "METABUSDT",
-"base": "METAB",
-"zh": "元宇宙平台",
-"en": "Meta",
-"pinyin": "yuanyuzhoupingtai",
-"initials": "yyzpt",
-"aliases": [
-"META",
-"脸书"
-],
-"stock": true
-},
-{
-"symbol": "METISUSDT",
-"base": "METIS",
-"zh": "梅蒂斯",
-"en": "Metis",
-"pinyin": "meidisi",
-"initials": "mds",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MINAUSDT",
-"base": "MINA",
-"zh": "米娜",
-"en": "Mina",
-"pinyin": "mina",
-"initials": "mn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MINIMAXBUSDT",
-"base": "MINIMAXB",
-"zh": "稀宇科技",
-"en": "MiniMax",
-"pinyin": "xiyukeji",
-"initials": "xykj",
-"aliases": [
-"MINIMAX"
-],
-"stock": true
-},
-{
-"symbol": "MIRAUSDT",
-"base": "MIRA",
-"zh": "米拉",
-"en": "Mira",
-"pinyin": "mila",
-"initials": "ml",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MITOUSDT",
-"base": "MITO",
-"zh": "米托",
-"en": "Mitosis",
-"pinyin": "mituo",
-"initials": "mt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MMTUSDT",
-"base": "MMT",
-"zh": "动量",
-"en": "Momentum",
-"pinyin": "dongliang",
-"initials": "dl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MONUSDT",
-"base": "MON",
-"zh": "莫纳德",
-"en": "Monad",
-"pinyin": "monade",
-"initials": "mnd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MORPHOUSDT",
-"base": "MORPHO",
-"zh": "莫弗",
-"en": "Morpho",
-"pinyin": "mofu",
-"initials": "mf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MOVEUSDT",
-"base": "MOVE",
-"zh": "移动",
-"en": "Movement",
-"pinyin": "yidong",
-"initials": "yd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MRNABUSDT",
-"base": "MRNAB",
-"zh": "莫德纳",
-"en": "Moderna",
-"pinyin": "modena",
-"initials": "mdn",
-"aliases": [
-"MRNA"
-],
-"stock": true
-},
-{
-"symbol": "MRVLBUSDT",
-"base": "MRVLB",
-"zh": "迈威尔",
-"en": "Marvell",
-"pinyin": "maiweier",
-"initials": "mwe",
-"aliases": [
-"MRVL"
-],
-"stock": true
-},
-{
-"symbol": "MSFTBUSDT",
-"base": "MSFTB",
-"zh": "微软",
-"en": "Microsoft",
-"pinyin": "weiruan",
-"initials": "wr",
-"aliases": [
-"MSFT"
-],
-"stock": true
-},
-{
-"symbol": "MSTRBUSDT",
-"base": "MSTRB",
-"zh": "微策略",
-"en": "MicroStrategy",
-"pinyin": "weicelve",
-"initials": "wcl",
-"aliases": [
-"MSTR"
-],
-"stock": true
-},
-{
-"symbol": "MTLUSDT",
-"base": "MTL",
-"zh": "金属",
-"en": "Metal",
-"pinyin": "jinshu",
-"initials": "js",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MUBUSDT",
-"base": "MUB",
-"zh": "美光",
-"en": "Micron",
-"pinyin": "meiguang",
-"initials": "mg",
-"aliases": [
-"MU"
-],
-"stock": true
-},
-{
-"symbol": "MUBARAKUSDT",
-"base": "MUBARAK",
-"zh": "穆巴拉克",
-"en": "Mubarak",
-"pinyin": "mubalake",
-"initials": "mblk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MUUBUSDT",
-"base": "MUUB",
-"zh": "",
-"en": "MUUB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "MVLLBUSDT",
-"base": "MVLLB",
-"zh": "",
-"en": "MVLLB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NBISBUSDT",
-"base": "NBISB",
-"zh": "内比斯",
-"en": "Nebius",
-"pinyin": "neibisi",
-"initials": "nbs",
-"aliases": [
-"NBIS"
-],
-"stock": true
-},
-{
-"symbol": "NEARUSDT",
-"base": "NEAR",
-"zh": "尼尔",
-"en": "NEAR Protocol",
-"pinyin": "nier",
-"initials": "ne",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NEIROUSDT",
-"base": "NEIRO",
-"zh": "尼罗",
-"en": "Neiro",
-"pinyin": "niluo",
-"initials": "nl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NEOUSDT",
-"base": "NEO",
-"zh": "小蚁",
-"en": "NEO",
-"pinyin": "xiaoyi",
-"initials": "xy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NEWTUSDT",
-"base": "NEWT",
-"zh": "纽特",
-"en": "Newton",
-"pinyin": "niute",
-"initials": "nt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NEXOUSDT",
-"base": "NEXO",
-"zh": "尼克索",
-"en": "Nexo",
-"pinyin": "nikesuo",
-"initials": "nks",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NFLXBUSDT",
-"base": "NFLXB",
-"zh": "奈飞",
-"en": "Netflix",
-"pinyin": "naifei",
-"initials": "nf",
-"aliases": [
-"NFLX"
-],
-"stock": true
-},
-{
-"symbol": "NIGHTUSDT",
-"base": "NIGHT",
-"zh": "夜币",
-"en": "Midnight",
-"pinyin": "yebi",
-"initials": "yb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NILUSDT",
-"base": "NIL",
-"zh": "零",
-"en": "Nillion",
-"pinyin": "ling",
-"initials": "l",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NMRUSDT",
-"base": "NMR",
-"zh": "数秘",
-"en": "Numeraire",
-"pinyin": "shumi",
-"initials": "sm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NOKBUSDT",
-"base": "NOKB",
-"zh": "诺基亚",
-"en": "Nokia",
-"pinyin": "nuojiya",
-"initials": "njy",
-"aliases": [
-"NOK"
-],
-"stock": true
-},
-{
-"symbol": "NOMUSDT",
-"base": "NOM",
-"zh": "诺姆",
-"en": "Nomina",
-"pinyin": "nuomu",
-"initials": "nm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NOTUSDT",
-"base": "NOT",
-"zh": "记事本",
-"en": "Notcoin",
-"pinyin": "jishiben",
-"initials": "jsb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "NUBUSDT",
-"base": "NUB",
-"zh": "努控股",
-"en": "Nu Holdings",
-"pinyin": "nukonggu",
-"initials": "nkg",
-"aliases": [
-"NU"
-],
-"stock": true
-},
-{
-"symbol": "NVDABUSDT",
-"base": "NVDAB",
-"zh": "英伟达",
-"en": "NVIDIA",
-"pinyin": "yingweida",
-"initials": "ywd",
-"aliases": [
-"NVDA"
-],
-"stock": true
-},
-{
-"symbol": "NVDLBUSDT",
-"base": "NVDLB",
-"zh": "英伟达杠杆",
-"en": "NVDL",
-"pinyin": "yingweidaganggan",
-"initials": "ywdgg",
-"aliases": [
-"NVDL"
-],
-"stock": true
-},
-{
-"symbol": "NXPCUSDT",
-"base": "NXPC",
-"zh": "耐克森",
-"en": "Nexpace",
-"pinyin": "naikesen",
-"initials": "nks",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OGUSDT",
-"base": "OG",
-"zh": "欧吉",
-"en": "OG Fan Token",
-"pinyin": "ouji",
-"initials": "oj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OGNUSDT",
-"base": "OGN",
-"zh": "起源",
-"en": "Origin",
-"pinyin": "qiyuan",
-"initials": "qy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ONDOUSDT",
-"base": "ONDO",
-"zh": "翁多",
-"en": "Ondo",
-"pinyin": "wengduo",
-"initials": "wd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ONEUSDT",
-"base": "ONE",
-"zh": "和谐",
-"en": "Harmony",
-"pinyin": "hexie",
-"initials": "hx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ONGUSDT",
-"base": "ONG",
-"zh": "本体气体",
-"en": "Ontology Gas",
-"pinyin": "bentiqiti",
-"initials": "btqt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ONTUSDT",
-"base": "ONT",
-"zh": "本体",
-"en": "Ontology",
-"pinyin": "benti",
-"initials": "bt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OPUSDT",
-"base": "OP",
-"zh": "乐观",
-"en": "Optimism",
-"pinyin": "leguan",
-"initials": "lg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OPENUSDT",
-"base": "OPEN",
-"zh": "开放",
-"en": "OpenLedger",
-"pinyin": "kaifang",
-"initials": "kf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OPGUSDT",
-"base": "OPG",
-"zh": "开放梯度",
-"en": "OpenGradient",
-"pinyin": "kaifangtidu",
-"initials": "kftd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OPNUSDT",
-"base": "OPN",
-"zh": "开放网络",
-"en": "Opinion",
-"pinyin": "kaifangwangluo",
-"initials": "kfwl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ORCAUSDT",
-"base": "ORCA",
-"zh": "虎鲸",
-"en": "Orca",
-"pinyin": "hujing",
-"initials": "hj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ORCLBUSDT",
-"base": "ORCLB",
-"zh": "甲骨文",
-"en": "Oracle",
-"pinyin": "jiaguwen",
-"initials": "jgw",
-"aliases": [
-"ORCL"
-],
-"stock": true
-},
-{
-"symbol": "ORDIUSDT",
-"base": "ORDI",
-"zh": "奥迪",
-"en": "Ordinals",
-"pinyin": "aodi",
-"initials": "ad",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "OSMOUSDT",
-"base": "OSMO",
-"zh": "渗透",
-"en": "Osmosis",
-"pinyin": "shentou",
-"initials": "st",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PARTIUSDT",
-"base": "PARTI",
-"zh": "粒子",
-"en": "Particle",
-"pinyin": "lizi",
-"initials": "lz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PAXGUSDT",
-"base": "PAXG",
-"zh": "黄金代币",
-"en": "PAX Gold",
-"pinyin": "huangjindaibi",
-"initials": "hjdb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PDDBUSDT",
-"base": "PDDB",
-"zh": "拼多多",
-"en": "PDD Holdings",
-"pinyin": "pinduoduo",
-"initials": "pdd",
-"aliases": [
-"PDD"
-],
-"stock": true
-},
-{
-"symbol": "PENDLEUSDT",
-"base": "PENDLE",
-"zh": "摆锤",
-"en": "Pendle",
-"pinyin": "baichui",
-"initials": "bc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PENGBUSDT",
-"base": "PENGB",
-"zh": "",
-"en": "PENGB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PENGUUSDT",
-"base": "PENGU",
-"zh": "企鹅",
-"en": "Pudgy Penguins",
-"pinyin": "qie",
-"initials": "qe",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PEOPLEUSDT",
-"base": "PEOPLE",
-"zh": "人民",
-"en": "ConstitutionDAO",
-"pinyin": "renmin",
-"initials": "rm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PEPEUSDT",
-"base": "PEPE",
-"zh": "佩佩",
-"en": "Pepe",
-"pinyin": "peipei",
-"initials": "pp",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PHAUSDT",
-"base": "PHA",
-"zh": "法拉",
-"en": "Phala",
-"pinyin": "fala",
-"initials": "fl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PIXELUSDT",
-"base": "PIXEL",
-"zh": "像素",
-"en": "Pixels",
-"pinyin": "xiangsu",
-"initials": "xs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PLTRBUSDT",
-"base": "PLTRB",
-"zh": "帕兰提尔",
-"en": "Palantir",
-"pinyin": "palantier",
-"initials": "plte",
-"aliases": [
-"PLTR"
-],
-"stock": true
-},
-{
-"symbol": "PLUMEUSDT",
-"base": "PLUME",
-"zh": "羽毛",
-"en": "Plume",
-"pinyin": "yumao",
-"initials": "ym",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "POLUSDT",
-"base": "POL",
-"zh": "多边形",
-"en": "Polygon",
-"pinyin": "duobianxing",
-"initials": "dbx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "POLYXUSDT",
-"base": "POLYX",
-"zh": "多边形X",
-"en": "Polymesh",
-"pinyin": "duobianxingX",
-"initials": "dbxX",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "POPMARTBUSDT",
-"base": "POPMARTB",
-"zh": "泡泡玛特",
-"en": "Pop Mart",
-"pinyin": "paopaomate",
-"initials": "ppmt",
-"aliases": [
-"POPMART"
-],
-"stock": true
-},
-{
-"symbol": "PORTALUSDT",
-"base": "PORTAL",
-"zh": "传送门",
-"en": "Portal",
-"pinyin": "chuansongmen",
-"initials": "csm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PORTOUSDT",
-"base": "PORTO",
-"zh": "波尔图",
-"en": "FC Porto",
-"pinyin": "boertu",
-"initials": "bet",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "POWRUSDT",
-"base": "POWR",
-"zh": "电力",
-"en": "Powerledger",
-"pinyin": "dianli",
-"initials": "dl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PREDICTUSDT",
-"base": "PREDICT",
-"zh": "预测",
-"en": "Predict",
-"pinyin": "yuce",
-"initials": "yc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PROMUSDT",
-"base": "PROM",
-"zh": "普罗米修斯",
-"en": "Prom",
-"pinyin": "puluomixiusi",
-"initials": "plmxs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PROVEUSDT",
-"base": "PROVE",
-"zh": "证明",
-"en": "Succinct",
-"pinyin": "zhengming",
-"initials": "zm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PSGUSDT",
-"base": "PSG",
-"zh": "巴黎圣日耳曼",
-"en": "Paris Saint-Germain",
-"pinyin": "balishengrierman",
-"initials": "blsrem",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PUMPUSDT",
-"base": "PUMP",
-"zh": "泵币",
-"en": "Pump.fun",
-"pinyin": "bengbi",
-"initials": "bb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PUNDIXUSDT",
-"base": "PUNDIX",
-"zh": "潘迪",
-"en": "Pundi X",
-"pinyin": "pandi",
-"initials": "pd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "PYPLBUSDT",
-"base": "PYPLB",
-"zh": "贝宝",
-"en": "PayPal",
-"pinyin": "beibao",
-"initials": "bb",
-"aliases": [
-"PYPL"
-],
-"stock": true
-},
-{
-"symbol": "PYTHUSDT",
-"base": "PYTH",
-"zh": "皮斯",
-"en": "Pyth",
-"pinyin": "pisi",
-"initials": "ps",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "QCOMBUSDT",
-"base": "QCOMB",
-"zh": "高通",
-"en": "Qualcomm",
-"pinyin": "gaotong",
-"initials": "gt",
-"aliases": [
-"QCOM"
-],
-"stock": true
-},
-{
-"symbol": "QIUSDT",
-"base": "QI",
-"zh": "本奇",
-"en": "BENQI",
-"pinyin": "benqi",
-"initials": "bq",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "QKCUSDT",
-"base": "QKC",
-"zh": "夸克链",
-"en": "QuarkChain",
-"pinyin": "kuakelian",
-"initials": "kkl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "QNTUSDT",
-"base": "QNT",
-"zh": "量化",
-"en": "Quant",
-"pinyin": "lianghua",
-"initials": "lh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "QNTBUSDT",
-"base": "QNTB",
-"zh": "",
-"en": "QNTB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "QQQBUSDT",
-"base": "QQQB",
-"zh": "纳指ETF",
-"en": "Invesco QQQ",
-"pinyin": "nazhiETF",
-"initials": "nzETF",
-"aliases": [
-"QQQ"
-],
-"stock": true
-},
-{
-"symbol": "QTUMUSDT",
-"base": "QTUM",
-"zh": "量子链",
-"en": "Qtum",
-"pinyin": "liangzilian",
-"initials": "lzl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RADUSDT",
-"base": "RAD",
-"zh": "辐射币",
-"en": "Radworks",
-"pinyin": "fushebi",
-"initials": "fsb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RAREUSDT",
-"base": "RARE",
-"zh": "稀有",
-"en": "SuperRare",
-"pinyin": "xiyou",
-"initials": "xy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RAYUSDT",
-"base": "RAY",
-"zh": "射线",
-"en": "Raydium",
-"pinyin": "shexian",
-"initials": "sx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RDDTBUSDT",
-"base": "RDDTB",
-"zh": "红迪",
-"en": "Reddit",
-"pinyin": "hongdi",
-"initials": "hd",
-"aliases": [
-"RDDT"
-],
-"stock": true
-},
-{
-"symbol": "REUSDT",
-"base": "RE",
-"zh": "再保险",
-"en": "Re",
-"pinyin": "zaibaoxian",
-"initials": "zbx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "REDUSDT",
-"base": "RED",
-"zh": "红石",
-"en": "RedStone",
-"pinyin": "hongshi",
-"initials": "hs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RENDERUSDT",
-"base": "RENDER",
-"zh": "渲染",
-"en": "Render",
-"pinyin": "xuanran",
-"initials": "xr",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "REQUSDT",
-"base": "REQ",
-"zh": "请求",
-"en": "Request",
-"pinyin": "qingqiu",
-"initials": "qq",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RESOLVUSDT",
-"base": "RESOLV",
-"zh": "解决",
-"en": "Resolv",
-"pinyin": "jiejue",
-"initials": "jj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "REZUSDT",
-"base": "REZ",
-"zh": "伦佐",
-"en": "Renzo",
-"pinyin": "lunzuo",
-"initials": "lz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RIFUSDT",
-"base": "RIF",
-"zh": "根基",
-"en": "Rootstock",
-"pinyin": "genji",
-"initials": "gj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RKLBBUSDT",
-"base": "RKLBB",
-"zh": "火箭实验室",
-"en": "Rocket Lab",
-"pinyin": "huojianshiyanshi",
-"initials": "hjsys",
-"aliases": [
-"RKLB"
-],
-"stock": true
-},
-{
-"symbol": "RLCUSDT",
-"base": "RLC",
-"zh": "云计算",
-"en": "iExec",
-"pinyin": "yunjisuan",
-"initials": "yjs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RLUSDUSDT",
-"base": "RLUSD",
-"zh": "瑞波美元",
-"en": "Ripple USD",
-"pinyin": "ruibomeiyuan",
-"initials": "rbmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ROBOUSDT",
-"base": "ROBO",
-"zh": "机器人币",
-"en": "Fabric",
-"pinyin": "jiqirenbi",
-"initials": "jqrb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RONINUSDT",
-"base": "RONIN",
-"zh": "浪人",
-"en": "Ronin",
-"pinyin": "langren",
-"initials": "lr",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ROSEUSDT",
-"base": "ROSE",
-"zh": "玫瑰",
-"en": "Oasis",
-"pinyin": "meigui",
-"initials": "mg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RPLUSDT",
-"base": "RPL",
-"zh": "火箭池",
-"en": "Rocket Pool",
-"pinyin": "huojianchi",
-"initials": "hjc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RSRUSDT",
-"base": "RSR",
-"zh": "储备",
-"en": "Reserve Rights",
-"pinyin": "chubei",
-"initials": "cb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RUNEUSDT",
-"base": "RUNE",
-"zh": "雷神",
-"en": "THORChain",
-"pinyin": "leishen",
-"initials": "ls",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RVNUSDT",
-"base": "RVN",
-"zh": "乌鸦币",
-"en": "Ravencoin",
-"pinyin": "wuyabi",
-"initials": "wyb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "RWUSDUSDT",
-"base": "RWUSD",
-"zh": "真实美元",
-"en": "Real USD",
-"pinyin": "zhenshimeiyuan",
-"initials": "zsmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SUSDT",
-"base": "S",
-"zh": "",
-"en": "S",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SAGAUSDT",
-"base": "SAGA",
-"zh": "萨迦",
-"en": "Saga",
-"pinyin": "sajia",
-"initials": "sj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SAHARAUSDT",
-"base": "SAHARA",
-"zh": "撒哈拉",
-"en": "Sahara AI",
-"pinyin": "sahala",
-"initials": "shl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SANDUSDT",
-"base": "SAND",
-"zh": "沙盒",
-"en": "The Sandbox",
-"pinyin": "shahe",
-"initials": "sh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SANTOSUSDT",
-"base": "SANTOS",
-"zh": "桑托斯",
-"en": "Santos",
-"pinyin": "sangtuosi",
-"initials": "sts",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SAPIENUSDT",
-"base": "SAPIEN",
-"zh": "智人",
-"en": "Sapien",
-"pinyin": "zhiren",
-"initials": "zr",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SCUSDT",
-"base": "SC",
-"zh": "云储币",
-"en": "Siacoin",
-"pinyin": "yunchubi",
-"initials": "ycb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SCRUSDT",
-"base": "SCR",
-"zh": "滚动",
-"en": "Scroll",
-"pinyin": "gundong",
-"initials": "gd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SECZBUSDT",
-"base": "SECZB",
-"zh": "",
-"en": "SECZB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SEIUSDT",
-"base": "SEI",
-"zh": "塞币",
-"en": "Sei",
-"pinyin": "saibi",
-"initials": "sb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SENTUSDT",
-"base": "SENT",
-"zh": "哨兵",
-"en": "Sentient",
-"pinyin": "shaobing",
-"initials": "sb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SFPUSDT",
-"base": "SFP",
-"zh": "保险钱包",
-"en": "SafePal",
-"pinyin": "baoxianqianbao",
-"initials": "bxqb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SHAZBUSDT",
-"base": "SHAZB",
-"zh": "",
-"en": "SHAZB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SHELLUSDT",
-"base": "SHELL",
-"zh": "贝壳",
-"en": "MyShell",
-"pinyin": "beike",
-"initials": "bk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SHIBUSDT",
-"base": "SHIB",
-"zh": "柴犬币",
-"en": "Shiba Inu",
-"pinyin": "chaiquanbi",
-"initials": "cqb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SIGNUSDT",
-"base": "SIGN",
-"zh": "签名",
-"en": "Sign",
-"pinyin": "qianming",
-"initials": "qm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SKDDBUSDT",
-"base": "SKDDB",
-"zh": "",
-"en": "SKDDB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SKHYBUSDT",
-"base": "SKHYB",
-"zh": "海力士",
-"en": "SK hynix",
-"pinyin": "hailishi",
-"initials": "hls",
-"aliases": [
-"SKHY"
-],
-"stock": true
-},
-{
-"symbol": "SKLUSDT",
-"base": "SKL",
-"zh": "技能",
-"en": "SKALE",
-"pinyin": "jineng",
-"initials": "jn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SKUUBUSDT",
-"base": "SKUUB",
-"zh": "",
-"en": "SKUUB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SKYUSDT",
-"base": "SKY",
-"zh": "天空",
-"en": "Sky",
-"pinyin": "tiankong",
-"initials": "tk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SLPUSDT",
-"base": "SLP",
-"zh": "光滑药水",
-"en": "Smooth Love Potion",
-"pinyin": "guanghuayaoshui",
-"initials": "ghys",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SMCIBUSDT",
-"base": "SMCIB",
-"zh": "超微电脑",
-"en": "Super Micro",
-"pinyin": "chaoweidiannao",
-"initials": "cwdn",
-"aliases": [
-"SMCI"
-],
-"stock": true
-},
-{
-"symbol": "SMHBUSDT",
-"base": "SMHB",
-"zh": "半导体ETF",
-"en": "VanEck Semiconductor",
-"pinyin": "bandaotiETF",
-"initials": "bdtETF",
-"aliases": [
-"SMH"
-],
-"stock": true
-},
-{
-"symbol": "SNDKBUSDT",
-"base": "SNDKB",
-"zh": "闪迪",
-"en": "SanDisk",
-"pinyin": "shandi",
-"initials": "sd",
-"aliases": [
-"SNDK"
-],
-"stock": true
-},
-{
-"symbol": "SNXUSDT",
-"base": "SNX",
-"zh": "合成",
-"en": "Synthetix",
-"pinyin": "hecheng",
-"initials": "hc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SNXXBUSDT",
-"base": "SNXXB",
-"zh": "三倍半导体",
-"en": "SNXX",
-"pinyin": "sanbeibandaoti",
-"initials": "sbbdt",
-"aliases": [
-"SNXX"
-],
-"stock": true
-},
-{
-"symbol": "SOLUSDT",
-"base": "SOL",
-"zh": "索拉纳",
-"en": "Solana",
-"pinyin": "suolana",
-"initials": "sln",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SOLVUSDT",
-"base": "SOLV",
-"zh": "溶解",
-"en": "Solv Protocol",
-"pinyin": "rongjie",
-"initials": "rj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SOMIUSDT",
-"base": "SOMI",
-"zh": "索米",
-"en": "Somnia",
-"pinyin": "suomi",
-"initials": "sm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SOPHUSDT",
-"base": "SOPH",
-"zh": "索丰",
-"en": "Sophon",
-"pinyin": "suofeng",
-"initials": "sf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SOXLBUSDT",
-"base": "SOXLB",
-"zh": "半导体杠杆",
-"en": "SOXL",
-"pinyin": "bandaotiganggan",
-"initials": "bdtgg",
-"aliases": [
-"SOXL"
-],
-"stock": true
-},
-{
-"symbol": "SOXSBUSDT",
-"base": "SOXSB",
-"zh": "半导体反向",
-"en": "SOXS",
-"pinyin": "bandaotifanxiang",
-"initials": "bdtfx",
-"aliases": [
-"SOXS"
-],
-"stock": true
-},
-{
-"symbol": "SOXXBUSDT",
-"base": "SOXXB",
-"zh": "半导体ETF",
-"en": "iShares Semiconductor",
-"pinyin": "bandaotiETF",
-"initials": "bdtETF",
-"aliases": [
-"SOXX"
-],
-"stock": true
-},
-{
-"symbol": "SPCXBUSDT",
-"base": "SPCXB",
-"zh": "太空探索",
-"en": "SpaceX",
-"pinyin": "taikongtansuo",
-"initials": "tkts",
-"aliases": [
-"SPCX"
-],
-"stock": true
-},
-{
-"symbol": "SPELLUSDT",
-"base": "SPELL",
-"zh": "咒语",
-"en": "Spell",
-"pinyin": "zhouyu",
-"initials": "zy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SPKUSDT",
-"base": "SPK",
-"zh": "火花",
-"en": "Spark",
-"pinyin": "huohua",
-"initials": "hh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SPYBUSDT",
-"base": "SPYB",
-"zh": "标普ETF",
-"en": "SPDR S&P 500",
-"pinyin": "biaopuETF",
-"initials": "bpETF",
-"aliases": [
-"SPY"
-],
-"stock": true
-},
-{
-"symbol": "SQQQBUSDT",
-"base": "SQQQB",
-"zh": "纳指反向",
-"en": "SQQQ",
-"pinyin": "nazhifanxiang",
-"initials": "nzfx",
-"aliases": [
-"SQQQ"
-],
-"stock": true
-},
-{
-"symbol": "SSVUSDT",
-"base": "SSV",
-"zh": "秘密共享",
-"en": "SSV Network",
-"pinyin": "mimigongxiang",
-"initials": "mmgx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "STEEMUSDT",
-"base": "STEEM",
-"zh": "蒸汽",
-"en": "Steem",
-"pinyin": "zhengqi",
-"initials": "zq",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "STOUSDT",
-"base": "STO",
-"zh": "斯托",
-"en": "StakeStone",
-"pinyin": "situo",
-"initials": "st",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "STRAXUSDT",
-"base": "STRAX",
-"zh": "斯特拉",
-"en": "Stratis",
-"pinyin": "sitela",
-"initials": "stl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "STRKUSDT",
-"base": "STRK",
-"zh": "斯特克",
-"en": "Starknet",
-"pinyin": "siteke",
-"initials": "stk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "STXUSDT",
-"base": "STX",
-"zh": "堆栈",
-"en": "Stacks",
-"pinyin": "duizhan",
-"initials": "dz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "STXBUSDT",
-"base": "STXB",
-"zh": "希捷",
-"en": "Seagate",
-"pinyin": "xijie",
-"initials": "xj",
-"aliases": [
-"STX"
-],
-"stock": true
-},
-{
-"symbol": "SUIUSDT",
-"base": "SUI",
-"zh": "水币",
-"en": "Sui",
-"pinyin": "shuibi",
-"initials": "sb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SUNUSDT",
-"base": "SUN",
-"zh": "太阳",
-"en": "SUN",
-"pinyin": "taiyang",
-"initials": "ty",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SUPERUSDT",
-"base": "SUPER",
-"zh": "超级",
-"en": "SuperVerse",
-"pinyin": "chaoji",
-"initials": "cj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SUSHIUSDT",
-"base": "SUSHI",
-"zh": "寿司",
-"en": "SushiSwap",
-"pinyin": "shousi",
-"initials": "ss",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SXTUSDT",
-"base": "SXT",
-"zh": "空间时间",
-"en": "Space and Time",
-"pinyin": "kongjianshijian",
-"initials": "kjsj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SYNUSDT",
-"base": "SYN",
-"zh": "同步",
-"en": "Synapse",
-"pinyin": "tongbu",
-"initials": "tb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "SYRUPUSDT",
-"base": "SYRUP",
-"zh": "糖浆",
-"en": "Maple",
-"pinyin": "tangjiang",
-"initials": "tj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TUSDT",
-"base": "T",
-"zh": "门槛",
-"en": "Threshold",
-"pinyin": "menkan",
-"initials": "mk",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TAOUSDT",
-"base": "TAO",
-"zh": "道币",
-"en": "Bittensor",
-"pinyin": "daobi",
-"initials": "db",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TENCENTBUSDT",
-"base": "TENCENTB",
-"zh": "腾讯",
-"en": "Tencent",
-"pinyin": "tengxun",
-"initials": "tx",
-"aliases": [
-"TENCENT"
-],
-"stock": true
-},
-{
-"symbol": "TFUELUSDT",
-"base": "TFUEL",
-"zh": "西塔燃料",
-"en": "Theta Fuel",
-"pinyin": "xitaranliao",
-"initials": "xtrl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "THEUSDT",
-"base": "THE",
-"zh": "塞纳",
-"en": "THENA",
-"pinyin": "saina",
-"initials": "sn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "THETAUSDT",
-"base": "THETA",
-"zh": "西塔",
-"en": "Theta",
-"pinyin": "xita",
-"initials": "xt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TIAUSDT",
-"base": "TIA",
-"zh": "天体",
-"en": "Celestia",
-"pinyin": "tianti",
-"initials": "tt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TKOUSDT",
-"base": "TKO",
-"zh": "拳王",
-"en": "Tokocrypto",
-"pinyin": "quanwang",
-"initials": "qw",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TLMUSDT",
-"base": "TLM",
-"zh": "外星世界",
-"en": "Alien Worlds",
-"pinyin": "waixingshijie",
-"initials": "wxsj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TMFBUSDT",
-"base": "TMFB",
-"zh": "三倍做多",
-"en": "TMF",
-"pinyin": "sanbeizuoduo",
-"initials": "sbzd",
-"aliases": [
-"TMF"
-],
-"stock": true
-},
-{
-"symbol": "TNSRUSDT",
-"base": "TNSR",
-"zh": "张量",
-"en": "Tensor",
-"pinyin": "zhangliang",
-"initials": "zl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TOWNSUSDT",
-"base": "TOWNS",
-"zh": "城镇",
-"en": "Towns",
-"pinyin": "chengzhen",
-"initials": "cz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TQQQBUSDT",
-"base": "TQQQB",
-"zh": "纳指三倍",
-"en": "TQQQ",
-"pinyin": "nazhisanbei",
-"initials": "nzsb",
-"aliases": [
-"TQQQ"
-],
-"stock": true
-},
-{
-"symbol": "TRBUSDT",
-"base": "TRB",
-"zh": "特洛",
-"en": "Tellor",
-"pinyin": "teluo",
-"initials": "tl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TREEUSDT",
-"base": "TREE",
-"zh": "树币",
-"en": "Treehouse",
-"pinyin": "shubi",
-"initials": "sb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TRUMPUSDT",
-"base": "TRUMP",
-"zh": "特朗普",
-"en": "Official Trump",
-"pinyin": "telangpu",
-"initials": "tlp",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TRXUSDT",
-"base": "TRX",
-"zh": "波场",
-"en": "TRON",
-"pinyin": "bochang",
-"initials": "bc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TSLABUSDT",
-"base": "TSLAB",
-"zh": "特斯拉",
-"en": "Tesla",
-"pinyin": "tesila",
-"initials": "tsl",
-"aliases": [
-"TSLA"
-],
-"stock": true
-},
-{
-"symbol": "TSMBUSDT",
-"base": "TSMB",
-"zh": "台积电",
-"en": "TSMC",
-"pinyin": "taijidian",
-"initials": "tjd",
-"aliases": [
-"TSM"
-],
-"stock": true
-},
-{
-"symbol": "TSTUSDT",
-"base": "TST",
-"zh": "测试币",
-"en": "Test",
-"pinyin": "ceshibi",
-"initials": "csb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TTWOBUSDT",
-"base": "TTWOB",
-"zh": "互动软件",
-"en": "Take-Two Interactive",
-"pinyin": "hudongruanjian",
-"initials": "hdrj",
-"aliases": [
-"TTWO"
-],
-"stock": true
-},
-{
-"symbol": "TURBOUSDT",
-"base": "TURBO",
-"zh": "涡轮",
-"en": "Turbo",
-"pinyin": "wolun",
-"initials": "wl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TURTLEUSDT",
-"base": "TURTLE",
-"zh": "乌龟",
-"en": "Turtle",
-"pinyin": "wugui",
-"initials": "wg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TUSDUSDT",
-"base": "TUSD",
-"zh": "真美元",
-"en": "TrueUSD",
-"pinyin": "zhenmeiyuan",
-"initials": "zmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TUTUSDT",
-"base": "TUT",
-"zh": "图坦卡蒙",
-"en": "Tutorial",
-"pinyin": "tutankameng",
-"initials": "ttkm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "TWTUSDT",
-"base": "TWT",
-"zh": "信托钱包",
-"en": "Trust Wallet Token",
-"pinyin": "xintuoqianbao",
-"initials": "xtqb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "UUSDT",
-"base": "U",
-"zh": "联合币",
-"en": "United Stables",
-"pinyin": "lianhebi",
-"initials": "lhb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "UMAUSDT",
-"base": "UMA",
-"zh": "乌马",
-"en": "UMA",
-"pinyin": "wuma",
-"initials": "wm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "UNIUSDT",
-"base": "UNI",
-"zh": "独角兽",
-"en": "Uniswap",
-"pinyin": "dujiaoshou",
-"initials": "djs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USARBUSDT",
-"base": "USARB",
-"zh": "美国稀土",
-"en": "USA Rare Earth",
-"pinyin": "meiguoxitu",
-"initials": "mgxt",
-"aliases": [
-"USAR"
-],
-"stock": true
-},
-{
-"symbol": "USD1USDT",
-"base": "USD1",
-"zh": "美元一号",
-"en": "USD1",
-"pinyin": "meiyuanyihao",
-"initials": "myyh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USDCUSDT",
-"base": "USDC",
-"zh": "美元币",
-"en": "USD Coin",
-"pinyin": "meiyuanbi",
-"initials": "myb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USDEUSDT",
-"base": "USDE",
-"zh": "乙美元",
-"en": "Ethena USDe",
-"pinyin": "yimeiyuan",
-"initials": "ymy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USDEBUSDT",
-"base": "USDEB",
-"zh": "",
-"en": "USDEB",
-"pinyin": "",
-"initials": "",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USDSUSDT",
-"base": "USDS",
-"zh": "天空美元",
-"en": "USDS",
-"pinyin": "tiankongmeiyuan",
-"initials": "tkmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USTCUSDT",
-"base": "USTC",
-"zh": "泰拉经典美元",
-"en": "TerraClassicUSD",
-"pinyin": "tailajingdianmeiyuan",
-"initials": "tljdmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "USUALUSDT",
-"base": "USUAL",
-"zh": "寻常",
-"en": "Usual",
-"pinyin": "xunchang",
-"initials": "xc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "UVXYBUSDT",
-"base": "UVXYB",
-"zh": "波动率",
-"en": "UVXY",
-"pinyin": "bodonglv",
-"initials": "bdl",
-"aliases": [
-"UVXY"
-],
-"stock": true
-},
-{
-"symbol": "VANAUSDT",
-"base": "VANA",
-"zh": "瓦纳",
-"en": "Vana",
-"pinyin": "wana",
-"initials": "wn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "VETUSDT",
-"base": "VET",
-"zh": "唯链",
-"en": "VeChain",
-"pinyin": "weilian",
-"initials": "wl",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "VIRTUALUSDT",
-"base": "VIRTUAL",
-"zh": "虚拟",
-"en": "Virtuals",
-"pinyin": "xuni",
-"initials": "xn",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "VSTBUSDT",
-"base": "VSTB",
-"zh": "维斯塔",
-"en": "Vistra",
-"pinyin": "weisita",
-"initials": "wst",
-"aliases": [
-"VST"
-],
-"stock": true
-},
-{
-"symbol": "VTHOUSDT",
-"base": "VTHO",
-"zh": "唯链气体",
-"en": "VeThor",
-"pinyin": "weilianqiti",
-"initials": "wlqt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WUSDT",
-"base": "W",
-"zh": "虫洞",
-"en": "Wormhole",
-"pinyin": "chongdong",
-"initials": "cd",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WALUSDT",
-"base": "WAL",
-"zh": "海象",
-"en": "Walrus",
-"pinyin": "haixiang",
-"initials": "hx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WAXPUSDT",
-"base": "WAXP",
-"zh": "蜡币",
-"en": "WAX",
-"pinyin": "labi",
-"initials": "lb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WBETHUSDT",
-"base": "WBETH",
-"zh": "封装以太",
-"en": "Wrapped Beacon ETH",
-"pinyin": "fengzhuangyitai",
-"initials": "fzyt",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WBTCUSDT",
-"base": "WBTC",
-"zh": "封装比特币",
-"en": "Wrapped Bitcoin",
-"pinyin": "fengzhuangbitebi",
-"initials": "fzbtb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WCTUSDT",
-"base": "WCT",
-"zh": "连接钱包",
-"en": "WalletConnect",
-"pinyin": "lianjieqianbao",
-"initials": "ljqb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WDCBUSDT",
-"base": "WDCB",
-"zh": "西部数据",
-"en": "Western Digital",
-"pinyin": "xibushuju",
-"initials": "xbsj",
-"aliases": [
-"WDC"
-],
-"stock": true
-},
-{
-"symbol": "WENBUSDT",
-"base": "WENB",
-"zh": "温迪",
-"en": "Wendy’s",
-"pinyin": "wendi",
-"initials": "wd",
-"aliases": [
-"WEN"
-],
-"stock": true
-},
-{
-"symbol": "WIFUSDT",
-"base": "WIF",
-"zh": "帽子狗",
-"en": "dogwifhat",
-"pinyin": "maozigou",
-"initials": "mzg",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WINUSDT",
-"base": "WIN",
-"zh": "赢币",
-"en": "WINkLink",
-"pinyin": "yingbi",
-"initials": "yb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WLDUSDT",
-"base": "WLD",
-"zh": "世界币",
-"en": "Worldcoin",
-"pinyin": "shijiebi",
-"initials": "sjb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WLFIUSDT",
-"base": "WLFI",
-"zh": "世界自由金融",
-"en": "World Liberty Financial",
-"pinyin": "shijieziyoujinrong",
-"initials": "sjzyjr",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "WOOUSDT",
-"base": "WOO",
-"zh": "乌币",
-"en": "WOO",
-"pinyin": "wubi",
-"initials": "wb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XAIUSDT",
-"base": "XAI",
-"zh": "艾克斯游戏",
-"en": "Xai",
-"pinyin": "aikesiyouxi",
-"initials": "aksyx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XAUTUSDT",
-"base": "XAUT",
-"zh": "泰达黄金",
-"en": "Tether Gold",
-"pinyin": "taidahuangjin",
-"initials": "tdhj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XECUSDT",
-"base": "XEC",
-"zh": "电子现金",
-"en": "eCash",
-"pinyin": "dianzixianjin",
-"initials": "dzxj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XIAOMIBUSDT",
-"base": "XIAOMIB",
-"zh": "小米",
-"en": "Xiaomi",
-"pinyin": "xiaomi",
-"initials": "xm",
-"aliases": [
-"XIAOMI"
-],
-"stock": true
-},
-{
-"symbol": "XLMUSDT",
-"base": "XLM",
-"zh": "恒星币",
-"en": "Stellar",
-"pinyin": "hengxingbi",
-"initials": "hxb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XNOUSDT",
-"base": "XNO",
-"zh": "纳米",
-"en": "Nano",
-"pinyin": "nami",
-"initials": "nm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XPLUSDT",
-"base": "XPL",
-"zh": "等离子",
-"en": "Plasma",
-"pinyin": "denglizi",
-"initials": "dlz",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XRPUSDT",
-"base": "XRP",
-"zh": "瑞波币",
-"en": "Ripple",
-"pinyin": "ruibobi",
-"initials": "rbb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XTZUSDT",
-"base": "XTZ",
-"zh": "特所思",
-"en": "Tezos",
-"pinyin": "tesuosi",
-"initials": "tss",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XUSDUSDT",
-"base": "XUSD",
-"zh": "额外美元",
-"en": "Extra USD",
-"pinyin": "ewaimeiyuan",
-"initials": "ewmy",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XVGUSDT",
-"base": "XVG",
-"zh": "维理币",
-"en": "Verge",
-"pinyin": "weilibi",
-"initials": "wlb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "XVSUSDT",
-"base": "XVS",
-"zh": "金星",
-"en": "Venus",
-"pinyin": "jinxing",
-"initials": "jx",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "YBUSDT",
-"base": "YB",
-"zh": "收益币",
-"en": "Yield Basis",
-"pinyin": "shouyibi",
-"initials": "syb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "YFIUSDT",
-"base": "YFI",
-"zh": "大姨夫",
-"en": "yearn.finance",
-"pinyin": "dayifu",
-"initials": "dyf",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "YGGUSDT",
-"base": "YGG",
-"zh": "公会",
-"en": "Yield Guild",
-"pinyin": "gonghui",
-"initials": "gh",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZAMAUSDT",
-"base": "ZAMA",
-"zh": "扎马",
-"en": "Zama",
-"pinyin": "zhama",
-"initials": "zm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZBTUSDT",
-"base": "ZBT",
-"zh": "零基",
-"en": "ZEROBASE",
-"pinyin": "lingji",
-"initials": "lj",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZECUSDT",
-"base": "ZEC",
-"zh": "大零币",
-"en": "Zcash",
-"pinyin": "dalingbi",
-"initials": "dlb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZENUSDT",
-"base": "ZEN",
-"zh": "禅币",
-"en": "Horizen",
-"pinyin": "chanbi",
-"initials": "cb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZHIPUBUSDT",
-"base": "ZHIPUB",
-"zh": "智谱",
-"en": "Zhipu AI",
-"pinyin": "zhipu",
-"initials": "zp",
-"aliases": [
-"ZHIPU"
-],
-"stock": true
-},
-{
-"symbol": "ZHONGJIBUSDT",
-"base": "ZHONGJIB",
-"zh": "中际旭创",
-"en": "Zhongji",
-"pinyin": "zhongjixuchuang",
-"initials": "zjxc",
-"aliases": [
-"ZHONGJI"
-],
-"stock": true
-},
-{
-"symbol": "ZILUSDT",
-"base": "ZIL",
-"zh": "极乐币",
-"en": "Zilliqa",
-"pinyin": "jilebi",
-"initials": "jlb",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZKUSDT",
-"base": "ZK",
-"zh": "零知识",
-"en": "ZKsync",
-"pinyin": "lingzhishi",
-"initials": "lzs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZKCUSDT",
-"base": "ZKC",
-"zh": "零知识计算",
-"en": "Boundless",
-"pinyin": "lingzhishijisuan",
-"initials": "lzsjs",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZKPUSDT",
-"base": "ZKP",
-"zh": "零知识证明",
-"en": "zkPass",
-"pinyin": "lingzhishizhengming",
-"initials": "lzszm",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZMBUSDT",
-"base": "ZMB",
-"zh": "祖姆",
-"en": "Zoom",
-"pinyin": "zumu",
-"initials": "zm",
-"aliases": [
-"ZM"
-],
-"stock": true
-},
-{
-"symbol": "ZROUSDT",
-"base": "ZRO",
-"zh": "零层",
-"en": "LayerZero",
-"pinyin": "lingceng",
-"initials": "lc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "ZRXUSDT",
-"base": "ZRX",
-"zh": "零叉",
-"en": "0x",
-"pinyin": "lingcha",
-"initials": "lc",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "币安人生USDT",
-"base": "币安人生",
-"zh": "币安人生",
-"en": "Binance Life",
-"pinyin": "bianrensheng",
-"initials": "bars",
-"aliases": [],
-"stock": false
-},
-{
-"symbol": "牛来USDT",
-"base": "牛来",
-"zh": "牛来",
-"en": "Niu Lai",
-"pinyin": "niulai",
-"initials": "nl",
-"aliases": [],
-"stock": false
-}
+ {
+  "symbol": "0GUSDT",
+  "base": "0G",
+  "zh": "",
+  "en": "0G",
+  "pinyin": "lingzhongli",
+  "initials": "lzl",
+  "aliases": [
+   "零重力"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "1000CATUSDT",
+  "base": "1000CAT",
+  "zh": "",
+  "en": "Simons Cat",
+  "pinyin": "maobi",
+  "initials": "mb",
+  "aliases": [
+   "猫币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "1000CHEEMSUSDT",
+  "base": "1000CHEEMS",
+  "zh": "",
+  "en": "Cheems",
+  "pinyin": "chaiquan",
+  "initials": "cq",
+  "aliases": [
+   "柴犬"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "1000SATSUSDT",
+  "base": "1000SATS",
+  "zh": "",
+  "en": "Sats",
+  "pinyin": "cong",
+  "initials": "c",
+  "aliases": [
+   "聪"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "1INCHUSDT",
+  "base": "1INCH",
+  "zh": "",
+  "en": "1inch",
+  "pinyin": "yiyingcun",
+  "initials": "yyc",
+  "aliases": [
+   "一英寸"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "1MBABYDOGEUSDT",
+  "base": "1MBABYDOGE",
+  "zh": "",
+  "en": "Baby Doge",
+  "pinyin": "baobeigou",
+  "initials": "bbg",
+  "aliases": [
+   "宝贝狗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "2ZUSDT",
+  "base": "2Z",
+  "zh": "",
+  "en": "DoubleZero",
+  "pinyin": "shuangling",
+  "initials": "sl",
+  "aliases": [
+   "双零"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AUSDT",
+  "base": "A",
+  "zh": "",
+  "en": "Vaulta",
+  "pinyin": "weinasi",
+  "initials": "wns",
+  "aliases": [
+   "维纳斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AAOIBUSDT",
+  "base": "AAOIB",
+  "zh": "应用光电",
+  "en": "Applied Optoelectronics",
+  "pinyin": "yingyongguangdian",
+  "initials": "yygd",
+  "aliases": [
+   "AAOI"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "AAPLBUSDT",
+  "base": "AAPLB",
+  "zh": "苹果",
+  "en": "Apple",
+  "pinyin": "pingguo",
+  "initials": "pg",
+  "aliases": [
+   "AAPL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "AAVEUSDT",
+  "base": "AAVE",
+  "zh": "",
+  "en": "Aave",
+  "pinyin": "youling",
+  "initials": "yl",
+  "aliases": [
+   "幽灵"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ACEUSDT",
+  "base": "ACE",
+  "zh": "",
+  "en": "Fusionist",
+  "pinyin": "wangpai",
+  "initials": "wp",
+  "aliases": [
+   "王牌"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ACHUSDT",
+  "base": "ACH",
+  "zh": "",
+  "en": "Alchemy Pay",
+  "pinyin": "lianjinzhifu",
+  "initials": "ljzf",
+  "aliases": [
+   "炼金支付"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ACMUSDT",
+  "base": "ACM",
+  "zh": "AC米兰",
+  "en": "AC Milan",
+  "pinyin": "ACmilan",
+  "initials": "ACml",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ACTUSDT",
+  "base": "ACT",
+  "zh": "",
+  "en": "Act",
+  "pinyin": "xingdong",
+  "initials": "xd",
+  "aliases": [
+   "行动"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ADAUSDT",
+  "base": "ADA",
+  "zh": "艾达币",
+  "en": "Cardano",
+  "pinyin": "aidabi",
+  "initials": "adb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ADBEBUSDT",
+  "base": "ADBEB",
+  "zh": "奥多比",
+  "en": "Adobe",
+  "pinyin": "aoduobi",
+  "initials": "adb",
+  "aliases": [
+   "ADBE"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ADXUSDT",
+  "base": "ADX",
+  "zh": "",
+  "en": "AdEx",
+  "pinyin": "guanggaobi",
+  "initials": "ggb",
+  "aliases": [
+   "广告币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AEROUSDT",
+  "base": "AERO",
+  "zh": "",
+  "en": "Aerodrome",
+  "pinyin": "hangkong",
+  "initials": "hk",
+  "aliases": [
+   "航空"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AEVOUSDT",
+  "base": "AEVO",
+  "zh": "",
+  "en": "Aevo",
+  "pinyin": "aiwo",
+  "initials": "aw",
+  "aliases": [
+   "艾沃"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AGLDUSDT",
+  "base": "AGLD",
+  "zh": "",
+  "en": "Adventure Gold",
+  "pinyin": "maoxianhuangjin",
+  "initials": "mxhj",
+  "aliases": [
+   "冒险黄金"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AGPUBUSDT",
+  "base": "AGPUB",
+  "zh": "",
+  "en": "AGPUB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "AIUSDT",
+  "base": "AI",
+  "zh": "",
+  "en": "Sleepless AI",
+  "pinyin": "rengongzhineng",
+  "initials": "rgzn",
+  "aliases": [
+   "人工智能"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AIGENSYNUSDT",
+  "base": "AIGENSYN",
+  "zh": "",
+  "en": "AIGENSYN",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "AIXBTUSDT",
+  "base": "AIXBT",
+  "zh": "",
+  "en": "aixbt",
+  "pinyin": "aikesi",
+  "initials": "aks",
+  "aliases": [
+   "艾克斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ALABBUSDT",
+  "base": "ALABB",
+  "zh": "阿里巴巴",
+  "en": "Alibaba",
+  "pinyin": "alibaba",
+  "initials": "albb",
+  "aliases": [
+   "BABA"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ALGOUSDT",
+  "base": "ALGO",
+  "zh": "",
+  "en": "Algorand",
+  "pinyin": "aerge",
+  "initials": "aeg",
+  "aliases": [
+   "阿尔戈"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ALICEUSDT",
+  "base": "ALICE",
+  "zh": "",
+  "en": "MyNeighborAlice",
+  "pinyin": "ailisi",
+  "initials": "als",
+  "aliases": [
+   "爱丽丝"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ALLOUSDT",
+  "base": "ALLO",
+  "zh": "",
+  "en": "Allora",
+  "pinyin": "aluo",
+  "initials": "al",
+  "aliases": [
+   "阿洛"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ALPINEUSDT",
+  "base": "ALPINE",
+  "zh": "",
+  "en": "Alpine F1",
+  "pinyin": "gaoshan",
+  "initials": "gs",
+  "aliases": [
+   "高山"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ALTUSDT",
+  "base": "ALT",
+  "zh": "",
+  "en": "AltLayer",
+  "pinyin": "aerte",
+  "initials": "aet",
+  "aliases": [
+   "阿尔特"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AMATBUSDT",
+  "base": "AMATB",
+  "zh": "应用材料",
+  "en": "Applied Materials",
+  "pinyin": "yingyongcailiao",
+  "initials": "yycl",
+  "aliases": [
+   "AMAT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "AMCBUSDT",
+  "base": "AMCB",
+  "zh": "美国电影院线",
+  "en": "AMC",
+  "pinyin": "meiguodianyingyuanxian",
+  "initials": "mgdyyx",
+  "aliases": [
+   "AMC"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "AMDBUSDT",
+  "base": "AMDB",
+  "zh": "超微半导体",
+  "en": "AMD",
+  "pinyin": "chaoweibandaoti",
+  "initials": "cwbdt",
+  "aliases": [
+   "AMD",
+   "AMD公司"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "AMPUSDT",
+  "base": "AMP",
+  "zh": "",
+  "en": "Amp",
+  "pinyin": "anpei",
+  "initials": "ap",
+  "aliases": [
+   "安培"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AMZNBUSDT",
+  "base": "AMZNB",
+  "zh": "亚马逊",
+  "en": "Amazon",
+  "pinyin": "yamaxun",
+  "initials": "ymx",
+  "aliases": [
+   "AMZN"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ANIMEUSDT",
+  "base": "ANIME",
+  "zh": "",
+  "en": "Animecoin",
+  "pinyin": "dongman",
+  "initials": "dm",
+  "aliases": [
+   "动漫"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ANKRUSDT",
+  "base": "ANKR",
+  "zh": "",
+  "en": "Ankr",
+  "pinyin": "maodian",
+  "initials": "md",
+  "aliases": [
+   "锚点"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ANTBUSDT",
+  "base": "ANTB",
+  "zh": "",
+  "en": "ANTB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "APEUSDT",
+  "base": "APE",
+  "zh": "",
+  "en": "ApeCoin",
+  "pinyin": "yuanbi",
+  "initials": "yb",
+  "aliases": [
+   "猿币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "API3USDT",
+  "base": "API3",
+  "zh": "",
+  "en": "API3",
+  "pinyin": "jiekou",
+  "initials": "jk",
+  "aliases": [
+   "接口"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "APPBUSDT",
+  "base": "APPB",
+  "zh": "应用洛文",
+  "en": "AppLovin",
+  "pinyin": "yingyongluowen",
+  "initials": "yylw",
+  "aliases": [
+   "APP"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "APTUSDT",
+  "base": "APT",
+  "zh": "",
+  "en": "Aptos",
+  "pinyin": "aputuosi",
+  "initials": "apts",
+  "aliases": [
+   "阿普托斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ARUSDT",
+  "base": "AR",
+  "zh": "",
+  "en": "Arweave",
+  "pinyin": "yongjiucunchu",
+  "initials": "yjcc",
+  "aliases": [
+   "永久存储"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ARBUSDT",
+  "base": "ARB",
+  "zh": "",
+  "en": "Arbitrum",
+  "pinyin": "zhongcai",
+  "initials": "zc",
+  "aliases": [
+   "仲裁"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ARKUSDT",
+  "base": "ARK",
+  "zh": "",
+  "en": "ARK",
+  "pinyin": "fangzhou",
+  "initials": "fz",
+  "aliases": [
+   "方舟"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ARKMUSDT",
+  "base": "ARKM",
+  "zh": "",
+  "en": "Arkham",
+  "pinyin": "akamu",
+  "initials": "akm",
+  "aliases": [
+   "阿卡姆"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ARMBUSDT",
+  "base": "ARMB",
+  "zh": "安谋",
+  "en": "Arm",
+  "pinyin": "anmou",
+  "initials": "am",
+  "aliases": [
+   "ARM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ARPAUSDT",
+  "base": "ARPA",
+  "zh": "",
+  "en": "ARPA",
+  "pinyin": "apa",
+  "initials": "ap",
+  "aliases": [
+   "阿帕"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ARTYBUSDT",
+  "base": "ARTYB",
+  "zh": "",
+  "en": "ARTYB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ASMLBUSDT",
+  "base": "ASMLB",
+  "zh": "阿斯麦",
+  "en": "ASML",
+  "pinyin": "asimai",
+  "initials": "asm",
+  "aliases": [
+   "ASML"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ASRUSDT",
+  "base": "ASR",
+  "zh": "罗马",
+  "en": "AS Roma",
+  "pinyin": "luoma",
+  "initials": "lm",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ASTERUSDT",
+  "base": "ASTER",
+  "zh": "",
+  "en": "Aster",
+  "pinyin": "xingbi",
+  "initials": "xb",
+  "aliases": [
+   "星币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ASTRUSDT",
+  "base": "ASTR",
+  "zh": "",
+  "en": "Astar",
+  "pinyin": "asite",
+  "initials": "ast",
+  "aliases": [
+   "阿斯特"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ASTSBUSDT",
+  "base": "ASTSB",
+  "zh": "太空移动",
+  "en": "AST SpaceMobile",
+  "pinyin": "taikongyidong",
+  "initials": "tkyd",
+  "aliases": [
+   "ASTS"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ATUSDT",
+  "base": "AT",
+  "zh": "",
+  "en": "APRO",
+  "pinyin": "yingyonglian",
+  "initials": "yyl",
+  "aliases": [
+   "应用链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ATMUSDT",
+  "base": "ATM",
+  "zh": "马德里竞技",
+  "en": "Atlético Madrid",
+  "pinyin": "madelijingji",
+  "initials": "mdljj",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ATOMUSDT",
+  "base": "ATOM",
+  "zh": "",
+  "en": "Cosmos",
+  "pinyin": "yuzhou",
+  "initials": "yz",
+  "aliases": [
+   "宇宙"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AUCTIONUSDT",
+  "base": "AUCTION",
+  "zh": "",
+  "en": "Bounce",
+  "pinyin": "paimai",
+  "initials": "pm",
+  "aliases": [
+   "拍卖"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AUDIOUSDT",
+  "base": "AUDIO",
+  "zh": "",
+  "en": "Audius",
+  "pinyin": "yinpin",
+  "initials": "yp",
+  "aliases": [
+   "音频"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AVAUSDT",
+  "base": "AVA",
+  "zh": "",
+  "en": "AVA",
+  "pinyin": "lvxingbi",
+  "initials": "lxb",
+  "aliases": [
+   "旅行币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AVAXUSDT",
+  "base": "AVAX",
+  "zh": "雪崩",
+  "en": "Avalanche",
+  "pinyin": "xuebeng",
+  "initials": "xb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "AVGOBUSDT",
+  "base": "AVGOB",
+  "zh": "博通",
+  "en": "Broadcom",
+  "pinyin": "botong",
+  "initials": "bt",
+  "aliases": [
+   "AVGO"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "AVNTUSDT",
+  "base": "AVNT",
+  "zh": "",
+  "en": "Avantis",
+  "pinyin": "awante",
+  "initials": "awt",
+  "aliases": [
+   "阿万特"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AWEUSDT",
+  "base": "AWE",
+  "zh": "",
+  "en": "AWE",
+  "pinyin": "jingwei",
+  "initials": "jw",
+  "aliases": [
+   "敬畏"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AXLUSDT",
+  "base": "AXL",
+  "zh": "",
+  "en": "Axelar",
+  "pinyin": "akesaier",
+  "initials": "akse",
+  "aliases": [
+   "阿克塞尔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AXSUSDT",
+  "base": "AXS",
+  "zh": "",
+  "en": "Axie Infinity",
+  "pinyin": "axie",
+  "initials": "ax",
+  "aliases": [
+   "阿蟹"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "AXTIBUSDT",
+  "base": "AXTIB",
+  "zh": "埃克斯特",
+  "en": "AXT",
+  "pinyin": "aikesite",
+  "initials": "akst",
+  "aliases": [
+   "AXTI"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "BABABUSDT",
+  "base": "BABAB",
+  "zh": "阿里巴巴",
+  "en": "Alibaba",
+  "pinyin": "alibaba",
+  "initials": "albb",
+  "aliases": [
+   "BABA"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "BABYUSDT",
+  "base": "BABY",
+  "zh": "",
+  "en": "Babylon",
+  "pinyin": "baobei",
+  "initials": "bb",
+  "aliases": [
+   "宝贝"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BANANAUSDT",
+  "base": "BANANA",
+  "zh": "",
+  "en": "Banana Gun",
+  "pinyin": "xiangjiao",
+  "initials": "xj",
+  "aliases": [
+   "香蕉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BANANAS31USDT",
+  "base": "BANANAS31",
+  "zh": "",
+  "en": "Banana",
+  "pinyin": "xiangjiao",
+  "initials": "xj",
+  "aliases": [
+   "香蕉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BANDUSDT",
+  "base": "BAND",
+  "zh": "",
+  "en": "Band Protocol",
+  "pinyin": "yuedui",
+  "initials": "yd",
+  "aliases": [
+   "乐队"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BANKUSDT",
+  "base": "BANK",
+  "zh": "",
+  "en": "Lorenzo",
+  "pinyin": "yinhangbi",
+  "initials": "yhb",
+  "aliases": [
+   "银行币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BARUSDT",
+  "base": "BAR",
+  "zh": "巴塞罗那",
+  "en": "FC Barcelona",
+  "pinyin": "basailuona",
+  "initials": "bsln",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BARDUSDT",
+  "base": "BARD",
+  "zh": "",
+  "en": "Lombard",
+  "pinyin": "yinyou",
+  "initials": "yy",
+  "aliases": [
+   "吟游"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BATUSDT",
+  "base": "BAT",
+  "zh": "",
+  "en": "Basic Attention Token",
+  "pinyin": "bianfubi",
+  "initials": "bfb",
+  "aliases": [
+   "蝙蝠币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BBUSDT",
+  "base": "BB",
+  "zh": "",
+  "en": "BounceBit",
+  "pinyin": "dantiaowei",
+  "initials": "dtw",
+  "aliases": [
+   "弹跳位"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BBBUSDT",
+  "base": "BBB",
+  "zh": "",
+  "en": "BBB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BCHUSDT",
+  "base": "BCH",
+  "zh": "比特现金",
+  "en": "Bitcoin Cash",
+  "pinyin": "bitexianjin",
+  "initials": "btxj",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BEAMXUSDT",
+  "base": "BEAMX",
+  "zh": "",
+  "en": "Beam",
+  "pinyin": "guangshu",
+  "initials": "gs",
+  "aliases": [
+   "光束"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BEBUSDT",
+  "base": "BEB",
+  "zh": "",
+  "en": "BEB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BELUSDT",
+  "base": "BEL",
+  "zh": "",
+  "en": "Bella Protocol",
+  "pinyin": "beier",
+  "initials": "be",
+  "aliases": [
+   "贝尔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BERAUSDT",
+  "base": "BERA",
+  "zh": "",
+  "en": "Berachain",
+  "pinyin": "xionglian",
+  "initials": "xl",
+  "aliases": [
+   "熊链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BFUSDUSDT",
+  "base": "BFUSD",
+  "zh": "",
+  "en": "Binance BFUSD",
+  "pinyin": "bianqihuomeiyuan",
+  "initials": "baqhmy",
+  "aliases": [
+   "币安期货美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BICOUSDT",
+  "base": "BICO",
+  "zh": "",
+  "en": "Biconomy",
+  "pinyin": "bike",
+  "initials": "bk",
+  "aliases": [
+   "比科"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BIGTIMEUSDT",
+  "base": "BIGTIME",
+  "zh": "",
+  "en": "Big Time",
+  "pinyin": "dashidai",
+  "initials": "dsd",
+  "aliases": [
+   "大时代"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BIOUSDT",
+  "base": "BIO",
+  "zh": "",
+  "en": "Bio Protocol",
+  "pinyin": "shengwuxieyi",
+  "initials": "swxy",
+  "aliases": [
+   "生物协议"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BLURUSDT",
+  "base": "BLUR",
+  "zh": "",
+  "en": "Blur",
+  "pinyin": "mohu",
+  "initials": "mh",
+  "aliases": [
+   "模糊"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BMNRBUSDT",
+  "base": "BMNRB",
+  "zh": "比特矿业",
+  "en": "BitMine",
+  "pinyin": "bitekuangye",
+  "initials": "btky",
+  "aliases": [
+   "BMNR"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "BMTUSDT",
+  "base": "BMT",
+  "zh": "",
+  "en": "Bubblemaps",
+  "pinyin": "qipaotu",
+  "initials": "qpt",
+  "aliases": [
+   "气泡图"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BNBUSDT",
+  "base": "BNB",
+  "zh": "币安币",
+  "en": "BNB Chain",
+  "pinyin": "bianbi",
+  "initials": "bab",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BNCBUSDT",
+  "base": "BNCB",
+  "zh": "",
+  "en": "BNCB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BNSOLUSDT",
+  "base": "BNSOL",
+  "zh": "",
+  "en": "Binance Staked SOL",
+  "pinyin": "biansuolana",
+  "initials": "basln",
+  "aliases": [
+   "币安索拉纳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BNTUSDT",
+  "base": "BNT",
+  "zh": "",
+  "en": "Bancor",
+  "pinyin": "banke",
+  "initials": "bk",
+  "aliases": [
+   "班科"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BOMEUSDT",
+  "base": "BOME",
+  "zh": "",
+  "en": "Book of Meme",
+  "pinyin": "shubi",
+  "initials": "sb",
+  "aliases": [
+   "书币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BONKUSDT",
+  "base": "BONK",
+  "zh": "",
+  "en": "Bonk",
+  "pinyin": "bangke",
+  "initials": "bk",
+  "aliases": [
+   "棒克"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BOTBUSDT",
+  "base": "BOTB",
+  "zh": "",
+  "en": "BOTB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BREVUSDT",
+  "base": "BREV",
+  "zh": "",
+  "en": "Brevis",
+  "pinyin": "buleiweisi",
+  "initials": "blws",
+  "aliases": [
+   "布雷维斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BRKBBUSDT",
+  "base": "BRKBB",
+  "zh": "伯克希尔",
+  "en": "Berkshire Hathaway B",
+  "pinyin": "bokexier",
+  "initials": "bkxe",
+  "aliases": [
+   "BRK.B",
+   "BRKB"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "BROCCOLI714USDT",
+  "base": "BROCCOLI714",
+  "zh": "",
+  "en": "Broccoli",
+  "pinyin": "xilanhua",
+  "initials": "xlh",
+  "aliases": [
+   "西兰花"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BSPBUSDT",
+  "base": "BSPB",
+  "zh": "",
+  "en": "BSPB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "BTCUSDT",
+  "base": "BTC",
+  "zh": "比特币",
+  "en": "Bitcoin",
+  "pinyin": "bitebi",
+  "initials": "btb",
+  "aliases": [
+   "大饼"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BTTCUSDT",
+  "base": "BTTC",
+  "zh": "",
+  "en": "BitTorrent",
+  "pinyin": "biteliu",
+  "initials": "btl",
+  "aliases": [
+   "比特流"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "BYDBUSDT",
+  "base": "BYDB",
+  "zh": "比亚迪",
+  "en": "BYD",
+  "pinyin": "biyadi",
+  "initials": "byd",
+  "aliases": [
+   "BYD"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "CUSDT",
+  "base": "C",
+  "zh": "",
+  "en": "Chainbase",
+  "pinyin": "lianji",
+  "initials": "lj",
+  "aliases": [
+   "链基"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "C98USDT",
+  "base": "C98",
+  "zh": "",
+  "en": "Coin98",
+  "pinyin": "bi98",
+  "initials": "b98",
+  "aliases": [
+   "币98"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CAKEUSDT",
+  "base": "CAKE",
+  "zh": "蛋糕",
+  "en": "PancakeSwap",
+  "pinyin": "dangao",
+  "initials": "dg",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "CATIUSDT",
+  "base": "CATI",
+  "zh": "",
+  "en": "Catizen",
+  "pinyin": "maobi",
+  "initials": "mb",
+  "aliases": [
+   "猫币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CBRSBUSDT",
+  "base": "CBRSB",
+  "zh": "塞布拉斯",
+  "en": "Cerebras",
+  "pinyin": "saibulasi",
+  "initials": "sbls",
+  "aliases": [
+   "CBRS"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "CELOUSDT",
+  "base": "CELO",
+  "zh": "",
+  "en": "Celo",
+  "pinyin": "sailuo",
+  "initials": "sl",
+  "aliases": [
+   "赛洛"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CELRUSDT",
+  "base": "CELR",
+  "zh": "",
+  "en": "Celer",
+  "pinyin": "saier",
+  "initials": "se",
+  "aliases": [
+   "赛尔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CETUSUSDT",
+  "base": "CETUS",
+  "zh": "",
+  "en": "Cetus",
+  "pinyin": "saitusi",
+  "initials": "sts",
+  "aliases": [
+   "赛图斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CFGUSDT",
+  "base": "CFG",
+  "zh": "",
+  "en": "Centrifuge",
+  "pinyin": "shiji",
+  "initials": "sj",
+  "aliases": [
+   "世纪"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CFXUSDT",
+  "base": "CFX",
+  "zh": "树图",
+  "en": "Conflux",
+  "pinyin": "shutu",
+  "initials": "st",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "CGPTUSDT",
+  "base": "CGPT",
+  "zh": "",
+  "en": "ChainGPT",
+  "pinyin": "lianGPT",
+  "initials": "lGPT",
+  "aliases": [
+   "链GPT"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CHIPUSDT",
+  "base": "CHIP",
+  "zh": "",
+  "en": "USD.AI",
+  "pinyin": "xinpian",
+  "initials": "xp",
+  "aliases": [
+   "芯片"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CHRUSDT",
+  "base": "CHR",
+  "zh": "",
+  "en": "Chromia",
+  "pinyin": "sedu",
+  "initials": "sd",
+  "aliases": [
+   "色度"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CHZUSDT",
+  "base": "CHZ",
+  "zh": "辣椒",
+  "en": "Chiliz",
+  "pinyin": "lajiao",
+  "initials": "lj",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "CITYUSDT",
+  "base": "CITY",
+  "zh": "曼城",
+  "en": "Manchester City",
+  "pinyin": "mancheng",
+  "initials": "mc",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "CKBUSDT",
+  "base": "CKB",
+  "zh": "",
+  "en": "Nervos",
+  "pinyin": "shenjingbi",
+  "initials": "sjb",
+  "aliases": [
+   "神经币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "COHRBUSDT",
+  "base": "COHRB",
+  "zh": "相干",
+  "en": "Coherent",
+  "pinyin": "xianggan",
+  "initials": "xg",
+  "aliases": [
+   "COHR"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "COINBUSDT",
+  "base": "COINB",
+  "zh": "币基",
+  "en": "Coinbase",
+  "pinyin": "biji",
+  "initials": "bj",
+  "aliases": [
+   "COIN"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "COMPUSDT",
+  "base": "COMP",
+  "zh": "",
+  "en": "Compound",
+  "pinyin": "fuhe",
+  "initials": "fh",
+  "aliases": [
+   "复合"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "COOKIEUSDT",
+  "base": "COOKIE",
+  "zh": "",
+  "en": "Cookie DAO",
+  "pinyin": "binggan",
+  "initials": "bg",
+  "aliases": [
+   "饼干"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "COSTBUSDT",
+  "base": "COSTB",
+  "zh": "好市多",
+  "en": "Costco",
+  "pinyin": "haoshiduo",
+  "initials": "hsd",
+  "aliases": [
+   "COST"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "COTIUSDT",
+  "base": "COTI",
+  "zh": "",
+  "en": "COTI",
+  "pinyin": "kedi",
+  "initials": "kd",
+  "aliases": [
+   "科蒂"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "COWUSDT",
+  "base": "COW",
+  "zh": "",
+  "en": "CoW Protocol",
+  "pinyin": "nainiuxieyi",
+  "initials": "nnxy",
+  "aliases": [
+   "奶牛协议"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CRCLBUSDT",
+  "base": "CRCLB",
+  "zh": "圆圈",
+  "en": "Circle",
+  "pinyin": "yuanquan",
+  "initials": "yq",
+  "aliases": [
+   "CRCL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "CRDOBUSDT",
+  "base": "CRDOB",
+  "zh": "克雷多",
+  "en": "Credo",
+  "pinyin": "keleiduo",
+  "initials": "kld",
+  "aliases": [
+   "CRDO"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "CRMBUSDT",
+  "base": "CRMB",
+  "zh": "销售力量",
+  "en": "Salesforce",
+  "pinyin": "xiaoshouliliang",
+  "initials": "xsll",
+  "aliases": [
+   "CRM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "CRVUSDT",
+  "base": "CRV",
+  "zh": "",
+  "en": "Curve",
+  "pinyin": "quxian",
+  "initials": "qx",
+  "aliases": [
+   "曲线"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CRWDBUSDT",
+  "base": "CRWDB",
+  "zh": "众击",
+  "en": "CrowdStrike",
+  "pinyin": "zhongji",
+  "initials": "zj",
+  "aliases": [
+   "CRWD"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "CRWVBUSDT",
+  "base": "CRWVB",
+  "zh": "",
+  "en": "CRWVB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "CTKUSDT",
+  "base": "CTK",
+  "zh": "",
+  "en": "Shentu",
+  "pinyin": "renzhengbi",
+  "initials": "rzb",
+  "aliases": [
+   "认证币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CTSIUSDT",
+  "base": "CTSI",
+  "zh": "",
+  "en": "Cartesi",
+  "pinyin": "kate",
+  "initials": "kt",
+  "aliases": [
+   "卡特"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CVCUSDT",
+  "base": "CVC",
+  "zh": "",
+  "en": "Civic",
+  "pinyin": "gongminbi",
+  "initials": "gmb",
+  "aliases": [
+   "公民币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CVXUSDT",
+  "base": "CVX",
+  "zh": "",
+  "en": "Convex",
+  "pinyin": "tuxing",
+  "initials": "tx",
+  "aliases": [
+   "凸性"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CYBERUSDT",
+  "base": "CYBER",
+  "zh": "",
+  "en": "CyberConnect",
+  "pinyin": "saibo",
+  "initials": "sb",
+  "aliases": [
+   "赛博"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "CYPHBUSDT",
+  "base": "CYPHB",
+  "zh": "",
+  "en": "CYPHB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "DASHUSDT",
+  "base": "DASH",
+  "zh": "达世币",
+  "en": "Dash",
+  "pinyin": "dashibi",
+  "initials": "dsb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "DCRUSDT",
+  "base": "DCR",
+  "zh": "",
+  "en": "Decred",
+  "pinyin": "dexinbi",
+  "initials": "dxb",
+  "aliases": [
+   "德信币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DELLBUSDT",
+  "base": "DELLB",
+  "zh": "戴尔",
+  "en": "Dell",
+  "pinyin": "daier",
+  "initials": "de",
+  "aliases": [
+   "DELL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "DEXEUSDT",
+  "base": "DEXE",
+  "zh": "",
+  "en": "DeXe",
+  "pinyin": "dekesi",
+  "initials": "dks",
+  "aliases": [
+   "德克斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DGBUSDT",
+  "base": "DGB",
+  "zh": "",
+  "en": "DigiByte",
+  "pinyin": "jitebi",
+  "initials": "jtb",
+  "aliases": [
+   "极特币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DIAUSDT",
+  "base": "DIA",
+  "zh": "",
+  "en": "DIA",
+  "pinyin": "zuanshi",
+  "initials": "zs",
+  "aliases": [
+   "钻石"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DJTBUSDT",
+  "base": "DJTB",
+  "zh": "特朗普媒体",
+  "en": "Trump Media",
+  "pinyin": "telangpumeiti",
+  "initials": "tlpmt",
+  "aliases": [
+   "DJT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "DODOUSDT",
+  "base": "DODO",
+  "zh": "",
+  "en": "DODO",
+  "pinyin": "duduniao",
+  "initials": "ddn",
+  "aliases": [
+   "渡渡鸟"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DOGEUSDT",
+  "base": "DOGE",
+  "zh": "狗狗币",
+  "en": "Dogecoin",
+  "pinyin": "gougoubi",
+  "initials": "ggb",
+  "aliases": [
+   "狗币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DOGSUSDT",
+  "base": "DOGS",
+  "zh": "",
+  "en": "Dogs",
+  "pinyin": "gougou",
+  "initials": "gg",
+  "aliases": [
+   "狗狗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DOLOUSDT",
+  "base": "DOLO",
+  "zh": "",
+  "en": "Dolomite",
+  "pinyin": "duoluo",
+  "initials": "dl",
+  "aliases": [
+   "多洛"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DOTUSDT",
+  "base": "DOT",
+  "zh": "波卡",
+  "en": "Polkadot",
+  "pinyin": "boka",
+  "initials": "bk",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "DRAMBUSDT",
+  "base": "DRAMB",
+  "zh": "",
+  "en": "DRAMB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "DUSKUSDT",
+  "base": "DUSK",
+  "zh": "",
+  "en": "Dusk",
+  "pinyin": "huanghun",
+  "initials": "hh",
+  "aliases": [
+   "黄昏"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DYDXUSDT",
+  "base": "DYDX",
+  "zh": "",
+  "en": "dYdX",
+  "pinyin": "quzhongxinhuayanshengpin",
+  "initials": "qzxhysp",
+  "aliases": [
+   "去中心化衍生品"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "DYMUSDT",
+  "base": "DYM",
+  "zh": "",
+  "en": "Dymension",
+  "pinyin": "weidu",
+  "initials": "wd",
+  "aliases": [
+   "维度"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EDENUSDT",
+  "base": "EDEN",
+  "zh": "",
+  "en": "OpenEden",
+  "pinyin": "yidian",
+  "initials": "yd",
+  "aliases": [
+   "伊甸"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EDUUSDT",
+  "base": "EDU",
+  "zh": "",
+  "en": "Open Campus",
+  "pinyin": "jiaoyu",
+  "initials": "jy",
+  "aliases": [
+   "教育"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EGLDUSDT",
+  "base": "EGLD",
+  "zh": "",
+  "en": "MultiversX",
+  "pinyin": "huangjinbi",
+  "initials": "hjb",
+  "aliases": [
+   "黄金币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EIGENUSDT",
+  "base": "EIGEN",
+  "zh": "",
+  "en": "EigenLayer",
+  "pinyin": "aigen",
+  "initials": "ag",
+  "aliases": [
+   "艾根"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ENAUSDT",
+  "base": "ENA",
+  "zh": "",
+  "en": "Ethena",
+  "pinyin": "yina",
+  "initials": "yn",
+  "aliases": [
+   "伊娜"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ENJUSDT",
+  "base": "ENJ",
+  "zh": "",
+  "en": "Enjin",
+  "pinyin": "enjin",
+  "initials": "ej",
+  "aliases": [
+   "恩金"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ENSUSDT",
+  "base": "ENS",
+  "zh": "",
+  "en": "Ethereum Name Service",
+  "pinyin": "yuming",
+  "initials": "ym",
+  "aliases": [
+   "域名"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ENSOUSDT",
+  "base": "ENSO",
+  "zh": "",
+  "en": "Enso",
+  "pinyin": "ensuo",
+  "initials": "es",
+  "aliases": [
+   "恩索"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ERAUSDT",
+  "base": "ERA",
+  "zh": "",
+  "en": "Caldera",
+  "pinyin": "kaerdela",
+  "initials": "kedl",
+  "aliases": [
+   "卡尔德拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ESPUSDT",
+  "base": "ESP",
+  "zh": "",
+  "en": "Espresso",
+  "pinyin": "nongsuokafei",
+  "initials": "nskf",
+  "aliases": [
+   "浓缩咖啡"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ETCUSDT",
+  "base": "ETC",
+  "zh": "以太经典",
+  "en": "Ethereum Classic",
+  "pinyin": "yitaijingdian",
+  "initials": "ytjd",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ETHUSDT",
+  "base": "ETH",
+  "zh": "以太坊",
+  "en": "Ethereum",
+  "pinyin": "yitaifang",
+  "initials": "ytf",
+  "aliases": [
+   "以太",
+   "二饼"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ETHFIUSDT",
+  "base": "ETHFI",
+  "zh": "",
+  "en": "ether.fi",
+  "pinyin": "yitaifei",
+  "initials": "ytf",
+  "aliases": [
+   "以太菲"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EULUSDT",
+  "base": "EUL",
+  "zh": "",
+  "en": "Euler",
+  "pinyin": "oula",
+  "initials": "ol",
+  "aliases": [
+   "欧拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EURUSDT",
+  "base": "EUR",
+  "zh": "欧元",
+  "en": "Euro",
+  "pinyin": "ouyuan",
+  "initials": "oy",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "EURIUSDT",
+  "base": "EURI",
+  "zh": "",
+  "en": "Eurite",
+  "pinyin": "ouyuanwendingbi",
+  "initials": "oywdb",
+  "aliases": [
+   "欧元稳定币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "EWJBUSDT",
+  "base": "EWJB",
+  "zh": "日本ETF",
+  "en": "iShares MSCI Japan",
+  "pinyin": "ribenETF",
+  "initials": "rbETF",
+  "aliases": [
+   "EWJ"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "EWTBUSDT",
+  "base": "EWTB",
+  "zh": "台湾ETF",
+  "en": "iShares MSCI Taiwan",
+  "pinyin": "taiwanETF",
+  "initials": "twETF",
+  "aliases": [
+   "EWT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "EWYBUSDT",
+  "base": "EWYB",
+  "zh": "韩国ETF",
+  "en": "iShares MSCI South Korea",
+  "pinyin": "hanguoETF",
+  "initials": "hgETF",
+  "aliases": [
+   "EWY"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "EWZBUSDT",
+  "base": "EWZB",
+  "zh": "巴西ETF",
+  "en": "iShares MSCI Brazil",
+  "pinyin": "baxiETF",
+  "initials": "bxETF",
+  "aliases": [
+   "EWZ"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "EWZSBUSDT",
+  "base": "EWZSB",
+  "zh": "",
+  "en": "EWZSB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "FUSDT",
+  "base": "F",
+  "zh": "",
+  "en": "SynFutures",
+  "pinyin": "heyuebi",
+  "initials": "hyb",
+  "aliases": [
+   "合约币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FDUSDUSDT",
+  "base": "FDUSD",
+  "zh": "",
+  "en": "First Digital USD",
+  "pinyin": "diyishuzimeiyuan",
+  "initials": "dyszmy",
+  "aliases": [
+   "第一数字美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FETUSDT",
+  "base": "FET",
+  "zh": "",
+  "en": "Fetch.ai",
+  "pinyin": "rengong",
+  "initials": "rg",
+  "aliases": [
+   "人工"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FFUSDT",
+  "base": "FF",
+  "zh": "",
+  "en": "Falcon Finance",
+  "pinyin": "lieying",
+  "initials": "ly",
+  "aliases": [
+   "猎鹰"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FIDAUSDT",
+  "base": "FIDA",
+  "zh": "",
+  "en": "Bonfida",
+  "pinyin": "bona",
+  "initials": "bn",
+  "aliases": [
+   "博纳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FILUSDT",
+  "base": "FIL",
+  "zh": "文件币",
+  "en": "Filecoin",
+  "pinyin": "wenjianbi",
+  "initials": "wjb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "FLNCBUSDT",
+  "base": "FLNCB",
+  "zh": "弗伦斯",
+  "en": "Fluence",
+  "pinyin": "fulunsi",
+  "initials": "fls",
+  "aliases": [
+   "FLNC"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "FLOKIUSDT",
+  "base": "FLOKI",
+  "zh": "",
+  "en": "Floki",
+  "pinyin": "fuluoji",
+  "initials": "flj",
+  "aliases": [
+   "弗洛基"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FLOWUSDT",
+  "base": "FLOW",
+  "zh": "",
+  "en": "Flow",
+  "pinyin": "liudong",
+  "initials": "ld",
+  "aliases": [
+   "流动"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FLUXUSDT",
+  "base": "FLUX",
+  "zh": "",
+  "en": "Flux",
+  "pinyin": "tongliang",
+  "initials": "tl",
+  "aliases": [
+   "通量"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FOGOUSDT",
+  "base": "FOGO",
+  "zh": "",
+  "en": "Fogo",
+  "pinyin": "fuge",
+  "initials": "fg",
+  "aliases": [
+   "福戈"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FORMUSDT",
+  "base": "FORM",
+  "zh": "",
+  "en": "Four",
+  "pinyin": "sifang",
+  "initials": "sf",
+  "aliases": [
+   "四方"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FRAXUSDT",
+  "base": "FRAX",
+  "zh": "",
+  "en": "Frax",
+  "pinyin": "fuleikesimeiyuan",
+  "initials": "flksmy",
+  "aliases": [
+   "弗雷克斯美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FRHCBUSDT",
+  "base": "FRHCB",
+  "zh": "",
+  "en": "FRHCB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "FTTUSDT",
+  "base": "FTT",
+  "zh": "",
+  "en": "FTX Token",
+  "pinyin": "jiaoyisuobi",
+  "initials": "jysb",
+  "aliases": [
+   "交易所币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "FWDIBUSDT",
+  "base": "FWDIB",
+  "zh": "",
+  "en": "FWDIB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "GUSDT",
+  "base": "G",
+  "zh": "",
+  "en": "Gravity",
+  "pinyin": "zhongli",
+  "initials": "zl",
+  "aliases": [
+   "重力"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GALAUSDT",
+  "base": "GALA",
+  "zh": "",
+  "en": "Gala",
+  "pinyin": "jiala",
+  "initials": "jl",
+  "aliases": [
+   "加拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GASUSDT",
+  "base": "GAS",
+  "zh": "",
+  "en": "Gas",
+  "pinyin": "xiaoyiqiti",
+  "initials": "xyqt",
+  "aliases": [
+   "小蚁气体"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GENIUSUSDT",
+  "base": "GENIUS",
+  "zh": "",
+  "en": "Genius",
+  "pinyin": "tiancai",
+  "initials": "tc",
+  "aliases": [
+   "天才"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GEVBUSDT",
+  "base": "GEVB",
+  "zh": "通用电气",
+  "en": "GE Vernova",
+  "pinyin": "tongyongdianqi",
+  "initials": "tydq",
+  "aliases": [
+   "GEV"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "GIGADEVBUSDT",
+  "base": "GIGADEVB",
+  "zh": "",
+  "en": "GIGADEVB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "GIGGLEUSDT",
+  "base": "GIGGLE",
+  "zh": "",
+  "en": "Giggle",
+  "pinyin": "gege",
+  "initials": "gg",
+  "aliases": [
+   "咯咯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GLMUSDT",
+  "base": "GLM",
+  "zh": "",
+  "en": "Golem",
+  "pinyin": "moxiang",
+  "initials": "mx",
+  "aliases": [
+   "魔像"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GLWBUSDT",
+  "base": "GLWB",
+  "zh": "康宁",
+  "en": "Corning",
+  "pinyin": "kangning",
+  "initials": "kn",
+  "aliases": [
+   "GLW"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "GMEBUSDT",
+  "base": "GMEB",
+  "zh": "游戏驿站",
+  "en": "GameStop",
+  "pinyin": "youxiyizhan",
+  "initials": "yxyz",
+  "aliases": [
+   "GME"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "GMTUSDT",
+  "base": "GMT",
+  "zh": "",
+  "en": "STEPN",
+  "pinyin": "bushubi",
+  "initials": "bsb",
+  "aliases": [
+   "步数币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GMXUSDT",
+  "base": "GMX",
+  "zh": "",
+  "en": "GMX",
+  "pinyin": "jimi",
+  "initials": "jm",
+  "aliases": [
+   "吉米"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GNOUSDT",
+  "base": "GNO",
+  "zh": "",
+  "en": "Gnosis",
+  "pinyin": "nuoxisi",
+  "initials": "nxs",
+  "aliases": [
+   "诺西斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GOOGLBUSDT",
+  "base": "GOOGLB",
+  "zh": "谷歌",
+  "en": "Alphabet",
+  "pinyin": "guge",
+  "initials": "gg",
+  "aliases": [
+   "GOOGL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "GPROBUSDT",
+  "base": "GPROB",
+  "zh": "运动相机",
+  "en": "GoPro",
+  "pinyin": "yundongxiangji",
+  "initials": "ydxj",
+  "aliases": [
+   "GPRO"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "GPSUSDT",
+  "base": "GPS",
+  "zh": "",
+  "en": "GoPlus",
+  "pinyin": "dingweibi",
+  "initials": "dwb",
+  "aliases": [
+   "定位币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GRAMUSDT",
+  "base": "GRAM",
+  "zh": "",
+  "en": "Gram",
+  "pinyin": "dianbaobi",
+  "initials": "dbb",
+  "aliases": [
+   "电报币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GRTUSDT",
+  "base": "GRT",
+  "zh": "",
+  "en": "The Graph",
+  "pinyin": "tubiao",
+  "initials": "tb",
+  "aliases": [
+   "图表"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GSBUSDT",
+  "base": "GSB",
+  "zh": "高盛",
+  "en": "Goldman Sachs",
+  "pinyin": "gaosheng",
+  "initials": "gs",
+  "aliases": [
+   "GS"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "GTCUSDT",
+  "base": "GTC",
+  "zh": "",
+  "en": "Gitcoin",
+  "pinyin": "zhilibi",
+  "initials": "zlb",
+  "aliases": [
+   "治理币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "GUNUSDT",
+  "base": "GUN",
+  "zh": "",
+  "en": "GUNZ",
+  "pinyin": "qiangbi",
+  "initials": "qb",
+  "aliases": [
+   "枪币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HAEDALUSDT",
+  "base": "HAEDAL",
+  "zh": "",
+  "en": "Haedal",
+  "pinyin": "haida",
+  "initials": "hd",
+  "aliases": [
+   "海达"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HBARUSDT",
+  "base": "HBAR",
+  "zh": "",
+  "en": "Hedera",
+  "pinyin": "haxitu",
+  "initials": "hxt",
+  "aliases": [
+   "哈希图"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HEMIUSDT",
+  "base": "HEMI",
+  "zh": "",
+  "en": "Hemi",
+  "pinyin": "banlian",
+  "initials": "bl",
+  "aliases": [
+   "半链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HIMSBUSDT",
+  "base": "HIMSB",
+  "zh": "希姆斯",
+  "en": "Hims & Hers",
+  "pinyin": "ximusi",
+  "initials": "xms",
+  "aliases": [
+   "HIMS"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "HIVEUSDT",
+  "base": "HIVE",
+  "zh": "",
+  "en": "Hive",
+  "pinyin": "fengchao",
+  "initials": "fc",
+  "aliases": [
+   "蜂巢"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HMSTRUSDT",
+  "base": "HMSTR",
+  "zh": "",
+  "en": "Hamster Kombat",
+  "pinyin": "cangshu",
+  "initials": "cs",
+  "aliases": [
+   "仓鼠"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HOLOUSDT",
+  "base": "HOLO",
+  "zh": "",
+  "en": "Holo",
+  "pinyin": "quanxi",
+  "initials": "qx",
+  "aliases": [
+   "全息"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HOMEUSDT",
+  "base": "HOME",
+  "zh": "",
+  "en": "Defi App",
+  "pinyin": "jiayuan",
+  "initials": "jy",
+  "aliases": [
+   "家园"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HOODBUSDT",
+  "base": "HOODB",
+  "zh": "罗宾汉",
+  "en": "Robinhood",
+  "pinyin": "luobinhan",
+  "initials": "lbh",
+  "aliases": [
+   "HOOD"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "HOTUSDT",
+  "base": "HOT",
+  "zh": "",
+  "en": "Holo",
+  "pinyin": "rebi",
+  "initials": "rb",
+  "aliases": [
+   "热币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HPEBUSDT",
+  "base": "HPEB",
+  "zh": "慧与",
+  "en": "HPE",
+  "pinyin": "huiyu",
+  "initials": "hy",
+  "aliases": [
+   "HPE"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "HUMAUSDT",
+  "base": "HUMA",
+  "zh": "",
+  "en": "Huma",
+  "pinyin": "huma",
+  "initials": "hm",
+  "aliases": [
+   "胡马"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HYPEUSDT",
+  "base": "HYPE",
+  "zh": "",
+  "en": "Hyperliquid",
+  "pinyin": "chaoyeti",
+  "initials": "cyt",
+  "aliases": [
+   "超液体"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "HYPERUSDT",
+  "base": "HYPER",
+  "zh": "",
+  "en": "Hyperlane",
+  "pinyin": "chaolian",
+  "initials": "cl",
+  "aliases": [
+   "超链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IBITBUSDT",
+  "base": "IBITB",
+  "zh": "比特币ETF",
+  "en": "iShares Bitcoin Trust",
+  "pinyin": "bitebiETF",
+  "initials": "btbETF",
+  "aliases": [
+   "IBIT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "IBMBUSDT",
+  "base": "IBMB",
+  "zh": "国际商业机器",
+  "en": "IBM",
+  "pinyin": "guojishangyejiqi",
+  "initials": "gjsyjq",
+  "aliases": [
+   "IBM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ICPUSDT",
+  "base": "ICP",
+  "zh": "互联网计算机",
+  "en": "Internet Computer",
+  "pinyin": "hulianwangjisuanji",
+  "initials": "hlwjsj",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "IDUSDT",
+  "base": "ID",
+  "zh": "",
+  "en": "Space ID",
+  "pinyin": "taikongbianhao",
+  "initials": "tkbh",
+  "aliases": [
+   "太空编号"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IGVBUSDT",
+  "base": "IGVB",
+  "zh": "软件ETF",
+  "en": "iShares Expanded Tech-Software",
+  "pinyin": "ruanjianETF",
+  "initials": "rjETF",
+  "aliases": [
+   "IGV"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ILVUSDT",
+  "base": "ILV",
+  "zh": "",
+  "en": "Illuvium",
+  "pinyin": "huanyingyouxi",
+  "initials": "hyyx",
+  "aliases": [
+   "幻影游戏"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IMXUSDT",
+  "base": "IMX",
+  "zh": "",
+  "en": "Immutable",
+  "pinyin": "bukebian",
+  "initials": "bkb",
+  "aliases": [
+   "不可变"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "INITUSDT",
+  "base": "INIT",
+  "zh": "",
+  "en": "Initia",
+  "pinyin": "chushihua",
+  "initials": "csh",
+  "aliases": [
+   "初始化"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "INJUSDT",
+  "base": "INJ",
+  "zh": "",
+  "en": "Injective",
+  "pinyin": "zhushe",
+  "initials": "zs",
+  "aliases": [
+   "注射"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "INTCBUSDT",
+  "base": "INTCB",
+  "zh": "英特尔",
+  "en": "Intel",
+  "pinyin": "yingteer",
+  "initials": "yte",
+  "aliases": [
+   "INTC"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "INTWBUSDT",
+  "base": "INTWB",
+  "zh": "",
+  "en": "INTWB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "IOUSDT",
+  "base": "IO",
+  "zh": "",
+  "en": "io.net",
+  "pinyin": "aiou",
+  "initials": "ao",
+  "aliases": [
+   "艾欧"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IOSTUSDT",
+  "base": "IOST",
+  "zh": "",
+  "en": "IOST",
+  "pinyin": "aiousite",
+  "initials": "aost",
+  "aliases": [
+   "艾欧斯特"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IOTAUSDT",
+  "base": "IOTA",
+  "zh": "",
+  "en": "IOTA",
+  "pinyin": "aiouta",
+  "initials": "aot",
+  "aliases": [
+   "埃欧塔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IOTXUSDT",
+  "base": "IOTX",
+  "zh": "",
+  "en": "IoTeX",
+  "pinyin": "wulianwang",
+  "initials": "wlw",
+  "aliases": [
+   "物联网"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IQUSDT",
+  "base": "IQ",
+  "zh": "",
+  "en": "IQ",
+  "pinyin": "zhishangbi",
+  "initials": "zsb",
+  "aliases": [
+   "智商币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "IRENBUSDT",
+  "base": "IRENB",
+  "zh": "艾伦能源",
+  "en": "IREN",
+  "pinyin": "ailunnengyuan",
+  "initials": "alny",
+  "aliases": [
+   "IREN"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "IWMBUSDT",
+  "base": "IWMB",
+  "zh": "罗素ETF",
+  "en": "iShares Russell 2000",
+  "pinyin": "luosuETF",
+  "initials": "lsETF",
+  "aliases": [
+   "IWM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "JASMYUSDT",
+  "base": "JASMY",
+  "zh": "",
+  "en": "JasmyCoin",
+  "pinyin": "jiasimi",
+  "initials": "jsm",
+  "aliases": [
+   "贾斯米"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "JOEUSDT",
+  "base": "JOE",
+  "zh": "",
+  "en": "Trader Joe",
+  "pinyin": "qiaobi",
+  "initials": "qb",
+  "aliases": [
+   "乔币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "JPMBUSDT",
+  "base": "JPMB",
+  "zh": "摩根大通",
+  "en": "JPMorgan",
+  "pinyin": "mogendatong",
+  "initials": "mgdt",
+  "aliases": [
+   "JPM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "JSTUSDT",
+  "base": "JST",
+  "zh": "",
+  "en": "JUST",
+  "pinyin": "zhengyi",
+  "initials": "zy",
+  "aliases": [
+   "正义"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "JTOUSDT",
+  "base": "JTO",
+  "zh": "",
+  "en": "Jito",
+  "pinyin": "jituo",
+  "initials": "jt",
+  "aliases": [
+   "吉托"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "JUPUSDT",
+  "base": "JUP",
+  "zh": "",
+  "en": "Jupiter",
+  "pinyin": "muxing",
+  "initials": "mx",
+  "aliases": [
+   "木星"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "JUVUSDT",
+  "base": "JUV",
+  "zh": "尤文图斯",
+  "en": "Juventus",
+  "pinyin": "youwentusi",
+  "initials": "ywts",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "KAIAUSDT",
+  "base": "KAIA",
+  "zh": "",
+  "en": "Kaia",
+  "pinyin": "kaiya",
+  "initials": "ky",
+  "aliases": [
+   "凯亚"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KAITOUSDT",
+  "base": "KAITO",
+  "zh": "",
+  "en": "Kaito",
+  "pinyin": "haidao",
+  "initials": "hd",
+  "aliases": [
+   "海盗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KATUSDT",
+  "base": "KAT",
+  "zh": "",
+  "en": "Katana",
+  "pinyin": "katana",
+  "initials": "ktn",
+  "aliases": [
+   "卡塔纳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KAVAUSDT",
+  "base": "KAVA",
+  "zh": "",
+  "en": "Kava",
+  "pinyin": "kawa",
+  "initials": "kw",
+  "aliases": [
+   "卡瓦"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KERNELUSDT",
+  "base": "KERNEL",
+  "zh": "",
+  "en": "KernelDAO",
+  "pinyin": "neihe",
+  "initials": "nh",
+  "aliases": [
+   "内核"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KGSTUSDT",
+  "base": "KGST",
+  "zh": "",
+  "en": "KGST",
+  "pinyin": "jierjisisuomu",
+  "initials": "jejssm",
+  "aliases": [
+   "吉尔吉斯索姆"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KITEUSDT",
+  "base": "KITE",
+  "zh": "",
+  "en": "Kite",
+  "pinyin": "fengzheng",
+  "initials": "fz",
+  "aliases": [
+   "风筝"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KMNOUSDT",
+  "base": "KMNO",
+  "zh": "",
+  "en": "Kamino",
+  "pinyin": "kami",
+  "initials": "km",
+  "aliases": [
+   "卡米"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KNCUSDT",
+  "base": "KNC",
+  "zh": "",
+  "en": "Kyber",
+  "pinyin": "kaibo",
+  "initials": "kb",
+  "aliases": [
+   "凯伯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KORUBUSDT",
+  "base": "KORUB",
+  "zh": "韩国ETF",
+  "en": "KORU",
+  "pinyin": "hanguoETF",
+  "initials": "hgETF",
+  "aliases": [
+   "KORU"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "KSMUSDT",
+  "base": "KSM",
+  "zh": "",
+  "en": "Kusama",
+  "pinyin": "caojian",
+  "initials": "cj",
+  "aliases": [
+   "草间"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "KSTRBUSDT",
+  "base": "KSTRB",
+  "zh": "",
+  "en": "KSTRB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "KUAISHOUBUSDT",
+  "base": "KUAISHOUB",
+  "zh": "快手",
+  "en": "Kuaishou",
+  "pinyin": "kuaishou",
+  "initials": "ks",
+  "aliases": [
+   "KUAISHOU"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "LAUSDT",
+  "base": "LA",
+  "zh": "",
+  "en": "Lagrange",
+  "pinyin": "lagelangri",
+  "initials": "lglr",
+  "aliases": [
+   "拉格朗日"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LAYERUSDT",
+  "base": "LAYER",
+  "zh": "",
+  "en": "Solayer",
+  "pinyin": "suoleier",
+  "initials": "sle",
+  "aliases": [
+   "索雷尔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LAZIOUSDT",
+  "base": "LAZIO",
+  "zh": "拉齐奥",
+  "en": "Lazio",
+  "pinyin": "laqiao",
+  "initials": "lqa",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "LDOUSDT",
+  "base": "LDO",
+  "zh": "",
+  "en": "Lido DAO",
+  "pinyin": "yetizhiya",
+  "initials": "ytzy",
+  "aliases": [
+   "液体质押"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LINEAUSDT",
+  "base": "LINEA",
+  "zh": "",
+  "en": "Linea",
+  "pinyin": "xianlian",
+  "initials": "xl",
+  "aliases": [
+   "线链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LINKUSDT",
+  "base": "LINK",
+  "zh": "预言机",
+  "en": "Chainlink",
+  "pinyin": "yuyanji",
+  "initials": "yyj",
+  "aliases": [
+   "链环"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LISTAUSDT",
+  "base": "LISTA",
+  "zh": "",
+  "en": "Lista",
+  "pinyin": "lisa",
+  "initials": "ls",
+  "aliases": [
+   "丽萨"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LITEBUSDT",
+  "base": "LITEB",
+  "zh": "莱特",
+  "en": "Lumentum",
+  "pinyin": "laite",
+  "initials": "lt",
+  "aliases": [
+   "LITE"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "LLYBUSDT",
+  "base": "LLYB",
+  "zh": "礼来",
+  "en": "Eli Lilly",
+  "pinyin": "lilai",
+  "initials": "ll",
+  "aliases": [
+   "LLY"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "LPTUSDT",
+  "base": "LPT",
+  "zh": "",
+  "en": "Livepeer",
+  "pinyin": "zhibo",
+  "initials": "zb",
+  "aliases": [
+   "直播"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LQTYUSDT",
+  "base": "LQTY",
+  "zh": "",
+  "en": "Liquity",
+  "pinyin": "liudongxing",
+  "initials": "ldx",
+  "aliases": [
+   "流动性"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LSKUSDT",
+  "base": "LSK",
+  "zh": "",
+  "en": "Lisk",
+  "pinyin": "lisike",
+  "initials": "lsk",
+  "aliases": [
+   "里斯克"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LTCUSDT",
+  "base": "LTC",
+  "zh": "莱特币",
+  "en": "Litecoin",
+  "pinyin": "laitebi",
+  "initials": "ltb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "LUMIAUSDT",
+  "base": "LUMIA",
+  "zh": "",
+  "en": "Lumia",
+  "pinyin": "lumiya",
+  "initials": "lmy",
+  "aliases": [
+   "卢米亚"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LUNAUSDT",
+  "base": "LUNA",
+  "zh": "",
+  "en": "Terra",
+  "pinyin": "luna",
+  "initials": "ln",
+  "aliases": [
+   "露娜"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "LUNCUSDT",
+  "base": "LUNC",
+  "zh": "露娜经典",
+  "en": "Terra Luna Classic",
+  "pinyin": "lunajingdian",
+  "initials": "lnjd",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "MAGICUSDT",
+  "base": "MAGIC",
+  "zh": "",
+  "en": "Magic",
+  "pinyin": "mofa",
+  "initials": "mf",
+  "aliases": [
+   "魔法"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MANAUSDT",
+  "base": "MANA",
+  "zh": "",
+  "en": "Decentraland",
+  "pinyin": "fali",
+  "initials": "fl",
+  "aliases": [
+   "法力"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MANTAUSDT",
+  "base": "MANTA",
+  "zh": "",
+  "en": "Manta",
+  "pinyin": "fufen",
+  "initials": "ff",
+  "aliases": [
+   "蝠鲼"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MANTRAUSDT",
+  "base": "MANTRA",
+  "zh": "",
+  "en": "MANTRA",
+  "pinyin": "mantuoluo",
+  "initials": "mtl",
+  "aliases": [
+   "曼陀罗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MARSCOINUSDT",
+  "base": "MARSCOIN",
+  "zh": "",
+  "en": "Marscoin",
+  "pinyin": "huoxingbi",
+  "initials": "hxb",
+  "aliases": [
+   "火星币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MASKUSDT",
+  "base": "MASK",
+  "zh": "",
+  "en": "Mask Network",
+  "pinyin": "jiamian",
+  "initials": "jm",
+  "aliases": [
+   "假面"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MAVUSDT",
+  "base": "MAV",
+  "zh": "",
+  "en": "Maverick",
+  "pinyin": "teliduxing",
+  "initials": "tldx",
+  "aliases": [
+   "特立独行"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MBLUSDT",
+  "base": "MBL",
+  "zh": "",
+  "en": "MovieBloc",
+  "pinyin": "dianyingbi",
+  "initials": "dyb",
+  "aliases": [
+   "电影币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MDBBUSDT",
+  "base": "MDBB",
+  "zh": "芒果数据库",
+  "en": "MongoDB",
+  "pinyin": "mangguoshujuku",
+  "initials": "mgsjk",
+  "aliases": [
+   "MDB"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MEUSDT",
+  "base": "ME",
+  "zh": "",
+  "en": "Magic Eden",
+  "pinyin": "mofayidian",
+  "initials": "mfyd",
+  "aliases": [
+   "魔法伊甸"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MEGAUSDT",
+  "base": "MEGA",
+  "zh": "",
+  "en": "MegaETH",
+  "pinyin": "zhaobi",
+  "initials": "zb",
+  "aliases": [
+   "兆币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MEITUANBUSDT",
+  "base": "MEITUANB",
+  "zh": "美团",
+  "en": "Meituan",
+  "pinyin": "meituan",
+  "initials": "mt",
+  "aliases": [
+   "MEITUAN"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MELIBUSDT",
+  "base": "MELIB",
+  "zh": "美客多",
+  "en": "MercadoLibre",
+  "pinyin": "meikeduo",
+  "initials": "mkd",
+  "aliases": [
+   "MELI"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MEMEUSDT",
+  "base": "MEME",
+  "zh": "",
+  "en": "Memecoin",
+  "pinyin": "miyin",
+  "initials": "my",
+  "aliases": [
+   "迷因"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "METUSDT",
+  "base": "MET",
+  "zh": "",
+  "en": "Meteora",
+  "pinyin": "liuxing",
+  "initials": "lx",
+  "aliases": [
+   "流星"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "METABUSDT",
+  "base": "METAB",
+  "zh": "元宇宙平台",
+  "en": "Meta",
+  "pinyin": "yuanyuzhoupingtai",
+  "initials": "yyzpt",
+  "aliases": [
+   "META",
+   "脸书"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "METISUSDT",
+  "base": "METIS",
+  "zh": "",
+  "en": "Metis",
+  "pinyin": "meidisi",
+  "initials": "mds",
+  "aliases": [
+   "梅蒂斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MINAUSDT",
+  "base": "MINA",
+  "zh": "",
+  "en": "Mina",
+  "pinyin": "mina",
+  "initials": "mn",
+  "aliases": [
+   "米娜"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MINIMAXBUSDT",
+  "base": "MINIMAXB",
+  "zh": "稀宇科技",
+  "en": "MiniMax",
+  "pinyin": "xiyukeji",
+  "initials": "xykj",
+  "aliases": [
+   "MINIMAX"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MIRAUSDT",
+  "base": "MIRA",
+  "zh": "",
+  "en": "Mira",
+  "pinyin": "mila",
+  "initials": "ml",
+  "aliases": [
+   "米拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MITOUSDT",
+  "base": "MITO",
+  "zh": "",
+  "en": "Mitosis",
+  "pinyin": "mituo",
+  "initials": "mt",
+  "aliases": [
+   "米托"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MMTUSDT",
+  "base": "MMT",
+  "zh": "",
+  "en": "Momentum",
+  "pinyin": "dongliang",
+  "initials": "dl",
+  "aliases": [
+   "动量"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MONUSDT",
+  "base": "MON",
+  "zh": "",
+  "en": "Monad",
+  "pinyin": "monade",
+  "initials": "mnd",
+  "aliases": [
+   "莫纳德"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MORPHOUSDT",
+  "base": "MORPHO",
+  "zh": "",
+  "en": "Morpho",
+  "pinyin": "mofu",
+  "initials": "mf",
+  "aliases": [
+   "莫弗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MOVEUSDT",
+  "base": "MOVE",
+  "zh": "",
+  "en": "Movement",
+  "pinyin": "yidong",
+  "initials": "yd",
+  "aliases": [
+   "移动"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MRNABUSDT",
+  "base": "MRNAB",
+  "zh": "莫德纳",
+  "en": "Moderna",
+  "pinyin": "modena",
+  "initials": "mdn",
+  "aliases": [
+   "MRNA"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MRVLBUSDT",
+  "base": "MRVLB",
+  "zh": "迈威尔",
+  "en": "Marvell",
+  "pinyin": "maiweier",
+  "initials": "mwe",
+  "aliases": [
+   "MRVL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MSFTBUSDT",
+  "base": "MSFTB",
+  "zh": "微软",
+  "en": "Microsoft",
+  "pinyin": "weiruan",
+  "initials": "wr",
+  "aliases": [
+   "MSFT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MSTRBUSDT",
+  "base": "MSTRB",
+  "zh": "微策略",
+  "en": "MicroStrategy",
+  "pinyin": "weicelve",
+  "initials": "wcl",
+  "aliases": [
+   "MSTR"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MTLUSDT",
+  "base": "MTL",
+  "zh": "",
+  "en": "Metal",
+  "pinyin": "jinshu",
+  "initials": "js",
+  "aliases": [
+   "金属"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MUBUSDT",
+  "base": "MUB",
+  "zh": "美光",
+  "en": "Micron",
+  "pinyin": "meiguang",
+  "initials": "mg",
+  "aliases": [
+   "MU"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "MUBARAKUSDT",
+  "base": "MUBARAK",
+  "zh": "",
+  "en": "Mubarak",
+  "pinyin": "mubalake",
+  "initials": "mblk",
+  "aliases": [
+   "穆巴拉克"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "MUUBUSDT",
+  "base": "MUUB",
+  "zh": "",
+  "en": "MUUB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "MVLLBUSDT",
+  "base": "MVLLB",
+  "zh": "",
+  "en": "MVLLB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "NBISBUSDT",
+  "base": "NBISB",
+  "zh": "内比斯",
+  "en": "Nebius",
+  "pinyin": "neibisi",
+  "initials": "nbs",
+  "aliases": [
+   "NBIS"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "NEARUSDT",
+  "base": "NEAR",
+  "zh": "",
+  "en": "NEAR Protocol",
+  "pinyin": "nier",
+  "initials": "ne",
+  "aliases": [
+   "尼尔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NEIROUSDT",
+  "base": "NEIRO",
+  "zh": "",
+  "en": "Neiro",
+  "pinyin": "niluo",
+  "initials": "nl",
+  "aliases": [
+   "尼罗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NEOUSDT",
+  "base": "NEO",
+  "zh": "小蚁",
+  "en": "NEO",
+  "pinyin": "xiaoyi",
+  "initials": "xy",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "NEWTUSDT",
+  "base": "NEWT",
+  "zh": "",
+  "en": "Newton",
+  "pinyin": "niute",
+  "initials": "nt",
+  "aliases": [
+   "纽特"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NEXOUSDT",
+  "base": "NEXO",
+  "zh": "",
+  "en": "Nexo",
+  "pinyin": "nikesuo",
+  "initials": "nks",
+  "aliases": [
+   "尼克索"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NFLXBUSDT",
+  "base": "NFLXB",
+  "zh": "奈飞",
+  "en": "Netflix",
+  "pinyin": "naifei",
+  "initials": "nf",
+  "aliases": [
+   "NFLX"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "NIGHTUSDT",
+  "base": "NIGHT",
+  "zh": "",
+  "en": "Midnight",
+  "pinyin": "yebi",
+  "initials": "yb",
+  "aliases": [
+   "夜币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NILUSDT",
+  "base": "NIL",
+  "zh": "",
+  "en": "Nillion",
+  "pinyin": "ling",
+  "initials": "l",
+  "aliases": [
+   "零"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NMRUSDT",
+  "base": "NMR",
+  "zh": "",
+  "en": "Numeraire",
+  "pinyin": "shumi",
+  "initials": "sm",
+  "aliases": [
+   "数秘"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NOKBUSDT",
+  "base": "NOKB",
+  "zh": "诺基亚",
+  "en": "Nokia",
+  "pinyin": "nuojiya",
+  "initials": "njy",
+  "aliases": [
+   "NOK"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "NOMUSDT",
+  "base": "NOM",
+  "zh": "",
+  "en": "Nomina",
+  "pinyin": "nuomu",
+  "initials": "nm",
+  "aliases": [
+   "诺姆"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NOTUSDT",
+  "base": "NOT",
+  "zh": "",
+  "en": "Notcoin",
+  "pinyin": "jishiben",
+  "initials": "jsb",
+  "aliases": [
+   "记事本"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "NUBUSDT",
+  "base": "NUB",
+  "zh": "努控股",
+  "en": "Nu Holdings",
+  "pinyin": "nukonggu",
+  "initials": "nkg",
+  "aliases": [
+   "NU"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "NVDABUSDT",
+  "base": "NVDAB",
+  "zh": "英伟达",
+  "en": "NVIDIA",
+  "pinyin": "yingweida",
+  "initials": "ywd",
+  "aliases": [
+   "NVDA"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "NVDLBUSDT",
+  "base": "NVDLB",
+  "zh": "英伟达杠杆",
+  "en": "NVDL",
+  "pinyin": "yingweidaganggan",
+  "initials": "ywdgg",
+  "aliases": [
+   "NVDL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "NXPCUSDT",
+  "base": "NXPC",
+  "zh": "",
+  "en": "Nexpace",
+  "pinyin": "naikesen",
+  "initials": "nks",
+  "aliases": [
+   "耐克森"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OGUSDT",
+  "base": "OG",
+  "zh": "",
+  "en": "OG Fan Token",
+  "pinyin": "ouji",
+  "initials": "oj",
+  "aliases": [
+   "欧吉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OGNUSDT",
+  "base": "OGN",
+  "zh": "",
+  "en": "Origin",
+  "pinyin": "qiyuan",
+  "initials": "qy",
+  "aliases": [
+   "起源"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ONDOUSDT",
+  "base": "ONDO",
+  "zh": "",
+  "en": "Ondo",
+  "pinyin": "wengduo",
+  "initials": "wd",
+  "aliases": [
+   "翁多"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ONEUSDT",
+  "base": "ONE",
+  "zh": "",
+  "en": "Harmony",
+  "pinyin": "hexie",
+  "initials": "hx",
+  "aliases": [
+   "和谐"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ONGUSDT",
+  "base": "ONG",
+  "zh": "",
+  "en": "Ontology Gas",
+  "pinyin": "bentiqiti",
+  "initials": "btqt",
+  "aliases": [
+   "本体气体"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ONTUSDT",
+  "base": "ONT",
+  "zh": "",
+  "en": "Ontology",
+  "pinyin": "benti",
+  "initials": "bt",
+  "aliases": [
+   "本体"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OPUSDT",
+  "base": "OP",
+  "zh": "",
+  "en": "Optimism",
+  "pinyin": "leguan",
+  "initials": "lg",
+  "aliases": [
+   "乐观"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OPENUSDT",
+  "base": "OPEN",
+  "zh": "",
+  "en": "OpenLedger",
+  "pinyin": "kaifang",
+  "initials": "kf",
+  "aliases": [
+   "开放"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OPGUSDT",
+  "base": "OPG",
+  "zh": "",
+  "en": "OpenGradient",
+  "pinyin": "kaifangtidu",
+  "initials": "kftd",
+  "aliases": [
+   "开放梯度"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OPNUSDT",
+  "base": "OPN",
+  "zh": "",
+  "en": "Opinion",
+  "pinyin": "kaifangwangluo",
+  "initials": "kfwl",
+  "aliases": [
+   "开放网络"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ORCAUSDT",
+  "base": "ORCA",
+  "zh": "",
+  "en": "Orca",
+  "pinyin": "hujing",
+  "initials": "hj",
+  "aliases": [
+   "虎鲸"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ORCLBUSDT",
+  "base": "ORCLB",
+  "zh": "甲骨文",
+  "en": "Oracle",
+  "pinyin": "jiaguwen",
+  "initials": "jgw",
+  "aliases": [
+   "ORCL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ORDIUSDT",
+  "base": "ORDI",
+  "zh": "",
+  "en": "Ordinals",
+  "pinyin": "aodi",
+  "initials": "ad",
+  "aliases": [
+   "奥迪"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "OSMOUSDT",
+  "base": "OSMO",
+  "zh": "",
+  "en": "Osmosis",
+  "pinyin": "shentou",
+  "initials": "st",
+  "aliases": [
+   "渗透"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PARTIUSDT",
+  "base": "PARTI",
+  "zh": "",
+  "en": "Particle",
+  "pinyin": "lizi",
+  "initials": "lz",
+  "aliases": [
+   "粒子"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PAXGUSDT",
+  "base": "PAXG",
+  "zh": "黄金代币",
+  "en": "PAX Gold",
+  "pinyin": "huangjindaibi",
+  "initials": "hjdb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "PDDBUSDT",
+  "base": "PDDB",
+  "zh": "拼多多",
+  "en": "PDD Holdings",
+  "pinyin": "pinduoduo",
+  "initials": "pdd",
+  "aliases": [
+   "PDD"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "PENDLEUSDT",
+  "base": "PENDLE",
+  "zh": "",
+  "en": "Pendle",
+  "pinyin": "baichui",
+  "initials": "bc",
+  "aliases": [
+   "摆锤"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PENGBUSDT",
+  "base": "PENGB",
+  "zh": "",
+  "en": "PENGB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "PENGUUSDT",
+  "base": "PENGU",
+  "zh": "",
+  "en": "Pudgy Penguins",
+  "pinyin": "qie",
+  "initials": "qe",
+  "aliases": [
+   "企鹅"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PEOPLEUSDT",
+  "base": "PEOPLE",
+  "zh": "",
+  "en": "ConstitutionDAO",
+  "pinyin": "renmin",
+  "initials": "rm",
+  "aliases": [
+   "人民"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PEPEUSDT",
+  "base": "PEPE",
+  "zh": "佩佩",
+  "en": "Pepe",
+  "pinyin": "peipei",
+  "initials": "pp",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "PHAUSDT",
+  "base": "PHA",
+  "zh": "",
+  "en": "Phala",
+  "pinyin": "fala",
+  "initials": "fl",
+  "aliases": [
+   "法拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PIXELUSDT",
+  "base": "PIXEL",
+  "zh": "",
+  "en": "Pixels",
+  "pinyin": "xiangsu",
+  "initials": "xs",
+  "aliases": [
+   "像素"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PLTRBUSDT",
+  "base": "PLTRB",
+  "zh": "帕兰提尔",
+  "en": "Palantir",
+  "pinyin": "palantier",
+  "initials": "plte",
+  "aliases": [
+   "PLTR"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "PLUMEUSDT",
+  "base": "PLUME",
+  "zh": "",
+  "en": "Plume",
+  "pinyin": "yumao",
+  "initials": "ym",
+  "aliases": [
+   "羽毛"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "POLUSDT",
+  "base": "POL",
+  "zh": "",
+  "en": "Polygon",
+  "pinyin": "duobianxing",
+  "initials": "dbx",
+  "aliases": [
+   "多边形"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "POLYXUSDT",
+  "base": "POLYX",
+  "zh": "",
+  "en": "Polymesh",
+  "pinyin": "duobianxingX",
+  "initials": "dbxX",
+  "aliases": [
+   "多边形X"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "POPMARTBUSDT",
+  "base": "POPMARTB",
+  "zh": "泡泡玛特",
+  "en": "Pop Mart",
+  "pinyin": "paopaomate",
+  "initials": "ppmt",
+  "aliases": [
+   "POPMART"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "PORTALUSDT",
+  "base": "PORTAL",
+  "zh": "",
+  "en": "Portal",
+  "pinyin": "chuansongmen",
+  "initials": "csm",
+  "aliases": [
+   "传送门"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PORTOUSDT",
+  "base": "PORTO",
+  "zh": "波尔图",
+  "en": "FC Porto",
+  "pinyin": "boertu",
+  "initials": "bet",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "POWRUSDT",
+  "base": "POWR",
+  "zh": "",
+  "en": "Powerledger",
+  "pinyin": "dianli",
+  "initials": "dl",
+  "aliases": [
+   "电力"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PREDICTUSDT",
+  "base": "PREDICT",
+  "zh": "",
+  "en": "Predict",
+  "pinyin": "yuce",
+  "initials": "yc",
+  "aliases": [
+   "预测"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PROMUSDT",
+  "base": "PROM",
+  "zh": "",
+  "en": "Prom",
+  "pinyin": "puluomixiusi",
+  "initials": "plmxs",
+  "aliases": [
+   "普罗米修斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PROVEUSDT",
+  "base": "PROVE",
+  "zh": "",
+  "en": "Succinct",
+  "pinyin": "zhengming",
+  "initials": "zm",
+  "aliases": [
+   "证明"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PSGUSDT",
+  "base": "PSG",
+  "zh": "巴黎圣日耳曼",
+  "en": "Paris Saint-Germain",
+  "pinyin": "balishengrierman",
+  "initials": "blsrem",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "PUMPUSDT",
+  "base": "PUMP",
+  "zh": "",
+  "en": "Pump.fun",
+  "pinyin": "bengbi",
+  "initials": "bb",
+  "aliases": [
+   "泵币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PUNDIXUSDT",
+  "base": "PUNDIX",
+  "zh": "",
+  "en": "Pundi X",
+  "pinyin": "pandi",
+  "initials": "pd",
+  "aliases": [
+   "潘迪"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "PYPLBUSDT",
+  "base": "PYPLB",
+  "zh": "贝宝",
+  "en": "PayPal",
+  "pinyin": "beibao",
+  "initials": "bb",
+  "aliases": [
+   "PYPL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "PYTHUSDT",
+  "base": "PYTH",
+  "zh": "",
+  "en": "Pyth",
+  "pinyin": "pisi",
+  "initials": "ps",
+  "aliases": [
+   "皮斯"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "QCOMBUSDT",
+  "base": "QCOMB",
+  "zh": "高通",
+  "en": "Qualcomm",
+  "pinyin": "gaotong",
+  "initials": "gt",
+  "aliases": [
+   "QCOM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "QIUSDT",
+  "base": "QI",
+  "zh": "",
+  "en": "BENQI",
+  "pinyin": "benqi",
+  "initials": "bq",
+  "aliases": [
+   "本奇"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "QKCUSDT",
+  "base": "QKC",
+  "zh": "",
+  "en": "QuarkChain",
+  "pinyin": "kuakelian",
+  "initials": "kkl",
+  "aliases": [
+   "夸克链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "QNTUSDT",
+  "base": "QNT",
+  "zh": "",
+  "en": "Quant",
+  "pinyin": "lianghua",
+  "initials": "lh",
+  "aliases": [
+   "量化"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "QNTBUSDT",
+  "base": "QNTB",
+  "zh": "",
+  "en": "QNTB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "QQQBUSDT",
+  "base": "QQQB",
+  "zh": "纳指ETF",
+  "en": "Invesco QQQ",
+  "pinyin": "nazhiETF",
+  "initials": "nzETF",
+  "aliases": [
+   "QQQ"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "QTUMUSDT",
+  "base": "QTUM",
+  "zh": "",
+  "en": "Qtum",
+  "pinyin": "liangzilian",
+  "initials": "lzl",
+  "aliases": [
+   "量子链"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RADUSDT",
+  "base": "RAD",
+  "zh": "",
+  "en": "Radworks",
+  "pinyin": "fushebi",
+  "initials": "fsb",
+  "aliases": [
+   "辐射币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RAREUSDT",
+  "base": "RARE",
+  "zh": "",
+  "en": "SuperRare",
+  "pinyin": "xiyou",
+  "initials": "xy",
+  "aliases": [
+   "稀有"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RAYUSDT",
+  "base": "RAY",
+  "zh": "",
+  "en": "Raydium",
+  "pinyin": "shexian",
+  "initials": "sx",
+  "aliases": [
+   "射线"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RDDTBUSDT",
+  "base": "RDDTB",
+  "zh": "红迪",
+  "en": "Reddit",
+  "pinyin": "hongdi",
+  "initials": "hd",
+  "aliases": [
+   "RDDT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "REUSDT",
+  "base": "RE",
+  "zh": "",
+  "en": "Re",
+  "pinyin": "zaibaoxian",
+  "initials": "zbx",
+  "aliases": [
+   "再保险"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "REDUSDT",
+  "base": "RED",
+  "zh": "",
+  "en": "RedStone",
+  "pinyin": "hongshi",
+  "initials": "hs",
+  "aliases": [
+   "红石"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RENDERUSDT",
+  "base": "RENDER",
+  "zh": "",
+  "en": "Render",
+  "pinyin": "xuanran",
+  "initials": "xr",
+  "aliases": [
+   "渲染"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "REQUSDT",
+  "base": "REQ",
+  "zh": "",
+  "en": "Request",
+  "pinyin": "qingqiu",
+  "initials": "qq",
+  "aliases": [
+   "请求"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RESOLVUSDT",
+  "base": "RESOLV",
+  "zh": "",
+  "en": "Resolv",
+  "pinyin": "jiejue",
+  "initials": "jj",
+  "aliases": [
+   "解决"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "REZUSDT",
+  "base": "REZ",
+  "zh": "",
+  "en": "Renzo",
+  "pinyin": "lunzuo",
+  "initials": "lz",
+  "aliases": [
+   "伦佐"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RIFUSDT",
+  "base": "RIF",
+  "zh": "",
+  "en": "Rootstock",
+  "pinyin": "genji",
+  "initials": "gj",
+  "aliases": [
+   "根基"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RKLBBUSDT",
+  "base": "RKLBB",
+  "zh": "火箭实验室",
+  "en": "Rocket Lab",
+  "pinyin": "huojianshiyanshi",
+  "initials": "hjsys",
+  "aliases": [
+   "RKLB"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "RLCUSDT",
+  "base": "RLC",
+  "zh": "",
+  "en": "iExec",
+  "pinyin": "yunjisuan",
+  "initials": "yjs",
+  "aliases": [
+   "云计算"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RLUSDUSDT",
+  "base": "RLUSD",
+  "zh": "",
+  "en": "Ripple USD",
+  "pinyin": "ruibomeiyuan",
+  "initials": "rbmy",
+  "aliases": [
+   "瑞波美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ROBOUSDT",
+  "base": "ROBO",
+  "zh": "",
+  "en": "Fabric",
+  "pinyin": "jiqirenbi",
+  "initials": "jqrb",
+  "aliases": [
+   "机器人币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RONINUSDT",
+  "base": "RONIN",
+  "zh": "",
+  "en": "Ronin",
+  "pinyin": "langren",
+  "initials": "lr",
+  "aliases": [
+   "浪人"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ROSEUSDT",
+  "base": "ROSE",
+  "zh": "",
+  "en": "Oasis",
+  "pinyin": "meigui",
+  "initials": "mg",
+  "aliases": [
+   "玫瑰"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RPLUSDT",
+  "base": "RPL",
+  "zh": "",
+  "en": "Rocket Pool",
+  "pinyin": "huojianchi",
+  "initials": "hjc",
+  "aliases": [
+   "火箭池"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RSRUSDT",
+  "base": "RSR",
+  "zh": "",
+  "en": "Reserve Rights",
+  "pinyin": "chubei",
+  "initials": "cb",
+  "aliases": [
+   "储备"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RUNEUSDT",
+  "base": "RUNE",
+  "zh": "",
+  "en": "THORChain",
+  "pinyin": "leishen",
+  "initials": "ls",
+  "aliases": [
+   "雷神"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RVNUSDT",
+  "base": "RVN",
+  "zh": "",
+  "en": "Ravencoin",
+  "pinyin": "wuyabi",
+  "initials": "wyb",
+  "aliases": [
+   "乌鸦币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "RWUSDUSDT",
+  "base": "RWUSD",
+  "zh": "",
+  "en": "Real USD",
+  "pinyin": "zhenshimeiyuan",
+  "initials": "zsmy",
+  "aliases": [
+   "真实美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SUSDT",
+  "base": "S",
+  "zh": "",
+  "en": "S",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SAGAUSDT",
+  "base": "SAGA",
+  "zh": "",
+  "en": "Saga",
+  "pinyin": "sajia",
+  "initials": "sj",
+  "aliases": [
+   "萨迦"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SAHARAUSDT",
+  "base": "SAHARA",
+  "zh": "",
+  "en": "Sahara AI",
+  "pinyin": "sahala",
+  "initials": "shl",
+  "aliases": [
+   "撒哈拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SANDUSDT",
+  "base": "SAND",
+  "zh": "沙盒",
+  "en": "The Sandbox",
+  "pinyin": "shahe",
+  "initials": "sh",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SANTOSUSDT",
+  "base": "SANTOS",
+  "zh": "桑托斯",
+  "en": "Santos",
+  "pinyin": "sangtuosi",
+  "initials": "sts",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SAPIENUSDT",
+  "base": "SAPIEN",
+  "zh": "",
+  "en": "Sapien",
+  "pinyin": "zhiren",
+  "initials": "zr",
+  "aliases": [
+   "智人"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SCUSDT",
+  "base": "SC",
+  "zh": "",
+  "en": "Siacoin",
+  "pinyin": "yunchubi",
+  "initials": "ycb",
+  "aliases": [
+   "云储币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SCRUSDT",
+  "base": "SCR",
+  "zh": "",
+  "en": "Scroll",
+  "pinyin": "gundong",
+  "initials": "gd",
+  "aliases": [
+   "滚动"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SECZBUSDT",
+  "base": "SECZB",
+  "zh": "",
+  "en": "SECZB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SEIUSDT",
+  "base": "SEI",
+  "zh": "塞币",
+  "en": "Sei",
+  "pinyin": "saibi",
+  "initials": "sb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SENTUSDT",
+  "base": "SENT",
+  "zh": "",
+  "en": "Sentient",
+  "pinyin": "shaobing",
+  "initials": "sb",
+  "aliases": [
+   "哨兵"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SFPUSDT",
+  "base": "SFP",
+  "zh": "",
+  "en": "SafePal",
+  "pinyin": "baoxianqianbao",
+  "initials": "bxqb",
+  "aliases": [
+   "保险钱包"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SHAZBUSDT",
+  "base": "SHAZB",
+  "zh": "",
+  "en": "SHAZB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SHELLUSDT",
+  "base": "SHELL",
+  "zh": "",
+  "en": "MyShell",
+  "pinyin": "beike",
+  "initials": "bk",
+  "aliases": [
+   "贝壳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SHIBUSDT",
+  "base": "SHIB",
+  "zh": "柴犬币",
+  "en": "Shiba Inu",
+  "pinyin": "chaiquanbi",
+  "initials": "cqb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SIGNUSDT",
+  "base": "SIGN",
+  "zh": "",
+  "en": "Sign",
+  "pinyin": "qianming",
+  "initials": "qm",
+  "aliases": [
+   "签名"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SKDDBUSDT",
+  "base": "SKDDB",
+  "zh": "",
+  "en": "SKDDB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SKHYBUSDT",
+  "base": "SKHYB",
+  "zh": "海力士",
+  "en": "SK hynix",
+  "pinyin": "hailishi",
+  "initials": "hls",
+  "aliases": [
+   "SKHY"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SKLUSDT",
+  "base": "SKL",
+  "zh": "",
+  "en": "SKALE",
+  "pinyin": "jineng",
+  "initials": "jn",
+  "aliases": [
+   "技能"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SKUUBUSDT",
+  "base": "SKUUB",
+  "zh": "",
+  "en": "SKUUB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SKYUSDT",
+  "base": "SKY",
+  "zh": "",
+  "en": "Sky",
+  "pinyin": "tiankong",
+  "initials": "tk",
+  "aliases": [
+   "天空"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SLPUSDT",
+  "base": "SLP",
+  "zh": "",
+  "en": "Smooth Love Potion",
+  "pinyin": "guanghuayaoshui",
+  "initials": "ghys",
+  "aliases": [
+   "光滑药水"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SMCIBUSDT",
+  "base": "SMCIB",
+  "zh": "超微电脑",
+  "en": "Super Micro",
+  "pinyin": "chaoweidiannao",
+  "initials": "cwdn",
+  "aliases": [
+   "SMCI"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SMHBUSDT",
+  "base": "SMHB",
+  "zh": "半导体ETF",
+  "en": "VanEck Semiconductor",
+  "pinyin": "bandaotiETF",
+  "initials": "bdtETF",
+  "aliases": [
+   "SMH"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SNDKBUSDT",
+  "base": "SNDKB",
+  "zh": "闪迪",
+  "en": "SanDisk",
+  "pinyin": "shandi",
+  "initials": "sd",
+  "aliases": [
+   "SNDK"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SNXUSDT",
+  "base": "SNX",
+  "zh": "",
+  "en": "Synthetix",
+  "pinyin": "hecheng",
+  "initials": "hc",
+  "aliases": [
+   "合成"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SNXXBUSDT",
+  "base": "SNXXB",
+  "zh": "三倍半导体",
+  "en": "SNXX",
+  "pinyin": "sanbeibandaoti",
+  "initials": "sbbdt",
+  "aliases": [
+   "SNXX"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SOLUSDT",
+  "base": "SOL",
+  "zh": "索拉纳",
+  "en": "Solana",
+  "pinyin": "suolana",
+  "initials": "sln",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SOLVUSDT",
+  "base": "SOLV",
+  "zh": "",
+  "en": "Solv Protocol",
+  "pinyin": "rongjie",
+  "initials": "rj",
+  "aliases": [
+   "溶解"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SOMIUSDT",
+  "base": "SOMI",
+  "zh": "",
+  "en": "Somnia",
+  "pinyin": "suomi",
+  "initials": "sm",
+  "aliases": [
+   "索米"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SOPHUSDT",
+  "base": "SOPH",
+  "zh": "",
+  "en": "Sophon",
+  "pinyin": "suofeng",
+  "initials": "sf",
+  "aliases": [
+   "索丰"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SOXLBUSDT",
+  "base": "SOXLB",
+  "zh": "半导体杠杆",
+  "en": "SOXL",
+  "pinyin": "bandaotiganggan",
+  "initials": "bdtgg",
+  "aliases": [
+   "SOXL"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SOXSBUSDT",
+  "base": "SOXSB",
+  "zh": "半导体反向",
+  "en": "SOXS",
+  "pinyin": "bandaotifanxiang",
+  "initials": "bdtfx",
+  "aliases": [
+   "SOXS"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SOXXBUSDT",
+  "base": "SOXXB",
+  "zh": "半导体ETF",
+  "en": "iShares Semiconductor",
+  "pinyin": "bandaotiETF",
+  "initials": "bdtETF",
+  "aliases": [
+   "SOXX"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SPCXBUSDT",
+  "base": "SPCXB",
+  "zh": "太空探索",
+  "en": "SpaceX",
+  "pinyin": "taikongtansuo",
+  "initials": "tkts",
+  "aliases": [
+   "SPCX"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SPELLUSDT",
+  "base": "SPELL",
+  "zh": "",
+  "en": "Spell",
+  "pinyin": "zhouyu",
+  "initials": "zy",
+  "aliases": [
+   "咒语"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SPKUSDT",
+  "base": "SPK",
+  "zh": "",
+  "en": "Spark",
+  "pinyin": "huohua",
+  "initials": "hh",
+  "aliases": [
+   "火花"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SPYBUSDT",
+  "base": "SPYB",
+  "zh": "标普ETF",
+  "en": "SPDR S&P 500",
+  "pinyin": "biaopuETF",
+  "initials": "bpETF",
+  "aliases": [
+   "SPY"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SQQQBUSDT",
+  "base": "SQQQB",
+  "zh": "纳指反向",
+  "en": "SQQQ",
+  "pinyin": "nazhifanxiang",
+  "initials": "nzfx",
+  "aliases": [
+   "SQQQ"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SSVUSDT",
+  "base": "SSV",
+  "zh": "",
+  "en": "SSV Network",
+  "pinyin": "mimigongxiang",
+  "initials": "mmgx",
+  "aliases": [
+   "秘密共享"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "STEEMUSDT",
+  "base": "STEEM",
+  "zh": "",
+  "en": "Steem",
+  "pinyin": "zhengqi",
+  "initials": "zq",
+  "aliases": [
+   "蒸汽"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "STOUSDT",
+  "base": "STO",
+  "zh": "",
+  "en": "StakeStone",
+  "pinyin": "situo",
+  "initials": "st",
+  "aliases": [
+   "斯托"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "STRAXUSDT",
+  "base": "STRAX",
+  "zh": "",
+  "en": "Stratis",
+  "pinyin": "sitela",
+  "initials": "stl",
+  "aliases": [
+   "斯特拉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "STRKUSDT",
+  "base": "STRK",
+  "zh": "",
+  "en": "Starknet",
+  "pinyin": "siteke",
+  "initials": "stk",
+  "aliases": [
+   "斯特克"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "STXUSDT",
+  "base": "STX",
+  "zh": "",
+  "en": "Stacks",
+  "pinyin": "duizhan",
+  "initials": "dz",
+  "aliases": [
+   "堆栈"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "STXBUSDT",
+  "base": "STXB",
+  "zh": "希捷",
+  "en": "Seagate",
+  "pinyin": "xijie",
+  "initials": "xj",
+  "aliases": [
+   "STX"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "SUIUSDT",
+  "base": "SUI",
+  "zh": "水币",
+  "en": "Sui",
+  "pinyin": "shuibi",
+  "initials": "sb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SUNUSDT",
+  "base": "SUN",
+  "zh": "",
+  "en": "SUN",
+  "pinyin": "taiyang",
+  "initials": "ty",
+  "aliases": [
+   "太阳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SUPERUSDT",
+  "base": "SUPER",
+  "zh": "",
+  "en": "SuperVerse",
+  "pinyin": "chaoji",
+  "initials": "cj",
+  "aliases": [
+   "超级"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SUSHIUSDT",
+  "base": "SUSHI",
+  "zh": "寿司",
+  "en": "SushiSwap",
+  "pinyin": "shousi",
+  "initials": "ss",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "SXTUSDT",
+  "base": "SXT",
+  "zh": "",
+  "en": "Space and Time",
+  "pinyin": "kongjianshijian",
+  "initials": "kjsj",
+  "aliases": [
+   "空间时间"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SYNUSDT",
+  "base": "SYN",
+  "zh": "",
+  "en": "Synapse",
+  "pinyin": "tongbu",
+  "initials": "tb",
+  "aliases": [
+   "同步"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "SYRUPUSDT",
+  "base": "SYRUP",
+  "zh": "",
+  "en": "Maple",
+  "pinyin": "tangjiang",
+  "initials": "tj",
+  "aliases": [
+   "糖浆"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TUSDT",
+  "base": "T",
+  "zh": "",
+  "en": "Threshold",
+  "pinyin": "menkan",
+  "initials": "mk",
+  "aliases": [
+   "门槛"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TAOUSDT",
+  "base": "TAO",
+  "zh": "",
+  "en": "Bittensor",
+  "pinyin": "daobi",
+  "initials": "db",
+  "aliases": [
+   "道币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TENCENTBUSDT",
+  "base": "TENCENTB",
+  "zh": "腾讯",
+  "en": "Tencent",
+  "pinyin": "tengxun",
+  "initials": "tx",
+  "aliases": [
+   "TENCENT"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "TFUELUSDT",
+  "base": "TFUEL",
+  "zh": "",
+  "en": "Theta Fuel",
+  "pinyin": "xitaranliao",
+  "initials": "xtrl",
+  "aliases": [
+   "西塔燃料"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "THEUSDT",
+  "base": "THE",
+  "zh": "",
+  "en": "THENA",
+  "pinyin": "saina",
+  "initials": "sn",
+  "aliases": [
+   "塞纳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "THETAUSDT",
+  "base": "THETA",
+  "zh": "",
+  "en": "Theta",
+  "pinyin": "xita",
+  "initials": "xt",
+  "aliases": [
+   "西塔"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TIAUSDT",
+  "base": "TIA",
+  "zh": "天体",
+  "en": "Celestia",
+  "pinyin": "tianti",
+  "initials": "tt",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "TKOUSDT",
+  "base": "TKO",
+  "zh": "",
+  "en": "Tokocrypto",
+  "pinyin": "quanwang",
+  "initials": "qw",
+  "aliases": [
+   "拳王"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TLMUSDT",
+  "base": "TLM",
+  "zh": "",
+  "en": "Alien Worlds",
+  "pinyin": "waixingshijie",
+  "initials": "wxsj",
+  "aliases": [
+   "外星世界"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TMFBUSDT",
+  "base": "TMFB",
+  "zh": "三倍做多",
+  "en": "TMF",
+  "pinyin": "sanbeizuoduo",
+  "initials": "sbzd",
+  "aliases": [
+   "TMF"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "TNSRUSDT",
+  "base": "TNSR",
+  "zh": "",
+  "en": "Tensor",
+  "pinyin": "zhangliang",
+  "initials": "zl",
+  "aliases": [
+   "张量"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TOWNSUSDT",
+  "base": "TOWNS",
+  "zh": "",
+  "en": "Towns",
+  "pinyin": "chengzhen",
+  "initials": "cz",
+  "aliases": [
+   "城镇"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TQQQBUSDT",
+  "base": "TQQQB",
+  "zh": "纳指三倍",
+  "en": "TQQQ",
+  "pinyin": "nazhisanbei",
+  "initials": "nzsb",
+  "aliases": [
+   "TQQQ"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "TRBUSDT",
+  "base": "TRB",
+  "zh": "",
+  "en": "Tellor",
+  "pinyin": "teluo",
+  "initials": "tl",
+  "aliases": [
+   "特洛"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TREEUSDT",
+  "base": "TREE",
+  "zh": "",
+  "en": "Treehouse",
+  "pinyin": "shubi",
+  "initials": "sb",
+  "aliases": [
+   "树币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TRUMPUSDT",
+  "base": "TRUMP",
+  "zh": "",
+  "en": "Official Trump",
+  "pinyin": "telangpu",
+  "initials": "tlp",
+  "aliases": [
+   "特朗普"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TRXUSDT",
+  "base": "TRX",
+  "zh": "波场",
+  "en": "TRON",
+  "pinyin": "bochang",
+  "initials": "bc",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "TSLABUSDT",
+  "base": "TSLAB",
+  "zh": "特斯拉",
+  "en": "Tesla",
+  "pinyin": "tesila",
+  "initials": "tsl",
+  "aliases": [
+   "TSLA"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "TSMBUSDT",
+  "base": "TSMB",
+  "zh": "台积电",
+  "en": "TSMC",
+  "pinyin": "taijidian",
+  "initials": "tjd",
+  "aliases": [
+   "TSM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "TSTUSDT",
+  "base": "TST",
+  "zh": "",
+  "en": "Test",
+  "pinyin": "ceshibi",
+  "initials": "csb",
+  "aliases": [
+   "测试币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TTWOBUSDT",
+  "base": "TTWOB",
+  "zh": "互动软件",
+  "en": "Take-Two Interactive",
+  "pinyin": "hudongruanjian",
+  "initials": "hdrj",
+  "aliases": [
+   "TTWO"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "TURBOUSDT",
+  "base": "TURBO",
+  "zh": "",
+  "en": "Turbo",
+  "pinyin": "wolun",
+  "initials": "wl",
+  "aliases": [
+   "涡轮"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TURTLEUSDT",
+  "base": "TURTLE",
+  "zh": "",
+  "en": "Turtle",
+  "pinyin": "wugui",
+  "initials": "wg",
+  "aliases": [
+   "乌龟"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TUSDUSDT",
+  "base": "TUSD",
+  "zh": "",
+  "en": "TrueUSD",
+  "pinyin": "zhenmeiyuan",
+  "initials": "zmy",
+  "aliases": [
+   "真美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TUTUSDT",
+  "base": "TUT",
+  "zh": "",
+  "en": "Tutorial",
+  "pinyin": "tutankameng",
+  "initials": "ttkm",
+  "aliases": [
+   "图坦卡蒙"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "TWTUSDT",
+  "base": "TWT",
+  "zh": "",
+  "en": "Trust Wallet Token",
+  "pinyin": "xintuoqianbao",
+  "initials": "xtqb",
+  "aliases": [
+   "信托钱包"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "UUSDT",
+  "base": "U",
+  "zh": "",
+  "en": "United Stables",
+  "pinyin": "lianhebi",
+  "initials": "lhb",
+  "aliases": [
+   "联合币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "UMAUSDT",
+  "base": "UMA",
+  "zh": "",
+  "en": "UMA",
+  "pinyin": "wuma",
+  "initials": "wm",
+  "aliases": [
+   "乌马"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "UNIUSDT",
+  "base": "UNI",
+  "zh": "独角兽",
+  "en": "Uniswap",
+  "pinyin": "dujiaoshou",
+  "initials": "djs",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "USARBUSDT",
+  "base": "USARB",
+  "zh": "美国稀土",
+  "en": "USA Rare Earth",
+  "pinyin": "meiguoxitu",
+  "initials": "mgxt",
+  "aliases": [
+   "USAR"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "USD1USDT",
+  "base": "USD1",
+  "zh": "",
+  "en": "USD1",
+  "pinyin": "meiyuanyihao",
+  "initials": "myyh",
+  "aliases": [
+   "美元一号"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "USDCUSDT",
+  "base": "USDC",
+  "zh": "",
+  "en": "USD Coin",
+  "pinyin": "meiyuanbi",
+  "initials": "myb",
+  "aliases": [
+   "美元币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "USDEUSDT",
+  "base": "USDE",
+  "zh": "",
+  "en": "Ethena USDe",
+  "pinyin": "yimeiyuan",
+  "initials": "ymy",
+  "aliases": [
+   "乙美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "USDEBUSDT",
+  "base": "USDEB",
+  "zh": "",
+  "en": "USDEB",
+  "pinyin": "",
+  "initials": "",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "USDSUSDT",
+  "base": "USDS",
+  "zh": "",
+  "en": "USDS",
+  "pinyin": "tiankongmeiyuan",
+  "initials": "tkmy",
+  "aliases": [
+   "天空美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "USTCUSDT",
+  "base": "USTC",
+  "zh": "",
+  "en": "TerraClassicUSD",
+  "pinyin": "tailajingdianmeiyuan",
+  "initials": "tljdmy",
+  "aliases": [
+   "泰拉经典美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "USUALUSDT",
+  "base": "USUAL",
+  "zh": "",
+  "en": "Usual",
+  "pinyin": "xunchang",
+  "initials": "xc",
+  "aliases": [
+   "寻常"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "UVXYBUSDT",
+  "base": "UVXYB",
+  "zh": "波动率",
+  "en": "UVXY",
+  "pinyin": "bodonglv",
+  "initials": "bdl",
+  "aliases": [
+   "UVXY"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "VANAUSDT",
+  "base": "VANA",
+  "zh": "",
+  "en": "Vana",
+  "pinyin": "wana",
+  "initials": "wn",
+  "aliases": [
+   "瓦纳"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "VETUSDT",
+  "base": "VET",
+  "zh": "唯链",
+  "en": "VeChain",
+  "pinyin": "weilian",
+  "initials": "wl",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "VIRTUALUSDT",
+  "base": "VIRTUAL",
+  "zh": "",
+  "en": "Virtuals",
+  "pinyin": "xuni",
+  "initials": "xn",
+  "aliases": [
+   "虚拟"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "VSTBUSDT",
+  "base": "VSTB",
+  "zh": "维斯塔",
+  "en": "Vistra",
+  "pinyin": "weisita",
+  "initials": "wst",
+  "aliases": [
+   "VST"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "VTHOUSDT",
+  "base": "VTHO",
+  "zh": "",
+  "en": "VeThor",
+  "pinyin": "weilianqiti",
+  "initials": "wlqt",
+  "aliases": [
+   "唯链气体"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WUSDT",
+  "base": "W",
+  "zh": "",
+  "en": "Wormhole",
+  "pinyin": "chongdong",
+  "initials": "cd",
+  "aliases": [
+   "虫洞"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WALUSDT",
+  "base": "WAL",
+  "zh": "",
+  "en": "Walrus",
+  "pinyin": "haixiang",
+  "initials": "hx",
+  "aliases": [
+   "海象"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WAXPUSDT",
+  "base": "WAXP",
+  "zh": "",
+  "en": "WAX",
+  "pinyin": "labi",
+  "initials": "lb",
+  "aliases": [
+   "蜡币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WBETHUSDT",
+  "base": "WBETH",
+  "zh": "",
+  "en": "Wrapped Beacon ETH",
+  "pinyin": "fengzhuangyitai",
+  "initials": "fzyt",
+  "aliases": [
+   "封装以太"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WBTCUSDT",
+  "base": "WBTC",
+  "zh": "",
+  "en": "Wrapped Bitcoin",
+  "pinyin": "fengzhuangbitebi",
+  "initials": "fzbtb",
+  "aliases": [
+   "封装比特币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WCTUSDT",
+  "base": "WCT",
+  "zh": "",
+  "en": "WalletConnect",
+  "pinyin": "lianjieqianbao",
+  "initials": "ljqb",
+  "aliases": [
+   "连接钱包"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WDCBUSDT",
+  "base": "WDCB",
+  "zh": "西部数据",
+  "en": "Western Digital",
+  "pinyin": "xibushuju",
+  "initials": "xbsj",
+  "aliases": [
+   "WDC"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "WENBUSDT",
+  "base": "WENB",
+  "zh": "温迪",
+  "en": "Wendy’s",
+  "pinyin": "wendi",
+  "initials": "wd",
+  "aliases": [
+   "WEN"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "WIFUSDT",
+  "base": "WIF",
+  "zh": "",
+  "en": "dogwifhat",
+  "pinyin": "maozigou",
+  "initials": "mzg",
+  "aliases": [
+   "帽子狗"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WINUSDT",
+  "base": "WIN",
+  "zh": "",
+  "en": "WINkLink",
+  "pinyin": "yingbi",
+  "initials": "yb",
+  "aliases": [
+   "赢币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WLDUSDT",
+  "base": "WLD",
+  "zh": "世界币",
+  "en": "Worldcoin",
+  "pinyin": "shijiebi",
+  "initials": "sjb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "WLFIUSDT",
+  "base": "WLFI",
+  "zh": "",
+  "en": "World Liberty Financial",
+  "pinyin": "shijieziyoujinrong",
+  "initials": "sjzyjr",
+  "aliases": [
+   "世界自由金融"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "WOOUSDT",
+  "base": "WOO",
+  "zh": "",
+  "en": "WOO",
+  "pinyin": "wubi",
+  "initials": "wb",
+  "aliases": [
+   "乌币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XAIUSDT",
+  "base": "XAI",
+  "zh": "",
+  "en": "Xai",
+  "pinyin": "aikesiyouxi",
+  "initials": "aksyx",
+  "aliases": [
+   "艾克斯游戏"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XAUTUSDT",
+  "base": "XAUT",
+  "zh": "",
+  "en": "Tether Gold",
+  "pinyin": "taidahuangjin",
+  "initials": "tdhj",
+  "aliases": [
+   "泰达黄金"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XECUSDT",
+  "base": "XEC",
+  "zh": "",
+  "en": "eCash",
+  "pinyin": "dianzixianjin",
+  "initials": "dzxj",
+  "aliases": [
+   "电子现金"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XIAOMIBUSDT",
+  "base": "XIAOMIB",
+  "zh": "小米",
+  "en": "Xiaomi",
+  "pinyin": "xiaomi",
+  "initials": "xm",
+  "aliases": [
+   "XIAOMI"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "XLMUSDT",
+  "base": "XLM",
+  "zh": "恒星币",
+  "en": "Stellar",
+  "pinyin": "hengxingbi",
+  "initials": "hxb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "XNOUSDT",
+  "base": "XNO",
+  "zh": "",
+  "en": "Nano",
+  "pinyin": "nami",
+  "initials": "nm",
+  "aliases": [
+   "纳米"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XPLUSDT",
+  "base": "XPL",
+  "zh": "",
+  "en": "Plasma",
+  "pinyin": "denglizi",
+  "initials": "dlz",
+  "aliases": [
+   "等离子"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XRPUSDT",
+  "base": "XRP",
+  "zh": "瑞波币",
+  "en": "Ripple",
+  "pinyin": "ruibobi",
+  "initials": "rbb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "XTZUSDT",
+  "base": "XTZ",
+  "zh": "",
+  "en": "Tezos",
+  "pinyin": "tesuosi",
+  "initials": "tss",
+  "aliases": [
+   "特所思"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XUSDUSDT",
+  "base": "XUSD",
+  "zh": "",
+  "en": "Extra USD",
+  "pinyin": "ewaimeiyuan",
+  "initials": "ewmy",
+  "aliases": [
+   "额外美元"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XVGUSDT",
+  "base": "XVG",
+  "zh": "",
+  "en": "Verge",
+  "pinyin": "weilibi",
+  "initials": "wlb",
+  "aliases": [
+   "维理币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "XVSUSDT",
+  "base": "XVS",
+  "zh": "",
+  "en": "Venus",
+  "pinyin": "jinxing",
+  "initials": "jx",
+  "aliases": [
+   "金星"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "YBUSDT",
+  "base": "YB",
+  "zh": "",
+  "en": "Yield Basis",
+  "pinyin": "shouyibi",
+  "initials": "syb",
+  "aliases": [
+   "收益币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "YFIUSDT",
+  "base": "YFI",
+  "zh": "大姨夫",
+  "en": "yearn.finance",
+  "pinyin": "dayifu",
+  "initials": "dyf",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "YGGUSDT",
+  "base": "YGG",
+  "zh": "",
+  "en": "Yield Guild",
+  "pinyin": "gonghui",
+  "initials": "gh",
+  "aliases": [
+   "公会"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZAMAUSDT",
+  "base": "ZAMA",
+  "zh": "",
+  "en": "Zama",
+  "pinyin": "zhama",
+  "initials": "zm",
+  "aliases": [
+   "扎马"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZBTUSDT",
+  "base": "ZBT",
+  "zh": "",
+  "en": "ZEROBASE",
+  "pinyin": "lingji",
+  "initials": "lj",
+  "aliases": [
+   "零基"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZECUSDT",
+  "base": "ZEC",
+  "zh": "大零币",
+  "en": "Zcash",
+  "pinyin": "dalingbi",
+  "initials": "dlb",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "ZENUSDT",
+  "base": "ZEN",
+  "zh": "",
+  "en": "Horizen",
+  "pinyin": "chanbi",
+  "initials": "cb",
+  "aliases": [
+   "禅币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZHIPUBUSDT",
+  "base": "ZHIPUB",
+  "zh": "智谱",
+  "en": "Zhipu AI",
+  "pinyin": "zhipu",
+  "initials": "zp",
+  "aliases": [
+   "ZHIPU"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ZHONGJIBUSDT",
+  "base": "ZHONGJIB",
+  "zh": "中际旭创",
+  "en": "Zhongji",
+  "pinyin": "zhongjixuchuang",
+  "initials": "zjxc",
+  "aliases": [
+   "ZHONGJI"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ZILUSDT",
+  "base": "ZIL",
+  "zh": "",
+  "en": "Zilliqa",
+  "pinyin": "jilebi",
+  "initials": "jlb",
+  "aliases": [
+   "极乐币"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZKUSDT",
+  "base": "ZK",
+  "zh": "",
+  "en": "ZKsync",
+  "pinyin": "lingzhishi",
+  "initials": "lzs",
+  "aliases": [
+   "零知识"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZKCUSDT",
+  "base": "ZKC",
+  "zh": "",
+  "en": "Boundless",
+  "pinyin": "lingzhishijisuan",
+  "initials": "lzsjs",
+  "aliases": [
+   "零知识计算"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZKPUSDT",
+  "base": "ZKP",
+  "zh": "",
+  "en": "zkPass",
+  "pinyin": "lingzhishizhengming",
+  "initials": "lzszm",
+  "aliases": [
+   "零知识证明"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZMBUSDT",
+  "base": "ZMB",
+  "zh": "祖姆",
+  "en": "Zoom",
+  "pinyin": "zumu",
+  "initials": "zm",
+  "aliases": [
+   "ZM"
+  ],
+  "stock": true
+ },
+ {
+  "symbol": "ZROUSDT",
+  "base": "ZRO",
+  "zh": "",
+  "en": "LayerZero",
+  "pinyin": "lingceng",
+  "initials": "lc",
+  "aliases": [
+   "零层"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "ZRXUSDT",
+  "base": "ZRX",
+  "zh": "",
+  "en": "0x",
+  "pinyin": "lingcha",
+  "initials": "lc",
+  "aliases": [
+   "零叉"
+  ],
+  "stock": false
+ },
+ {
+  "symbol": "币安人生USDT",
+  "base": "币安人生",
+  "zh": "币安人生",
+  "en": "Binance Life",
+  "pinyin": "bianrensheng",
+  "initials": "bars",
+  "aliases": [],
+  "stock": false
+ },
+ {
+  "symbol": "牛来USDT",
+  "base": "牛来",
+  "zh": "牛来",
+  "en": "Niu Lai",
+  "pinyin": "niulai",
+  "initials": "nl",
+  "aliases": [],
+  "stock": false
+ }
 ]

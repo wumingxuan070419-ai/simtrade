@@ -8,6 +8,10 @@ struct SettingsView: View {
     @EnvironmentObject var coinInfo: CoinInfoStore
     @ObservedObject var endpoints = EndpointManager.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var checkingUpdate = false
+    @State private var updateText: String? = nil
+    @State private var newerVersion: String? = nil
     @State private var feeText = ""
     @State private var oldPassword = ""
     @State private var newPassword = ""
@@ -38,6 +42,8 @@ struct SettingsView: View {
                 if let message {
                     Text(message)
                         .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(13)
                         .solidCard(cornerRadius: 14)
@@ -121,6 +127,8 @@ struct SettingsView: View {
                     message = "昵称已保存"
                 }
                 .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
             }
             .padding(.vertical, 12)
         }
@@ -217,6 +225,8 @@ struct SettingsView: View {
                 }
             }
             .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
         }
         .padding(.vertical, 12)
         footnote("默认 0.10%。合约手续费固定为仓位价值的 0.05%，开平各一次。")
@@ -334,6 +344,47 @@ struct SettingsView: View {
             message = "图片缓存已清除，图标会重新加载"
         }
         rowDivider
+        Button { checkUpdate() } label: {
+            HStack {
+                Text(checkingUpdate ? "检查更新中…" : "检查更新")
+                    .font(UI.body).foregroundStyle(.primary)
+                Spacer()
+                if let newerVersion {
+                    Text("有新版 \(newerVersion)")
+                        .font(UI.smallBold).foregroundStyle(.orange).noWrap()
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .padding(.vertical, 12)
+        .disabled(checkingUpdate)
+        if let updateText {
+            Text(updateText)
+                .font(.caption)
+                .foregroundStyle(newerVersion == nil ? Color.secondary : Color.orange)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+        }
+        if newerVersion != nil {
+            Button {
+                if let url = URL(string: "https://github.com/wumingxuan070419-ai/tidex/releases") {
+                    openURL(url)
+                }
+            } label: {
+                Text("打开仓库下载新版")
+                    .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+        }
+        rowDivider
         valueRow("版本", "\(version) (\(build))")
         footnote("数据来源：行情与K线来自币安公开接口，币种图标与简介来自 CoinGecko。账号和交易数据只存在这台手机的 App 沙盒里，密码哈希保存，不联网上传，不用 iCloud，系统备份已关闭。卸载 App 后全部消失。")
     }
@@ -369,7 +420,7 @@ struct SettingsView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .padding(.vertical, 12)
     }
 
@@ -388,6 +439,65 @@ struct SettingsView: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 10)
+    }
+
+    /// 检查更新：查仓库最新 Release 与当前版本比对。
+    /// 有新版显示版本号并可点开仓库；连不上如实说，不假装已是最新。
+    private func checkUpdate() {
+        guard !checkingUpdate else { return }
+        checkingUpdate = true
+        updateText = nil
+        newerVersion = nil
+        let current = version
+        Task { @MainActor in
+            defer { checkingUpdate = false }
+            guard let url = URL(string:
+                "https://api.github.com/repos/wumingxuan070419-ai/tidex/releases/latest")
+            else {
+                updateText = "检查更新失败，稍后再试"
+                return
+            }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            request.setValue("application/vnd.github+json",
+                             forHTTPHeaderField: "Accept")
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse,
+                      http.statusCode == 200,
+                      let json = try JSONSerialization.jsonObject(with: data)
+                          as? [String: Any],
+                      let tag = json["tag_name"] as? String else {
+                    updateText = "检查更新失败（GitHub 没返回版本信息），稍后再试"
+                    return
+                }
+                let latest = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+                if Self.isNewer(latest, than: current) {
+                    newerVersion = latest
+                    updateText = "有新版 \(latest)（当前 \(current)），点下面打开仓库下载"
+                    Haptics.success()
+                } else {
+                    updateText = "已是最新版（当前 \(current)）"
+                }
+            } catch {
+                updateText = "连不上 GitHub，检查网络后再试（不代表没有新版）"
+                Haptics.error()
+            }
+        }
+    }
+
+    private static func isNewer(_ latest: String, than current: String) -> Bool {
+        func parts(_ value: String) -> [Int] {
+            value.split(separator: ".").map { Int($0) ?? 0 }
+        }
+        let a = parts(latest)
+        let b = parts(current)
+        for i in 0..<max(a.count, b.count) {
+            let x = i < a.count ? a[i] : 0
+            let y = i < b.count ? b[i] : 0
+            if x != y { return x > y }
+        }
+        return false
     }
 
     private func latencyText(name: String, latencyMs: Double?) -> String {
@@ -428,12 +538,13 @@ struct LockGateView: View {
             } label: {
                 Text(authenticating ? "验证中…" : "解锁")
                     .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(.black)
                     .frame(maxWidth: 220)
                     .padding(.vertical, 13)
+                    .background(Color.cyan, in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(RoundedRectangle(cornerRadius: 12))
             }
-            .buttonStyle(.plain)
-            .background(Color.cyan, in: RoundedRectangle(cornerRadius: 12))
-            .foregroundStyle(.black)
+            .buttonStyle(PressableButtonStyle())
             .disabled(authenticating)
             Button("退出登录") {
                 appStore.logout()

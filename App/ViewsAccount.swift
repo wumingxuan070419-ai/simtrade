@@ -110,7 +110,7 @@ struct OrdersView: View {
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
         .padding(.horizontal, 16)
     }
@@ -119,12 +119,10 @@ struct OrdersView: View {
         HStack(spacing: 10) {
             UnderlineTabs(titles: ["持仓", "当前委托", "历史订单"],
                           selected: $segment)
-            HStack(spacing: 4) {
+            HStack(spacing: 14) {
                 scopeButton("现货", selected: !isContract) { isContract = false }
                 scopeButton("合约", selected: isContract) { isContract = true }
             }
-            .padding(3)
-            .background(Color.primary.opacity(0.06), in: Capsule())
         }
         .padding(.horizontal, 16)
     }
@@ -133,19 +131,19 @@ struct OrdersView: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: selected ? .bold : .regular))
+                .font(.system(size: 13, weight: selected ? .bold : .regular))
                 .noWrap()
-                .padding(.horizontal, 11).padding(.vertical, 5)
-                .background(selected ? Theme.cyan : Color.clear,
-                            in: Capsule())
-                .foregroundStyle(selected ? .white : .secondary)
+                .foregroundStyle(selected ? Theme.cyan : .secondary)
+                .padding(.vertical, 5)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var filterRow: some View {
-        HStack(spacing: 8) {
+        VStack(spacing: 8) {
             SearchField(text: $search)
+            HStack(spacing: 18) {
             Menu {
                 ForEach(["全部", "买入", "卖出", "多", "空", "市价", "限价",
                          "止盈", "止损", "强平"], id: \.self) { item in
@@ -161,10 +159,13 @@ struct OrdersView: View {
             } label: {
                 filterPill(timeFilter)
             }
+            Spacer()
+            }
         }
         .padding(.horizontal, 16)
     }
 
+    /// 筛选按钮无外层底色，只留文字+箭头，整块可点。
     private func filterPill(_ title: String) -> some View {
         HStack(spacing: 3) {
             Text(title).font(UI.smallBold).noWrap()
@@ -172,9 +173,8 @@ struct OrdersView: View {
                 .font(.system(size: 9, weight: .bold))
         }
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 10).padding(.vertical, 9)
-        .background(Color.primary.opacity(0.05),
-                    in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 4).padding(.vertical, 6)
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -465,7 +465,7 @@ struct AssetsView: View {
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             NavigationLink {
                 SettingsView()
             } label: {
@@ -474,7 +474,7 @@ struct AssetsView: View {
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -485,8 +485,7 @@ struct AssetsView: View {
             HStack(alignment: .center, spacing: 10) {
                 Text(hideAmounts ? "••••••" : Fmt.money(equity))
                     .font(.system(size: 33, weight: .bold).monospacedDigit())
-                    .contentTransition(.numericText())
-                    .animation(.easeOut(duration: 0.25), value: equity)
+                    .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
                 ChangeBadge(text: Fmt.pct(totalPct), value: totalPnL,
@@ -514,14 +513,16 @@ struct AssetsView: View {
                         .font(.system(size: 15, weight: .bold))
                     Text("划转").font(.system(size: 16, weight: .bold))
                 }
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
+                .background(LinearGradient(
+                    colors: [Theme.cyan,
+                             Color(red: 0.10, green: 0.45, blue: 0.98)],
+                    startPoint: .leading, endPoint: .trailing),
+                    in: RoundedRectangle(cornerRadius: 13))
+                .contentShape(RoundedRectangle(cornerRadius: 13))
             }
-            .buttonStyle(.plain)
-            .background(LinearGradient(
-                colors: [Theme.cyan, Color(red: 0.10, green: 0.45, blue: 0.98)],
-                startPoint: .leading, endPoint: .trailing),
-                in: RoundedRectangle(cornerRadius: 13))
-            .foregroundStyle(.white)
+            .buttonStyle(PressableButtonStyle())
             NavigationLink {
                 PnLAnalysisView()
             } label: {
@@ -537,7 +538,7 @@ struct AssetsView: View {
                     .stroke(Theme.gold.opacity(0.45), lineWidth: 0.9))
                 .foregroundStyle(Theme.gold)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 

@@ -60,6 +60,7 @@ struct EquityChartView: View {
                 }
                 Spacer()
             }
+            .frame(height: 16)
             if points.count < 2 {
                 placeholderChart
             } else {
@@ -86,7 +87,7 @@ struct EquityChartView: View {
 
     /// 记录不够时的设计稿式占位：虚线网格 + 发光平线 + 说明，不编走势数据。
     private var placeholderChart: some View {
-        ZStack {
+        VStack(spacing: 2) {
             Canvas { context, size in
                 let plotH: CGFloat = max(size.height - 18, 10)
                 for i in 0...3 {
@@ -123,10 +124,10 @@ struct EquityChartView: View {
                     .foregroundColor(.secondary),
                     at: CGPoint(x: size.width - 14, y: plotH + 9))
             }
+            // 提示文字放曲线下方，不盖住曲线
             Text("记录积累中，交易一段时间后显示真实走势")
-                .font(.caption).foregroundStyle(.secondary)
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(.ultraThinMaterial, in: Capsule())
+                .font(.caption2).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(height: height)
     }
@@ -283,7 +284,7 @@ struct EquityRangePicker: View {
                                     in: Capsule())
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
                 .foregroundStyle(range == item ? Color.white : Color.secondary)
             }
         }

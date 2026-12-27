@@ -20,6 +20,7 @@
   var drawingIds = [];
   var positionLineIds = [];
   var needMoreSent = false;
+  var pricePrecision = 2;
 
   function post(type, payload) {
     try {
@@ -48,11 +49,18 @@
           last: { upColor: up, downColor: down, noChangeColor: '#888888' }
         },
         tooltip: {
-          text: { color: text }
+          // v1.8.0：开高低收/时间不在图内显示（会盖蜡烛），
+          // 长按十字时由原生侧在图表上方单独一行显示
+          showRule: 'none',
+          text: { color: text, size: 10 }
         }
       },
       indicator: {
-        tooltip: { text: { color: text } }
+        tooltip: {
+          showRule: 'always',
+          offsetLeft: 6, offsetTop: 4, offsetRight: 4, offsetBottom: 2,
+          text: { color: text, size: 10 }
+        }
       },
       xAxis: {
         axisLine: { color: grid },
@@ -87,6 +95,19 @@
           post('needMore');
         }
       });
+      chart.subscribeAction('onCrosshairChange', function (data) {
+        var k = data && data.kLineData;
+        if (!k) { post('crosshair', { text: '' }); return; }
+        var d = new Date(k.timestamp);
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+        function fmt(v) { return Number(v).toFixed(pricePrecision); }
+        var text = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' +
+          pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+          '  开 ' + fmt(k.open) + '  高 ' + fmt(k.high) +
+          '  低 ' + fmt(k.low) + '  收 ' + fmt(k.close) +
+          '  量 ' + Number(k.volume).toFixed(2);
+        post('crosshair', { text: text });
+      });
       post('ready');
     },
     setData: function (data) {
@@ -103,9 +124,10 @@
       chart.applyMoreData(data, more);
       if (more) { needMoreSent = false; }
     },
-    setPrecision: function (pricePrecision) {
+    setPrecision: function (precision) {
+      pricePrecision = precision;
       if (!chart) return;
-      chart.setPriceVolumePrecision(pricePrecision, 2);
+      chart.setPriceVolumePrecision(precision, 2);
     },
     setMainIndicator: function (name) {
       if (!chart || name === mainIndicator) return;
@@ -129,7 +151,7 @@
       });
       names.forEach(function (name) {
         if (!subPanes[name]) {
-          var paneId = chart.createIndicator(name, false, { height: 72 });
+          var paneId = chart.createIndicator(name, false, { height: 64 });
           if (paneId) { subPanes[name] = paneId; }
         }
       });

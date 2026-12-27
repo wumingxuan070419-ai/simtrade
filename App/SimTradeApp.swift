@@ -126,27 +126,37 @@ struct RootView: View {
     }
 }
 
+/// v1.8.0：彻底不用系统 TabView（真机系统栏会和自定义栏叠两层），
+/// 五个页面 ZStack 保活手工切换，只保留一套左右留边的圆角液态玻璃浮动栏；
+/// safeAreaInset 占位，页面底部留足空间不遮内容。
 struct MainTabView: View {
     @Binding var tab: Int
     var body: some View {
-        TabView(selection: $tab) {
-            HomeView(tab: $tab).tag(0)
-            MarketView(tab: $tab).tag(1)
-            DetailView().tag(2)
-            OrdersView().tag(3)
-            AssetsView().tag(4)
+        ZStack {
+            page(0) { HomeView(tab: $tab) }
+            page(1) { MarketView(tab: $tab) }
+            page(2) { DetailView() }
+            page(3) { OrdersView() }
+            page(4) { AssetsView() }
         }
         .tint(Theme.cyan)
-        .toolbar(.hidden, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             TidexTabBar(tab: $tab)
         }
     }
+
+    @ViewBuilder
+    private func page<Content: View>(_ index: Int,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        content()
+            .opacity(tab == index ? 1 : 0)
+            .allowsHitTesting(tab == index)
+            .accessibilityHidden(tab != index)
+    }
 }
 
-/// 设计稿底栏：首页/行情/交易（中间突出圆钮）/订单/资产，液态玻璃。
-/// 系统 TabView 保留保活与状态，只隐藏系统栏换自定义栏；
-/// safeAreaInset 占位，内容不会被栏遮挡。
+/// 设计稿底栏：首页/行情/交易（中间突出圆钮）/订单/资产，
+/// 左右留边圆角液态玻璃浮动栏。
 struct TidexTabBar: View {
     @Binding var tab: Int
     @Environment(\.colorScheme) private var colorScheme
@@ -171,32 +181,35 @@ struct TidexTabBar: View {
             }
         }
         .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
         .background(barBackground)
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+            .stroke(LinearGradient(
+                colors: [Theme.cyan.opacity(0.40),
+                         Color.primary.opacity(0.10),
+                         Theme.gold.opacity(0.30)],
+                startPoint: .leading, endPoint: .trailing),
+                    lineWidth: 0.9)
+            .allowsHitTesting(false))
+        .shadow(color: Color.black.opacity(0.35), radius: 14, y: 4)
+        .padding(.horizontal, 14)
+        .padding(.top, 16)
+        .padding(.bottom, 6)
         .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     private var barBackground: some View {
-        ZStack {
+        Group {
             if #available(iOS 26.0, *) {
                 Rectangle().fill(.clear)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 0))
+                    .glassEffect(.regular, in: .rect(cornerRadius: 28))
             } else {
-                Rectangle().fill(.ultraThinMaterial)
-            }
-            VStack {
-                Rectangle()
-                    .fill(LinearGradient(
-                        colors: [Theme.cyan.opacity(0.35),
-                                 Color.primary.opacity(0.08),
-                                 Theme.gold.opacity(0.25)],
-                        startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 0.8)
-                Spacer()
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(.ultraThinMaterial)
             }
         }
-        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
     }
 
     private func tabButton(index: Int, title: String, icon: String) -> some View {
@@ -214,7 +227,7 @@ struct TidexTabBar: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var centerButton: some View {
@@ -241,9 +254,9 @@ struct TidexTabBar: View {
                     .foregroundStyle(tab == 2 ? Theme.cyan : Color.secondary)
             }
             .frame(maxWidth: .infinity)
-            .offset(y: -14)
+            .offset(y: -16)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 }

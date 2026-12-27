@@ -10,7 +10,6 @@ enum KlineWebViewPool {
     private static var pool: [String: WKWebView] = [:]
 
     static func prewarm() {
-        _ = webView(id: "detail")
         _ = webView(id: "full")
     }
 
@@ -42,6 +41,7 @@ struct KlineWebView: UIViewRepresentable {
     var subIndicators: [String]
     var positionLines: [(price: Double, label: String, color: String)]
     var onNeedMore: () async -> ([Candle], Bool)
+    var onCrosshair: ((String) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -54,6 +54,7 @@ struct KlineWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.onNeedMore = onNeedMore
+        context.coordinator.onCrosshair = onCrosshair
         context.coordinator.apply(symbol: symbol, interval: interval, candles: candles,
                                   redUp: redUp, dark: dark,
                                   mainIndicator: mainIndicator,
@@ -64,6 +65,7 @@ struct KlineWebView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         var onNeedMore: (() async -> ([Candle], Bool))? = nil
+        var onCrosshair: ((String) -> Void)? = nil
         var poolID = ""
         private weak var webView: WKWebView? = nil
         private var drawObserver: NSObjectProtocol? = nil
@@ -122,9 +124,13 @@ struct KlineWebView: UIViewRepresentable {
 
         nonisolated func userContentController(_ userContentController: WKUserContentController,
                                                didReceive message: WKScriptMessage) {
-            let type = (message.body as? [String: Any])?["type"] as? String
+            let body = message.body as? [String: Any]
+            let type = body?["type"] as? String
+            let crosshairText = body?["text"] as? String
             Task { @MainActor in
-                if type == "ready" {
+                if type == "crosshair" {
+                    self.onCrosshair?(crosshairText ?? "")
+                } else if type == "ready" {
                     self.pageReady = true
                     self.pending?()
                     self.pending = nil
@@ -261,7 +267,9 @@ enum KlineDrawCommand {
     static let notification = Notification.Name("tidex.klineDraw")
 }
 
-// MARK: - 全屏 K 线页
+// MARK: - 独立行情页（v1.8.0：交易页点 K线 图标进入）
+// K线高度至少占屏幕 60%，底部固定买入/卖出（现货）或开多/开空（合约），
+// 点了回交易页对应方向；双指缩放、左右拖动、左滑加载历史、横屏全屏保留。
 
 struct KlineFullView: View {
     @EnvironmentObject var appStore: AppStore
@@ -269,13 +277,20 @@ struct KlineFullView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("tidex.kline.mainIndicator") private var mainIndicator = "MA"
     @AppStorage("tidex.kline.subIndicators") private var subIndicatorsRaw = "VOL"
-    @State private var drawCommand = ""
+    @AppStorage("tidexTradeContract") private var tradeContract = false
+    @AppStorage("tidexSpotBuy") private var spotBuy = true
+    @AppStorage("tidexContractLong") private var contractLong = true
+    @State private var crosshairText = ""
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
     private var dark: Bool { (appStore.current?.appearance ?? "dark") != "light" }
+    /// 副图只允许 VOL/MACD/KDJ/RSI，最多两个；旧选择含 WR/OBV 自动过滤迁移。
     private var subIndicators: [String] {
-        subIndicatorsRaw.isEmpty ? [] : subIndicatorsRaw.split(separator: ",").map(String.init)
+        let allowed = ["VOL", "MACD", "KDJ", "RSI"]
+        let list = subIndicatorsRaw.split(separator: ",").map(String.init)
+            .filter { allowed.contains($0) }
+        return Array(list.prefix(2))
     }
     private var positionLines: [(price: Double, label: String, color: String)] {
         guard let account = appStore.current else { return [] }
@@ -292,40 +307,68 @@ struct KlineFullView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            header
-            periodRow
-            KlineWebView(poolID: "full",
-                         symbol: market.detailSymbol,
-                         interval: market.candleInterval,
-                         candles: market.candles,
-                         redUp: redUp,
-                         dark: dark,
-                         mainIndicator: mainIndicator,
-                         subIndicators: subIndicators,
-                         positionLines: positionLines,
-                         onNeedMore: { await market.loadMoreCandlesForChart() })
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            indicatorRows
-            drawRow
+        GeometryReader { geo in
+            let landscape = geo.size.width > geo.size.height
+            VStack(spacing: landscape ? 4 : 8) {
+                header(compact: landscape)
+                periodRow
+                crosshairLine
+                KlineWebView(poolID: "full",
+                             symbol: market.detailSymbol,
+                             interval: market.candleInterval,
+                             candles: market.candles,
+                             redUp: redUp,
+                             dark: dark,
+                             mainIndicator: mainIndicator,
+                             subIndicators: subIndicators,
+                             positionLines: positionLines,
+                             onNeedMore: { await market.loadMoreCandlesForChart() },
+                             onCrosshair: { crosshairText = $0 })
+                    .frame(height: max(geo.size.height * 0.60,
+                                       geo.size.height - (landscape ? 150 : 300)))
+                    .frame(maxWidth: .infinity)
+                indicatorRows
+                if !landscape { drawRow }
+                tradeButtons
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, landscape ? 6 : 10)
+            .padding(.bottom, landscape ? 6 : 12)
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
         .appBackground()
-        .onAppear { OrientationLock.requestLandscape() }
+        .onAppear {
+            OrientationLock.requestLandscape()
+            migrateSubIndicators()
+        }
         .onDisappear { OrientationLock.requestPortrait() }
     }
 
-    private var header: some View {
+    /// 旧版副图选择（含 WR/OBV 或超过两个）迁移过滤，只留合法前两个；
+    /// 全被过滤掉时回到默认 VOL。默认只开 MA + VOL。
+    private func migrateSubIndicators() {
+        let migrated = subIndicators
+        if migrated.isEmpty {
+            if !subIndicatorsRaw.isEmpty { subIndicatorsRaw = "VOL" }
+        } else if migrated.joined(separator: ",") != subIndicatorsRaw {
+            subIndicatorsRaw = migrated.joined(separator: ",")
+        }
+        if !["", "MA", "EMA", "BOLL", "SAR"].contains(mainIndicator) {
+            mainIndicator = "MA"
+        }
+    }
+
+    private func header(compact: Bool) -> some View {
         HStack(spacing: 10) {
             CoinIconView(symbol: market.detailSymbol, size: 28)
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(ticker?.base ?? "")/USDT")
-                    .font(.system(size: 16, weight: .bold))
-                Text(CoinAlias.displayName(market.detailSymbol,
-                                           custom: appStore.current?.customNames ?? [:]))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.system(size: 16, weight: .bold)).noWrap()
+                let name = CoinAlias.displayName(
+                    market.detailSymbol,
+                    custom: appStore.current?.customNames ?? [:])
+                if name != (ticker?.base ?? "") {
+                    Text(name).font(.caption2).foregroundStyle(.secondary).noWrap()
+                }
             }
             PriceText(value: ticker?.price ?? 0,
                       flashDirection: market.flash[market.detailSymbol] ?? 0,
@@ -334,17 +377,28 @@ struct KlineFullView: View {
             Text(Fmt.pct(ticker?.changePercent ?? 0))
                 .font(UI.num)
                 .foregroundStyle(Theme.changeColor(ticker?.changePercent ?? 0, redUp: redUp))
+                .noWrap()
             Spacer()
+            if !compact, let ticker {
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text("24h高 \(Fmt.price(ticker.high))  低 \(Fmt.price(ticker.low))")
+                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary).noWrap()
+                    Text("24h量 \(Fmt.compact(ticker.quoteVolume))")
+                        .font(.caption2.monospacedDigit()).foregroundStyle(.secondary).noWrap()
+                }
+            }
             if !market.isConnected {
-                Text("行情未连接").font(.caption.bold()).foregroundStyle(.orange)
+                Text("行情未连接").font(.caption.bold()).foregroundStyle(.orange).noWrap()
             }
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .bold))
-                    .padding(8)
-                    .background(Color.primary.opacity(0.08), in: Circle())
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .background(Color.primary.opacity(0.07), in: Circle())
+                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -358,18 +412,26 @@ struct KlineFullView: View {
                         market.setInterval(pair.0)
                     }
                 }
-                if let ticker {
-                    Text("24h高 \(Fmt.price(ticker.high))  低 \(Fmt.price(ticker.low))  量 \(Fmt.compact(ticker.quoteVolume))")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, 8)
-                }
             }
         }
     }
 
+    /// 开高低收/时间：平时隐藏（只占一行高度），长按十字时显示，不盖蜡烛。
+    private var crosshairLine: some View {
+        HStack {
+            Text(crosshairText.isEmpty ? "长按图表看开高低收" : crosshairText)
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(crosshairText.isEmpty
+                                 ? Color.secondary.opacity(0.55) : Color.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer()
+        }
+        .frame(height: 16)
+    }
+
     private var indicatorRows: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 5) {
             HStack(spacing: 6) {
                 Text("主图").font(.caption.bold()).foregroundStyle(.secondary)
                 ForEach(["", "MA", "EMA", "BOLL", "SAR"], id: \.self) { name in
@@ -381,11 +443,12 @@ struct KlineFullView: View {
             }
             HStack(spacing: 6) {
                 Text("副图").font(.caption.bold()).foregroundStyle(.secondary)
-                ForEach(["VOL", "MACD", "KDJ", "RSI", "WR", "OBV"], id: \.self) { name in
+                ForEach(["VOL", "MACD", "KDJ", "RSI"], id: \.self) { name in
                     chip(name, selected: subIndicators.contains(name)) {
                         toggleSub(name)
                     }
                 }
+                Text("最多两个").font(.caption2).foregroundStyle(.secondary)
                 Spacer()
             }
         }
@@ -400,8 +463,41 @@ struct KlineFullView: View {
             chip("清除画线", selected: false) { sendDraw("clear") }
             Spacer()
             Text("左滑到头加载更早数据")
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption2).foregroundStyle(.secondary).noWrap()
         }
+    }
+
+    /// 底部固定按钮：现货买入/卖出，合约开多/开空；点后回交易页对应方向。
+    private var tradeButtons: some View {
+        HStack(spacing: 10) {
+            tradeButton(title: tradeContract ? "开多" : "买入",
+                        color: Theme.up(redUp: redUp)) {
+                if tradeContract { contractLong = true } else { spotBuy = true }
+                dismiss()
+            }
+            tradeButton(title: tradeContract ? "开空" : "卖出",
+                        color: Theme.down(redUp: redUp)) {
+                if tradeContract { contractLong = false } else { spotBuy = false }
+                dismiss()
+            }
+        }
+    }
+
+    private func tradeButton(title: String, color: Color,
+                             action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            Haptics.tap()
+        } label: {
+            Text(title)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(color, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func chip(_ title: String, selected: Bool,
@@ -418,8 +514,9 @@ struct KlineFullView: View {
                                      : Color.primary.opacity(0.06),
                             in: Capsule())
                 .foregroundStyle(selected ? Color.cyan : Color.primary)
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func toggleSub(_ name: String) {
@@ -428,6 +525,7 @@ struct KlineFullView: View {
             list.remove(at: index)
         } else {
             list.append(name)
+            if list.count > 2 { list.removeFirst() } // 最多两个，顶掉最早的
         }
         subIndicatorsRaw = list.joined(separator: ",")
     }

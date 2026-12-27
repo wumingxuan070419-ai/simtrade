@@ -75,7 +75,7 @@ struct RankTabBar: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .foregroundStyle(selected == tab ? Color.primary : Color.secondary)
                 }
             }
@@ -103,7 +103,7 @@ struct FrozenRankList: View {
                         Button { onPick(symbol) } label: {
                             CompactTickerRow(ticker: ticker)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableButtonStyle())
                         Divider().padding(.leading, 44)
                     }
                 }
@@ -181,8 +181,10 @@ struct SearchField: View {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 13)).foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle())
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 11)

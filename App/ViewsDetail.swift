@@ -39,8 +39,8 @@ struct DetailView: View {
                         CoinIntroView(symbol: market.detailSymbol)
                     } else {
                         priceHeader
-                        intervalPicker
-                        klineCard
+                        // v1.8.0：删掉内嵌小K线，下单区一屏可见；
+                        // K线点顶部 K线 图标进独立行情页大图
                         if isContract {
                             ContractTradeView(
                                 onPickSymbol: { showSymbolPicker = true },
@@ -84,7 +84,7 @@ struct DetailView: View {
                 .foregroundStyle(.primary)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
             Text(isContract ? "永续" : "现货")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Theme.gold)
@@ -103,14 +103,19 @@ struct DetailView: View {
                     .foregroundStyle(.yellow)
                     .frame(width: 34, height: 34)
             }
-            .buttonStyle(.plain)
-            Button { showKline = true } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 34, height: 34)
+            .buttonStyle(PressableButtonStyle())
+            Button { showKline = true; Haptics.tap() } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                        .font(.system(size: 14, weight: .bold))
+                    Text("K线").font(.system(size: 13, weight: .bold)).noWrap()
+                }
+                .foregroundStyle(.cyan)
+                .padding(.horizontal, 11).padding(.vertical, 7)
+                .background(Theme.cyan.opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressableButtonStyle())
         }
     }
 
@@ -163,52 +168,6 @@ struct DetailView: View {
         }
     }
 
-    private var intervalPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
-                ForEach([("1m", "1分"), ("5m", "5分"), ("15m", "15分"),
-                         ("30m", "30分"), ("1h", "1时"), ("4h", "4时"),
-                         ("1d", "1日"), ("1w", "1周")], id: \.0) { pair in
-                    Button {
-                        market.setInterval(pair.0)
-                        Haptics.tap()
-                    } label: {
-                        Text(pair.1)
-                            .font(.system(size: 12,
-                                          weight: market.candleInterval == pair.0
-                                              ? .bold : .regular))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, 11).padding(.vertical, 6)
-                            .background(market.candleInterval == pair.0
-                                        ? Theme.cyan.opacity(0.20)
-                                        : Color.clear,
-                                        in: Capsule())
-                            .foregroundStyle(market.candleInterval == pair.0
-                                             ? Theme.cyan : Color.secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private var klineCard: some View {
-        KlineWebView(poolID: "detail",
-                     symbol: market.detailSymbol,
-                     interval: market.candleInterval,
-                     candles: market.candles,
-                     redUp: redUp,
-                     dark: (appStore.current?.appearance ?? "dark") != "light",
-                     mainIndicator: "MA",
-                     subIndicators: ["VOL"],
-                     positionLines: positionLines,
-                     onNeedMore: { await market.loadMoreCandlesForChart() })
-            .frame(height: isContract ? 190 : 260)
-            .padding(4)
-            .solidCard(cornerRadius: 16)
-    }
-
     private var introButton: some View {
         Button {
             detailTab = 1
@@ -220,7 +179,7 @@ struct DetailView: View {
                 .background(Color.cyan.opacity(0.16), in: Capsule())
                 .foregroundStyle(.cyan)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var backRow: some View {
@@ -229,8 +188,10 @@ struct DetailView: View {
         } label: {
             Label("返回行情", systemImage: "chevron.left")
                 .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private var depthAndTrades: some View {
@@ -328,7 +289,10 @@ struct DetailView: View {
 struct TradePanelView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
-    @State private var side: OrderSide = .buy
+    // K线页底部买入/卖出按钮写这个，回来直接是对应方向
+    @AppStorage("tidexSpotBuy") private var spotBuy = true
+    @State private var showTransfer = false
+    private var side: OrderSide { spotBuy ? .buy : .sell }
     @State private var type: OrderType = .market
     @State private var priceText = ""
     @State private var amountText = ""
@@ -355,11 +319,11 @@ struct TradePanelView: View {
             HStack(spacing: 10) {
                 sideButton("买入", selected: side == .buy,
                            color: Theme.up(redUp: account?.redUp ?? true)) {
-                    side = .buy; percent = 0; amountText = ""
+                    spotBuy = true; percent = 0; amountText = ""
                 }
                 sideButton("卖出", selected: side == .sell,
                            color: Theme.down(redUp: account?.redUp ?? true)) {
-                    side = .sell; percent = 0; amountText = ""
+                    spotBuy = false; percent = 0; amountText = ""
                 }
             }
             HStack(spacing: 6) {
@@ -382,6 +346,8 @@ struct TradePanelView: View {
                         if let price = ticker?.price { priceText = Fmt.price(price) }
                     }
                     .font(.caption.bold())
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
                 .padding(12)
                 .background(Color.primary.opacity(0.05),
@@ -424,22 +390,28 @@ struct TradePanelView: View {
             }
 
             Button {
-                if account?.confirmOrder == true { showConfirm = true }
+                if needsTransfer { showTransfer = true; Haptics.tap() }
+                else if account?.confirmOrder == true { showConfirm = true }
                 else { place() }
             } label: {
-                Text(buttonTitle)
+                Text(needsTransfer ? "划转资金" : buttonTitle)
                     .font(UI.bodyBold)
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
+                    .background(needsTransfer
+                                ? Theme.cyan
+                                : (side == .buy
+                                   ? Theme.up(redUp: account?.redUp ?? true)
+                                   : Theme.down(redUp: account?.redUp ?? true)),
+                                in: RoundedRectangle(cornerRadius: 14))
+                    .contentShape(RoundedRectangle(cornerRadius: 14))
             }
-            .buttonStyle(.plain)
-            .background(side == .buy ? Theme.up(redUp: account?.redUp ?? true)
-                                     : Theme.down(redUp: account?.redUp ?? true),
-                        in: RoundedRectangle(cornerRadius: 14))
-            .foregroundStyle(.white)
+            .buttonStyle(PressableButtonStyle())
         }
         .padding(14)
         .solidCard(cornerRadius: 16)
+        .sheet(isPresented: $showTransfer) { TransferView() }
         .confirmationDialog("确认下单？\(buttonTitle) \(amountText)",
                             isPresented: $showConfirm, titleVisibility: .visible) {
             Button("确认下单") { place() }
@@ -463,8 +435,9 @@ struct TradePanelView: View {
                 .background(selected ? color : Color.primary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 11))
                 .foregroundStyle(selected ? .white : .secondary)
+                .contentShape(RoundedRectangle(cornerRadius: 11))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func typeButton(_ title: String, _ value: OrderType) -> some View {
@@ -481,9 +454,13 @@ struct TradePanelView: View {
                                           : Color.primary.opacity(0.05),
                             in: Capsule())
                 .foregroundStyle(type == value ? Theme.cyan : .secondary)
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
     }
+
+    /// 现货可用为 0 还想买入：下单按钮变「划转资金」。
+    private var needsTransfer: Bool { side == .buy && availableCash <= 0 }
 
     private var buttonTitle: String {
         let base = ticker?.base ?? ""
@@ -610,6 +587,8 @@ struct CoinIntroView: View {
                         localMessage = "自定义中文名已保存，搜索能搜到"
                     }
                     .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
                 Text("当前显示名：\(CoinAlias.displayName(symbol, custom: appStore.current?.customNames ?? [:]))\(CoinAlias.isStock(symbol) ? " · 股票代币" : "")")
                     .font(UI.small).foregroundStyle(.secondary)
@@ -639,6 +618,8 @@ struct CoinIntroView: View {
                         }
                     }
                     .font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
                 ForEach((appStore.current?.priceAlerts ?? []).filter { $0.symbol == symbol }) { alert in
                     HStack(spacing: 8) {
@@ -647,6 +628,8 @@ struct CoinIntroView: View {
                         Spacer()
                         Button("删除") { appStore.removePriceAlert(alert.id) }
                             .font(UI.small).foregroundStyle(.red)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
                     }
                 }
                 Text("本地通知提醒。App 在后台时行情连接会断，可能收不到，回到 App 会补查。")
@@ -654,6 +637,8 @@ struct CoinIntroView: View {
             }
             if let localMessage {
                 Text(localMessage).font(UI.smallBold).foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .contentShape(Rectangle())
             }
             Text("数据来自 CoinGecko")
                 .font(.caption).foregroundStyle(.secondary)

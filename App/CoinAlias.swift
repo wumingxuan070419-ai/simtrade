@@ -40,13 +40,12 @@ enum CoinAlias {
     static func isStable(_ symbol: String) -> Bool {
         stableBases.contains(CoinInfoStore.base(of: symbol))
     }
-    /// 显示名：自定义中文名 > 内置中文名 > 英文名 > 代码。
+    /// 显示名：自定义中文名 > 通用中文名 > 代码。
+    /// v1.8.0：生硬直译名已从 zh 清掉（保留在 aliases 里供搜索），
+    /// 没有通用叫法的只显示代码，不再拿英文名凑数。
     static func displayName(_ symbol: String, custom: [String: String]) -> String {
         if let name = custom[symbol], !name.isEmpty { return name }
-        if let e = bySymbol[symbol] {
-            if !e.zh.isEmpty { return e.zh }
-            if !e.en.isEmpty { return e.en }
-        }
+        if let e = bySymbol[symbol], !e.zh.isEmpty { return e.zh }
         return CoinInfoStore.base(of: symbol)
     }
 
@@ -87,22 +86,32 @@ enum CoinAlias {
     }
 }
 
-/// 币种名 + 中文名 + 股票代币标签（各列表共用）。
+/// 币种名两行：第一行代码（不截断），第二行通用中文名（没有就不显示）。
 struct CoinNameLabel: View {
     @EnvironmentObject var appStore: AppStore
     var symbol: String
     var font: Font = UI.bodyBold
     var body: some View {
-        HStack(spacing: 5) {
-            Text("\(CoinInfoStore.base(of: symbol))/USDT").font(font).noWrap()
-            let name = CoinAlias.displayName(symbol, custom: appStore.current?.customNames ?? [:])
-            if name != CoinInfoStore.base(of: symbol) {
-                Text(name).font(UI.small).foregroundStyle(.secondary).noWrap()
+        let base = CoinInfoStore.base(of: symbol)
+        let name = CoinAlias.displayName(symbol,
+                                         custom: appStore.current?.customNames ?? [:])
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 5) {
+                Text("\(base)/USDT").font(font)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                if CoinAlias.isStock(symbol) {
+                    Text("股票代币").font(.caption2.bold()).foregroundStyle(.cyan)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Color.cyan.opacity(0.14), in: Capsule())
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
-            if CoinAlias.isStock(symbol) {
-                Text("股票代币").font(.caption2.bold()).foregroundStyle(.cyan)
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Color.cyan.opacity(0.14), in: Capsule()).noWrap()
+            if name != base {
+                Text(name).font(UI.small).foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
