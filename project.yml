@@ -28,32 +28,39 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wumingxuan.simtrade
         MARKETING_VERSION: "1.9.2"
-        CURRENT_PROJECT_VERSION: "18"
+        CURRENT_PROJECT_VERSION: "19"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     postBuildScripts:
       - name: Publish IPA to ipa-release branch (CI only)
         script: |
-          if [ "$GITHUB_ACTIONS" != "true" ] || [ "$CONFIGURATION" != "Release" ] || [ "$PLATFORM_NAME" != "iphoneos" ]; then
-            echo "Skip IPA publish (not CI Release iphoneos)"
+          echo "::warning::IPA publish check CONFIGURATION=$CONFIGURATION PLATFORM_NAME=$PLATFORM_NAME GITHUB_ACTIONS=$GITHUB_ACTIONS CI=$CI MARKETING_VERSION=$MARKETING_VERSION"
+          if [ "$CONFIGURATION" != "Release" ] || [ "$PLATFORM_NAME" != "iphoneos" ]; then
+            echo "Skip IPA publish (not Release iphoneos)"
             exit 0
           fi
-          set -x
           cd "$SRCROOT"
+          VERSION="$MARKETING_VERSION"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(grep 'MARKETING_VERSION' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          fi
           rm -rf .ipa-stage
           mkdir -p .ipa-stage/Payload
           cp -R "$BUILT_PRODUCTS_DIR/$FULL_PRODUCT_NAME" .ipa-stage/Payload/
-          (cd .ipa-stage && zip -qr "../TIDEX-v${MARKETING_VERSION}.ipa" Payload)
-          ls -lh "TIDEX-v${MARKETING_VERSION}.ipa"
+          (cd .ipa-stage && zip -qr "../TIDEX-v${VERSION}.ipa" Payload)
+          ls -lh "TIDEX-v${VERSION}.ipa"
           git config user.email "actions@github.com"
           git config user.name "github-actions"
           git checkout --orphan ipa-publish-tmp
           git rm -rf --cached . >/dev/null 2>&1 || true
-          git add -f "TIDEX-v${MARKETING_VERSION}.ipa"
-          git commit -m "TIDEX v${MARKETING_VERSION} IPA (CI auto publish)"
-          git push --force origin HEAD:refs/heads/ipa-release
-          echo "Published: https://raw.githubusercontent.com/wumingxuan070419-ai/tidex/ipa-release/TIDEX-v${MARKETING_VERSION}.ipa"
+          git add -f "TIDEX-v${VERSION}.ipa"
+          git commit -m "TIDEX v${VERSION} IPA (CI auto publish)"
+          PUSH_LOG=$(git push --force origin HEAD:refs/heads/ipa-release 2>&1)
+          PUSH_CODE=$?
+          echo "$PUSH_LOG"
+          echo "::warning::IPA publish push code=$PUSH_CODE log=$(echo "$PUSH_LOG" | tail -3 | tr '\n' ' ')"
+          exit 0
   SimTradeTests:
     type: bundle.unit-test
     platform: iOS
