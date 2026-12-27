@@ -9,6 +9,7 @@ struct DetailView: View {
     @State private var showSymbolPicker = false
     @State private var detailTab = 0 // 0 行情 1 简介
     @State private var showKline = false
+    @AppStorage("tidex.miniKline.show") private var showMiniKline = true
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -20,7 +21,7 @@ struct DetailView: View {
         for position in account.contractPositions where position.symbol == market.detailSymbol {
             lines.append((position.entryPrice, "开仓", "#22d3ee"))
             let liq = appStore.estimatedLiquidationPrice(position: position,
-                                                         prices: market.prices)
+                                                         prices: FuturesStore.shared.mergedPrices(spot: market.prices))
             if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
             if let tp = position.takeProfit { lines.append((tp, "止盈", "#2ebd85")) }
             if let sl = position.stopLoss { lines.append((sl, "止损", "#f6465d")) }
@@ -39,8 +40,7 @@ struct DetailView: View {
                         CoinIntroView(symbol: market.detailSymbol)
                     } else {
                         priceHeader
-                        // v1.8.0：删掉内嵌小K线，下单区一屏可见；
-                        // K线点顶部 K线 图标进独立行情页大图
+                        miniKlineCard
                         if isContract {
                             ContractTradeView(
                                 onPickSymbol: { showSymbolPicker = true },
@@ -56,6 +56,7 @@ struct DetailView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }
+            .bottomBarClearance()
             .appBackground()
             .navigationBarHidden(true)
             .sheet(isPresented: $showSymbolPicker) {
@@ -68,6 +69,74 @@ struct DetailView: View {
                 KlineFullView()
             }
         }
+    }
+
+    /// 内嵌小K线：价格下方约 200pt，可收起并记住；只显示蜡烛/MA/VOL/周期，
+    /// 不拦截页面滚动（allowsHitTesting 关闭，优先页面上下滑），
+    /// 点放大图标进独立大图页，与大图共用数据/周期/指标选择。
+    private var miniKlineCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("K线").font(UI.bodyBold)
+                ForEach([("1m", "1分"), ("5m", "5分"), ("15m", "15分"),
+                         ("30m", "30分"), ("1h", "1时"), ("4h", "4时"),
+                         ("1d", "1日"), ("1w", "1周")], id: \.0) { pair in
+                    Button {
+                        market.setInterval(pair.0)
+                        Haptics.tap()
+                    } label: {
+                        Text(pair.1)
+                            .font(.system(size: 11, weight: .semibold)).noWrap()
+                            .padding(.horizontal, 7).padding(.vertical, 4)
+                            .background(market.candleInterval == pair.0
+                                        ? Color.cyan.opacity(0.22)
+                                        : Color.primary.opacity(0.06),
+                                        in: Capsule())
+                            .foregroundStyle(market.candleInterval == pair.0
+                                             ? Color.cyan : Color.secondary)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                }
+                Spacer()
+                Button { showKline = true; Haptics.tap() } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.cyan)
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableButtonStyle())
+                Button {
+                    showMiniKline.toggle()
+                    Haptics.tap()
+                } label: {
+                    Image(systemName: showMiniKline ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableButtonStyle())
+            }
+            if showMiniKline {
+                KlineWebView(poolID: "mini",
+                             symbol: market.detailSymbol,
+                             interval: market.candleInterval,
+                             candles: market.candles,
+                             redUp: redUp,
+                             dark: (appStore.current?.appearance ?? "dark") != "light",
+                             mainIndicator: "MA",
+                             subIndicators: ["VOL"],
+                             positionLines: positionLines,
+                             onNeedMore: { await market.loadMoreCandlesForChart() })
+                    .frame(height: 200)
+                    .frame(maxWidth: .infinity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .padding(12)
+        .solidCard(cornerRadius: 16)
     }
 
     private var topBar: some View {
@@ -313,7 +382,7 @@ struct TradePanelView: View {
                 CoinIconView(symbol: symbol, size: 24)
                 Text("现货交易").font(UI.bodyBold)
                 Spacer()
-                Text("手续费 \(String(format: "%.2f", (account?.feeRate ?? 0.001) * 100))%")
+                Text("挂单 \(String(format: "%.3f", (account?.spotMakerRate ?? 0.001) * 100))% / 吃单 \(String(format: "%.3f", (account?.spotTakerRate ?? 0.001) * 100))%")
                     .font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
@@ -383,10 +452,15 @@ struct TradePanelView: View {
                 }
             }
 
+            if !market.filtersLoaded {
+                Text("精度/最小下单额校验未加载（exchangeInfo 没拉到），暂用默认校验")
+                    .font(.caption2).foregroundStyle(.orange)
+            }
             if let message {
                 Text(message)
                     .font(.footnote.bold())
                     .foregroundStyle(isError ? .red : .green)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Button {
@@ -412,10 +486,12 @@ struct TradePanelView: View {
         .padding(14)
         .solidCard(cornerRadius: 16)
         .sheet(isPresented: $showTransfer) { TransferView() }
-        .confirmationDialog("确认下单？\(buttonTitle) \(amountText)",
-                            isPresented: $showConfirm, titleVisibility: .visible) {
+        .confirmationDialog("确认下单？", isPresented: $showConfirm,
+                            titleVisibility: .visible) {
             Button("确认下单") { place() }
             Button("取消", role: .cancel) {}
+        } message: {
+            Text(confirmDetail)
         }
         .onAppear { fillPriceIfNeeded() }
         .onChange(of: symbol) { _, _ in
@@ -474,6 +550,20 @@ struct TradePanelView: View {
         }
     }
 
+    private var confirmDetail: String {
+        let amount: Double = Double(amountText) ?? 0
+        let price: Double = type == .market
+            ? (ticker?.price ?? 0) : (Double(priceText) ?? 0)
+        let isMaker: Bool = type == .limit
+        let rate: Double = isMaker ? (account?.spotMakerRate ?? 0.001)
+                                   : (account?.spotTakerRate ?? 0.001)
+        let notional: Double = side == .buy ? amount : amount * price
+        let fee: Double = notional * rate
+        let qty: Double = side == .buy
+            ? (price > 0 ? amount * (1 - rate) / price : 0) : amount
+        return "\(buttonTitle)\n价格 \(Fmt.price(price)) USDT\n数量 \(Fmt.qty(qty)) \(ticker?.base ?? "")\n手续费约 \(Fmt.money(fee)) USDT（\(isMaker ? "挂单" : "吃单")）\n预估强平价 --（现货无强平）"
+    }
+
     private func fillPriceIfNeeded() {
         if priceText.isEmpty, let price = ticker?.price, price > 0 {
             priceText = Fmt.price(price)
@@ -494,23 +584,30 @@ struct TradePanelView: View {
         let error: String?
         if type == .market {
             if side == .buy {
-                error = appStore.marketBuy(symbol: symbol, amountUSDT: amount, asks: market.asks)
+                error = appStore.marketBuy(symbol: symbol, amountUSDT: amount,
+                                           asks: market.asks,
+                                           filter: market.spotFilters[symbol])
             } else {
-                error = appStore.marketSell(symbol: symbol, quantity: amount, bids: market.bids)
+                error = appStore.marketSell(symbol: symbol, quantity: amount,
+                                            bids: market.bids,
+                                            filter: market.spotFilters[symbol])
             }
         } else {
             let price = Double(priceText) ?? 0
             error = appStore.placeConditional(
                 symbol: symbol, side: side, type: type, price: price,
                 amountUSDT: side == .buy ? amount : 0,
-                quantity: side == .sell ? amount : 0)
+                quantity: side == .sell ? amount : 0,
+                filter: market.spotFilters[symbol])
         }
         if let error {
             message = error
             isError = true
             Haptics.error()
         } else {
-            message = type == .market ? "成交成功" : "挂单成功，价格触及自动成交"
+            message = type == .market
+                ? (appStore.fillNote ?? "成交成功")
+                : "挂单成功，价格触及自动成交"
             isError = false
             Haptics.success()
             amountText = ""

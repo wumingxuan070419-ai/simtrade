@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct SimTradeApp: App {
@@ -45,13 +46,17 @@ struct RootView: View {
         }
         .preferredColorScheme(colorScheme)
         .onAppear {
+            UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
             KlineWebViewPool.prewarm()
+            FuturesStore.shared.start()
             market.start()
             coinInfo.start()
             let store = appStore
             let mkt = market
             market.onAggTrade = { symbol, price in
-                store.handleAggTrade(symbol: symbol, price: price, prices: mkt.prices)
+                store.handleAggTrade(
+                    symbol: symbol, price: price, prices: mkt.prices,
+                    markPrices: FuturesStore.shared.marks.mapValues { $0.markPrice })
             }
             syncPositionSymbols()
             catchUp()
@@ -71,7 +76,22 @@ struct RootView: View {
             }
         }
         .onChange(of: market.tickers) { _, _ in
-            appStore.onTick(prices: market.prices)
+            appStore.onTick(
+                prices: market.prices,
+                markPrices: FuturesStore.shared.marks.mapValues { $0.markPrice })
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: Notifier.detailNotification)) { note in
+            if let text = note.userInfo?["text"] as? String {
+                appStore.toast = text
+            }
+        }
+        .task {
+            // 资金费结算检查（真实费率记录+到点结算），每 10 秒一次
+            while !Task.isCancelled {
+                appStore.settleFunding(infos: FuturesStore.shared.marks)
+                try? await Task.sleep(nanoseconds: 10_000_000_000)
+            }
         }
         .onChange(of: appStore.currentUsername) { _, _ in
             unlocked = false
@@ -104,6 +124,8 @@ struct RootView: View {
         symbolSet.formUnion(account.contractOrders.filter { $0.status == .open }.map { $0.symbol })
         symbolSet.formUnion(account.contractPositions.map { $0.symbol })
         symbolSet.formUnion(account.holdings.filter { $0.value.quantity > 0 }.keys)
+        symbolSet.formUnion(account.conditionalOrders
+            .filter { $0.status == .open }.map { $0.symbol })
         let openSymbols = Array(symbolSet)
         guard !openSymbols.isEmpty else { return }
         let offline = Date().timeIntervalSince(account.lastActive)

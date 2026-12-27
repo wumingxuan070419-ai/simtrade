@@ -309,7 +309,7 @@ struct PnLAnalysisView: View {
             .map { EquityPoint(time: $0.time, equity: $0.equity - 10_000.0) }
     }
     private var totalPnL: Double {
-        (account?.equity(prices: market.prices) ?? 10_000) - 10_000.0
+        (account?.equity(prices: FuturesStore.shared.mergedPrices(spot: market.prices)) ?? 10_000) - 10_000.0
     }
 
     /// 每日盈亏：当天最后一个记录点 - 前一个有记录日的最后点。
@@ -366,6 +366,7 @@ struct PnLAnalysisView: View {
             .padding(.top, 8)
             .padding(.bottom, 28)
         }
+        .bottomBarClearance()
         .appBackground()
         .navigationTitle("盈亏分析")
         .navigationBarTitleDisplayMode(.inline)

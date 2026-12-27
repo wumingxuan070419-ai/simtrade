@@ -10,6 +10,8 @@ struct OrdersView: View {
     @State private var search = ""
     @State private var typeFilter = "全部"
     @State private var timeFilter = "全部"
+    @State private var selectedClosed: ClosedPosition? = nil
+    @State private var selectedTrade: TradeRecord? = nil
 
     private var account: UserAccount? { appStore.current }
     private func timeOK(_ date: Date) -> Bool {
@@ -92,8 +94,15 @@ struct OrdersView: View {
                 }
             }
             .padding(.top, 6)
+            .bottomBarClearance()
             .appBackground()
             .navigationBarHidden(true)
+            .sheet(item: $selectedClosed) { item in
+                ClosedDetailView(closedID: item.id)
+            }
+            .sheet(item: $selectedTrade) { trade in
+                TradeDetailView(trade: trade)
+            }
         }
     }
 
@@ -101,6 +110,20 @@ struct OrdersView: View {
         HStack {
             Text("订单").font(.system(size: 22, weight: .bold))
             Spacer()
+            NavigationLink {
+                ReviewView()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.system(size: 12, weight: .bold))
+                    Text("复盘").font(UI.smallBold).noWrap()
+                }
+                .foregroundStyle(.cyan)
+                .padding(.horizontal, 11).padding(.vertical, 7)
+                .background(Theme.cyan.opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(PressableButtonStyle())
             Button {
                 segment = 2
                 Haptics.tap()
@@ -244,13 +267,17 @@ struct OrdersView: View {
                                subtitle: "平仓和成交记录会显示在这里")
             }
             ForEach(filteredClosed) { closed in
-                closedRow(closed)
+                Button { selectedClosed = closed } label: {
+                    closedRow(closed)
+                }
+                .buttonStyle(PressableButtonStyle())
             }
             ForEach(historyContractOrders) { order in
                 ContractOrderRow(order: order)
             }
             ForEach(filteredTrades(account?.contractTrades ?? [])) { trade in
-                tradeRow(trade)
+                Button { selectedTrade = trade } label: { tradeRow(trade) }
+                    .buttonStyle(PressableButtonStyle())
             }
         } else {
             if historyOrders.isEmpty
@@ -263,7 +290,8 @@ struct OrdersView: View {
                 orderRow(order, cancellable: false)
             }
             ForEach(filteredTrades(account?.trades ?? [])) { trade in
-                tradeRow(trade)
+                Button { selectedTrade = trade } label: { tradeRow(trade) }
+                    .buttonStyle(PressableButtonStyle())
             }
         }
     }
@@ -421,7 +449,7 @@ struct AssetsView: View {
     @State private var showTransfer = false
 
     private var account: UserAccount? { appStore.current }
-    private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
+    private var equity: Double { account?.equity(prices: FuturesStore.shared.mergedPrices(spot: market.prices)) ?? 0 }
     private var totalPnL: Double { equity - 10_000 }
     private var totalPct: Double { totalPnL / 100.0 }
     private var redUp: Bool { account?.redUp ?? true }
@@ -449,6 +477,7 @@ struct AssetsView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }
+            .bottomBarClearance()
             .appBackground()
             .navigationBarHidden(true)
             .sheet(isPresented: $showTransfer) { TransferView() }
@@ -616,7 +645,7 @@ struct AssetsView: View {
     private var contractList: some View {
         VStack(alignment: .leading, spacing: 0) {
             contractRow("合约权益",
-                        account?.contractEquity(prices: market.prices) ?? 0)
+                        account?.contractEquity(prices: FuturesStore.shared.mergedPrices(spot: market.prices)) ?? 0)
             Divider().opacity(0.5)
             contractRow("可用", account?.contractCash ?? 0)
             Divider().opacity(0.5)

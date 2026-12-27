@@ -57,6 +57,7 @@ struct SpotOrder: Codable, Identifiable, Equatable {
     var createdAt: Date = Date()
     var filledAt: Date? = nil
     var avgPrice: Double? = nil
+    var note: String? = nil // v1.9 笔记（老数据没有）
 }
 
 struct Holding: Codable, Equatable {
@@ -78,6 +79,9 @@ struct TradeRecord: Codable, Identifiable, Equatable {
     var total: Double
     var time: Date = Date()
     var realizedPnL: Double? = nil // 已实现盈亏（老数据没有，显示 --）
+    var slippagePercent: Double? = nil // v1.9 市价滑点%（老数据没有）
+    var isMaker: Bool? = nil           // v1.9 true 挂单费 / false 吃单费
+    var note: String? = nil            // v1.9 笔记
 }
 
 struct PriceAlert: Codable, Identifiable, Equatable {
@@ -119,6 +123,13 @@ struct ContractPosition: Codable, Identifiable, Equatable {
     var autoAddAbove: Bool? = nil          // true 涨到触发，false 跌到触发
     var takeProfitCloseFraction: Double? = nil // 止盈触发平仓比例 0~1，nil=全部
     var stopLossCloseFraction: Double? = nil   // 止损触发平仓比例 0~1，nil=全部
+    // v1.9 追踪止损 / 资金费 / 笔记（老数据没有，optional 解码为 nil）
+    var trailingPercent: Double? = nil  // 从极值回撤该 % 触发
+    var trailingAmount: Double? = nil   // 从极值浮盈回撤该 USDT 触发
+    var trailingExtreme: Double? = nil  // 已跟踪到的最有利价
+    var fundingNet: Double? = nil       // 累计资金费净额（正=收到，负=付出）
+    var lastFundingSettledAt: Date? = nil // 上次已结算的 nextFundingTime
+    var note: String? = nil             // 开仓笔记
     var createdAt: Date = Date()
 }
 
@@ -147,6 +158,7 @@ struct ContractOrder: Codable, Identifiable, Equatable {
     var status: OrderStatus = .open
     var createdAt: Date = Date()
     var filledAt: Date? = nil
+    var note: String? = nil // v1.9 笔记
 }
 
 struct ClosedPosition: Codable, Identifiable, Equatable {
@@ -163,6 +175,60 @@ struct ClosedPosition: Codable, Identifiable, Equatable {
     var fee: Double
     var reason: String
     var closedAt: Date = Date()
+    // v1.9 复盘（老数据没有，显示 --）
+    var openedAt: Date? = nil
+    var fundingNet: Double? = nil // 该仓累计资金费净额
+    var note: String? = nil       // 平仓笔记
+    var openNote: String? = nil   // 开仓笔记
+}
+
+/// v1.9 条件单：价格条件触发后市价/限价开仓或平仓（合约）。
+struct ConditionalOrder: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var symbol: String
+    var isClose: Bool          // false 开仓，true 平仓
+    var isLong: Bool           // 开仓方向；平仓时为被平仓位方向
+    var leverage: Double = 10
+    var marginMode: MarginMode = .isolated
+    var margin: Double = 0     // 开仓保证金
+    var triggerPrice: Double
+    var triggerAbove: Bool     // true 涨到触发，false 跌到触发
+    var limitPrice: Double? = nil // nil=触发后市价；有值=触发后限价
+    var closeFraction: Double? = nil // 平仓比例 0~1，nil=全部
+    var positionID: UUID? = nil      // 平仓绑定的仓位
+    var triggered: Bool = false      // 限价平仓已触发、等限价成交
+    var status: OrderStatus = .open
+    var createdAt: Date = Date()
+    var filledAt: Date? = nil
+    var note: String? = nil
+}
+
+/// v1.9 资金费结算记录（真实费率结算才有，老数据没有）。
+struct FundingRecord: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var symbol: String
+    var amount: Double      // 正=收到，负=付出
+    var rate: Double        // 当时真实资金费率
+    var markPrice: Double   // 当时标记价（现货单位）
+    var time: Date = Date() // 结算时间（nextFundingTime）
+}
+
+/// v1.9 真实资金费率记录：离线补算只用记录过的费率，不编造。
+struct FundingRateRecord: Codable, Equatable {
+    var symbol: String        // 现货交易对
+    var futuresSymbol: String // 对应合约（如 1000PEPEUSDT）
+    var rate: Double
+    var markPrice: Double     // 现货单位标记价
+    var nextFundingTime: Date
+    var recordedAt: Date = Date()
+}
+
+/// 币安 exchangeInfo 过滤器（价格/数量精度、最小下单额）。
+struct SymbolFilter: Equatable {
+    var tickSize: Double = 0
+    var stepSize: Double = 0
+    var minQty: Double = 0
+    var minNotional: Double = 0
 }
 
 struct UserAccount: Codable, Equatable {
@@ -201,6 +267,19 @@ struct UserAccount: Codable, Equatable {
     var notifySound: Bool = true
     var notifyHaptic: Bool = true
     var faceIDEnabled: Bool = false
+    // v1.9 挂单/吃单费率与条件单/资金费（老数据没有，解码给默认值）
+    var spotMakerFeeRate: Double? = nil     // nil 时用 feeRate
+    var spotTakerFeeRate: Double? = nil
+    var contractMakerFeeRate: Double? = nil // 默认 0.02%
+    var contractTakerFeeRate: Double? = nil // 默认 0.05%
+    var conditionalOrders: [ConditionalOrder] = []
+    var fundingRecords: [FundingRecord] = []
+    var fundingRateLog: [FundingRateRecord] = []
+
+    var spotMakerRate: Double { spotMakerFeeRate ?? feeRate }
+    var spotTakerRate: Double { spotTakerFeeRate ?? feeRate }
+    var contractMakerRate: Double { contractMakerFeeRate ?? 0.0002 }
+    var contractTakerRate: Double { contractTakerFeeRate ?? 0.0005 }
 
     enum CodingKeys: String, CodingKey {
         case username, salt, passwordHash, cash, holdings, orders, trades,
@@ -210,7 +289,10 @@ struct UserAccount: Codable, Equatable {
              closedPositions, contractTrades,
              uid, nickname, customNames, priceAlerts, defaultLeverage,
              defaultMarginMode, confirmOrder, confirmClose, notifyPrice,
-             notifyTrade, notifySound, notifyHaptic, faceIDEnabled
+             notifyTrade, notifySound, notifyHaptic, faceIDEnabled,
+             spotMakerFeeRate, spotTakerFeeRate,
+             contractMakerFeeRate, contractTakerFeeRate,
+             conditionalOrders, fundingRecords, fundingRateLog
     }
 
     init(username: String, salt: String, passwordHash: String) {
@@ -254,6 +336,13 @@ struct UserAccount: Codable, Equatable {
         notifySound = try c.decodeIfPresent(Bool.self, forKey: .notifySound) ?? true
         notifyHaptic = try c.decodeIfPresent(Bool.self, forKey: .notifyHaptic) ?? true
         faceIDEnabled = try c.decodeIfPresent(Bool.self, forKey: .faceIDEnabled) ?? false
+        spotMakerFeeRate = try c.decodeIfPresent(Double.self, forKey: .spotMakerFeeRate)
+        spotTakerFeeRate = try c.decodeIfPresent(Double.self, forKey: .spotTakerFeeRate)
+        contractMakerFeeRate = try c.decodeIfPresent(Double.self, forKey: .contractMakerFeeRate)
+        contractTakerFeeRate = try c.decodeIfPresent(Double.self, forKey: .contractTakerFeeRate)
+        conditionalOrders = try c.decodeIfPresent([ConditionalOrder].self, forKey: .conditionalOrders) ?? []
+        fundingRecords = try c.decodeIfPresent([FundingRecord].self, forKey: .fundingRecords) ?? []
+        fundingRateLog = try c.decodeIfPresent([FundingRateRecord].self, forKey: .fundingRateLog) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -291,6 +380,13 @@ struct UserAccount: Codable, Equatable {
         try c.encode(notifySound, forKey: .notifySound)
         try c.encode(notifyHaptic, forKey: .notifyHaptic)
         try c.encode(faceIDEnabled, forKey: .faceIDEnabled)
+        try c.encodeIfPresent(spotMakerFeeRate, forKey: .spotMakerFeeRate)
+        try c.encodeIfPresent(spotTakerFeeRate, forKey: .spotTakerFeeRate)
+        try c.encodeIfPresent(contractMakerFeeRate, forKey: .contractMakerFeeRate)
+        try c.encodeIfPresent(contractTakerFeeRate, forKey: .contractTakerFeeRate)
+        try c.encode(conditionalOrders, forKey: .conditionalOrders)
+        try c.encode(fundingRecords, forKey: .fundingRecords)
+        try c.encode(fundingRateLog, forKey: .fundingRateLog)
     }
 
     var frozenUSDT: Double {

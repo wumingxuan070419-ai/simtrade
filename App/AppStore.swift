@@ -8,6 +8,8 @@ final class AppStore: ObservableObject {
     @Published var accounts: [String: UserAccount] = [:]
     @Published private(set) var currentUsername: String? = nil
     @Published var toast: String? = nil
+    /// 最近一次市价成交说明（均价/滑点/部分成交），下单区显示。
+    @Published var fillNote: String? = nil
 
     var current: UserAccount? {
         guard let name = currentUsername else { return nil }
@@ -141,6 +143,9 @@ final class AppStore: ObservableObject {
         account.contractOrders = []
         account.closedPositions = []
         account.contractTrades = []
+        account.conditionalOrders = []
+        account.fundingRecords = []
+        account.fundingRateLog = []
         account.dayStartEquity = 10_000
         account.dayStartDay = Self.todayKey()
         account.equityHistory = [EquityPoint(time: Date(), equity: 10_000)]
@@ -218,59 +223,95 @@ final class AppStore: ObservableObject {
 
     // MARK: - 现货下单
 
-    /// 市价买：花 amountUSDT，按卖盘成交。
-    func marketBuy(symbol: String, amountUSDT: Double, asks: [BookLevel]) -> String? {
+    /// 市价买：花 amountUSDT，按卖盘逐档成交（吃单费）。
+    /// 深度不够部分成交，没花掉的钱留在账户，fillNote 说明滑点。
+    func marketBuy(symbol: String, amountUSDT: Double, asks: [BookLevel],
+                   filter: SymbolFilter? = nil) -> String? {
         guard var account = current else { return "未登录" }
         if amountUSDT <= 0 { return "金额要大于 0" }
         if amountUSDT > account.cash { return "可用余额不足" }
-        guard let fill = TradingEngine.marketBuy(amountUSDT: amountUSDT, asks: asks,
-                                                 feeRate: account.feeRate) else {
+        if let error = TradingEngine.validateOrder(
+            price: nil, quantity: nil, notional: amountUSDT, filter: filter) {
+            return error
+        }
+        guard let fill = TradingEngine.marketBuyPartial(
+            amountUSDT: amountUSDT, asks: asks, feeRate: account.spotTakerRate) else {
             return asks.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小金额"
         }
-        account.cash -= fill.spent
-        addHolding(&account, symbol: symbol, qty: fill.qty, price: fill.avgPrice)
+        account.cash -= fill.spentOrProceeds
+        addHolding(&account, symbol: symbol, qty: fill.quantity, price: fill.avgPrice)
         account.trades.insert(TradeRecord(symbol: symbol, side: .buy, kind: "市价",
-                                          price: fill.avgPrice, quantity: fill.qty,
-                                          fee: fill.fee, total: fill.spent), at: 0)
+                                          price: fill.avgPrice, quantity: fill.quantity,
+                                          fee: fill.fee, total: fill.spentOrProceeds,
+                                          slippagePercent: fill.slippagePercent,
+                                          isMaker: false), at: 0)
         accounts[account.username] = account
         save()
+        fillNote = fill.isPartial
+            ? "深度不够部分成交：花了 \(Fmt.money(fill.spentOrProceeds)) USDT，均价 \(Fmt.price(fill.avgPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+            : "成交均价 \(Fmt.price(fill.avgPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+        Notifier.tradeEvent(account: account, title: "市价买入成交",
+                            body: "\(symbol) 均价 \(Fmt.price(fill.avgPrice)) 量 \(Fmt.qty(fill.quantity)) 手续费 \(Fmt.money(fill.fee)) USDT",
+                            at: Date())
         return nil
     }
 
-    /// 市价卖：卖 quantity 个币，按买盘成交。
-    func marketSell(symbol: String, quantity: Double, bids: [BookLevel]) -> String? {
+    /// 市价卖：卖 quantity 个币，按买盘逐档成交（吃单费），深度不够部分成交。
+    func marketSell(symbol: String, quantity: Double, bids: [BookLevel],
+                    filter: SymbolFilter? = nil) -> String? {
         guard var account = current else { return "未登录" }
         let available = account.holdings[symbol]?.available ?? 0
         if quantity <= 0 { return "数量要大于 0" }
         if quantity > available + 0.00000001 { return "可用持仓不足" }
-        guard let fill = TradingEngine.marketSell(quantity: quantity, bids: bids,
-                                                  feeRate: account.feeRate) else {
+        if let error = TradingEngine.validateOrder(
+            price: nil, quantity: quantity, notional: nil, filter: filter) {
+            return error
+        }
+        guard let fill = TradingEngine.marketSellPartial(
+            quantity: quantity, bids: bids, feeRate: account.spotTakerRate) else {
             return bids.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小数量"
         }
         let avgCost: Double = account.holdings[symbol]?.avgCost ?? fill.avgPrice
-        account.cash += fill.proceeds
-        reduceHolding(&account, symbol: symbol, qty: quantity)
+        account.cash += fill.spentOrProceeds
+        reduceHolding(&account, symbol: symbol, qty: fill.quantity)
         account.trades.insert(TradeRecord(symbol: symbol, side: .sell, kind: "市价",
-                                          price: fill.avgPrice, quantity: quantity,
-                                          fee: fill.fee, total: fill.proceeds,
-                                          realizedPnL: (fill.avgPrice - avgCost) * quantity - fill.fee), at: 0)
+                                          price: fill.avgPrice, quantity: fill.quantity,
+                                          fee: fill.fee, total: fill.spentOrProceeds,
+                                          realizedPnL: (fill.avgPrice - avgCost) * fill.quantity - fill.fee,
+                                          slippagePercent: fill.slippagePercent,
+                                          isMaker: false), at: 0)
         accounts[account.username] = account
         save()
+        fillNote = fill.isPartial
+            ? "深度不够部分成交：卖了 \(Fmt.qty(fill.quantity)) 个，均价 \(Fmt.price(fill.avgPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+            : "成交均价 \(Fmt.price(fill.avgPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+        Notifier.tradeEvent(account: account, title: "市价卖出成交",
+                            body: "\(symbol) 均价 \(Fmt.price(fill.avgPrice)) 量 \(Fmt.qty(fill.quantity)) 手续费 \(Fmt.money(fill.fee)) USDT",
+                            at: Date())
         return nil
     }
 
     /// 限价 / 止盈 / 止损挂单。买单冻结 USDT，卖单冻结币。
     func placeConditional(symbol: String, side: OrderSide, type: OrderType,
-                          price: Double, amountUSDT: Double, quantity: Double) -> String? {
+                          price: Double, amountUSDT: Double, quantity: Double,
+                          filter: SymbolFilter? = nil) -> String? {
         guard var account = current else { return "未登录" }
         if price <= 0 { return "价格要大于 0" }
+        let checkQty: Double = side == .buy
+            ? amountUSDT * (1 - account.spotMakerRate) / price : quantity
+        let checkNotional: Double = side == .buy ? amountUSDT : quantity * price
+        if let error = TradingEngine.validateOrder(
+            price: price, quantity: checkQty > 0 ? checkQty : nil,
+            notional: checkNotional > 0 ? checkNotional : nil, filter: filter) {
+            return error
+        }
         var order = SpotOrder(symbol: symbol, side: side, type: type, price: price, quantity: 0)
         if side == .buy {
             if amountUSDT <= 0 { return "金额要大于 0" }
             if amountUSDT > account.cash { return "可用余额不足" }
             account.cash -= amountUSDT
             order.frozenUSDT = amountUSDT
-            order.quantity = amountUSDT * (1 - account.feeRate) / price
+            order.quantity = amountUSDT * (1 - account.spotMakerRate) / price
         } else {
             let available = account.holdings[symbol]?.available ?? 0
             if quantity <= 0 { return "数量要大于 0" }
@@ -357,17 +398,20 @@ final class AppStore: ObservableObject {
         case .stopLoss: kind = "止损"
         case .market: kind = "市价"
         }
+        let isMaker: Bool = order.type == .limit
+        let rate: Double = isMaker ? account.spotMakerRate : account.spotTakerRate
         if order.side == .buy {
-            let fee = order.frozenUSDT * account.feeRate
+            let fee = order.frozenUSDT * rate
             let qty = (order.frozenUSDT - fee) / fillPrice
             addHolding(&account, symbol: order.symbol, qty: qty, price: fillPrice)
             account.trades.insert(TradeRecord(symbol: order.symbol, side: .buy, kind: kind,
                                               price: fillPrice, quantity: qty, fee: fee,
-                                              total: order.frozenUSDT, time: time), at: 0)
+                                              total: order.frozenUSDT, time: time,
+                                              isMaker: isMaker), at: 0)
             order.quantity = qty
         } else {
             let gross = order.quantity * fillPrice
-            let fee = gross * account.feeRate
+            let fee = gross * rate
             let avgCost: Double = account.holdings[order.symbol]?.avgCost ?? fillPrice
             account.cash += gross - fee
             if var holding = account.holdings[order.symbol] {
@@ -378,7 +422,8 @@ final class AppStore: ObservableObject {
             account.trades.insert(TradeRecord(symbol: order.symbol, side: .sell, kind: kind,
                                               price: fillPrice, quantity: order.quantity, fee: fee,
                                               total: gross - fee, time: time,
-                                              realizedPnL: (fillPrice - avgCost) * order.quantity - fee), at: 0)
+                                              realizedPnL: (fillPrice - avgCost) * order.quantity - fee,
+                                              isMaker: isMaker), at: 0)
         }
         Notifier.tradeEvent(account: account, title: "挂单成交",
                             body: "\(order.symbol) \(kind)\(order.side == .buy ? "买入" : "卖出") @ \(Fmt.price(fillPrice))",
@@ -392,7 +437,7 @@ final class AppStore: ObservableObject {
     }
 
     /// 实时行情驱动：检查挂单、更新今日盈亏基准、记录权益曲线、记 lastActive。
-    func onTick(prices: [String: Double]) {
+    func onTick(prices: [String: Double], markPrices: [String: Double] = [:]) {
         guard var account = current, !prices.isEmpty else { return }
         var changed = false
         for i in account.orders.indices where account.orders[i].status == .open {
@@ -406,7 +451,12 @@ final class AppStore: ObservableObject {
                 changed = true
             }
         }
-        if checkContractTriggers(&account, prices: prices, at: Date()) {
+        if checkContractTriggers(&account, prices: prices,
+                                 markPrices: markPrices, at: Date()) {
+            changed = true
+        }
+        if checkConditionalOrders(&account, prices: prices,
+                                  markPrices: markPrices, at: Date()) {
             changed = true
         }
         // 价格提醒（前台行情检查触发；后台可能收不到，界面已说明）
@@ -425,7 +475,9 @@ final class AppStore: ObservableObject {
                 toast = "\(alert.symbol) 价格提醒：\(Fmt.price(price))"
             }
         }
-        let equity = account.equity(prices: prices)
+        var equityPrices = prices
+        for (symbol, mark) in markPrices where mark > 0 { equityPrices[symbol] = mark }
+        let equity = account.equity(prices: equityPrices)
         if account.dayStartDay != Self.todayKey() {
             account.dayStartDay = Self.todayKey()
             account.dayStartEquity = equity

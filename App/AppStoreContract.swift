@@ -1,6 +1,6 @@
 import Foundation
 
-/// 合约模拟：现货价作标记价，不算资金费。
+/// 合约模拟：有永续合约时用合约标记价+资金费，没有/连不上退回现货价不计资金费。
 /// 公式严格按规格：仓位价值=保证金×杠杆，数量=仓位价值÷开仓价，
 /// 手续费=成交价值×0.05% 开平各一次，逐仓/全仓强平见 TradingEngine。
 extension AppStore {
@@ -36,11 +36,26 @@ extension AppStore {
                       autoAddTriggerPrice: Double? = nil, autoAddMargin: Double? = nil,
                       autoAddPercent: Double? = nil,
                       takeProfitCloseFraction: Double? = nil,
-                      stopLossCloseFraction: Double? = nil) -> String? {
+                      stopLossCloseFraction: Double? = nil,
+                      book: [BookLevel] = [], filter: SymbolFilter? = nil,
+                      note: String? = nil) -> String? {
         guard var account = current else { return "未登录" }
         let lev = min(max(leverage, 1), 100)
         if margin <= 0 { return "保证金要大于 0" }
-        let fee = TradingEngine.contractFee(margin: margin, leverage: lev)
+        let isMaker: Bool = limitPrice != nil
+        let rate: Double = isMaker ? account.contractMakerRate
+                                   : account.contractTakerRate
+        let refPrice: Double = limitPrice ?? markPrice
+        if refPrice > 0 {
+            let estQty: Double = TradingEngine.contractQuantity(
+                margin: margin, leverage: lev, entryPrice: refPrice)
+            if let error = TradingEngine.validateOrder(
+                price: limitPrice, quantity: estQty,
+                notional: margin * lev, filter: filter) {
+                return error
+            }
+        }
+        var fee = margin * lev * rate
         if margin + fee > account.contractCash {
             return "合约余额不足（需保证金+手续费 \(Fmt.money(margin + fee))，先划转）"
         }
@@ -63,14 +78,40 @@ extension AppStore {
             if let trigger = autoAddTriggerPrice {
                 order.autoAddAbove = trigger >= limitPrice
             }
+            order.note = note
             account.contractOrders.insert(order, at: 0)
         } else {
             if markPrice <= 0 { return "等行情连接" }
-            let qty = TradingEngine.contractQuantity(margin: margin, leverage: lev,
-                                                     entryPrice: markPrice)
+            // 市价按盘口深度逐档成交；无盘口时按标记价并注明。
+            // 深度不够部分成交：只用实际成交对应的保证金，余款退回。
+            var entryPrice: Double = markPrice
+            var qty: Double = TradingEngine.contractQuantity(
+                margin: margin, leverage: lev, entryPrice: markPrice)
+            var usedMargin: Double = margin
+            var slippage: Double? = nil
+            var partialNote: String? = nil
+            if !book.isEmpty {
+                if let fill = TradingEngine.walkBookByQuantity(
+                    quantity: qty, levels: book, isBuy: isLong, feeRate: rate) {
+                    entryPrice = fill.avgPrice
+                    qty = fill.quantity
+                    usedMargin = fill.gross / lev
+                    slippage = fill.slippagePercent
+                    let actualFee: Double = fill.fee
+                    account.contractCash += (margin + fee) - (usedMargin + actualFee)
+                    fee = actualFee
+                    if fill.isPartial {
+                        partialNote = "深度不够部分成交：开仓量 \(Fmt.qty(qty))，均价 \(Fmt.price(entryPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%，未用保证金已退回"
+                    } else {
+                        partialNote = "成交均价 \(Fmt.price(entryPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+                    }
+                }
+            } else {
+                partialNote = "无盘口数据，按标记价 \(Fmt.price(markPrice)) 成交"
+            }
             var position = ContractPosition(symbol: symbol, isLong: isLong, leverage: lev,
-                                            marginMode: marginMode, margin: margin,
-                                            quantity: qty, entryPrice: markPrice,
+                                            marginMode: marginMode, margin: usedMargin,
+                                            quantity: qty, entryPrice: entryPrice,
                                             takeProfit: takeProfit, stopLoss: stopLoss)
             position.takeProfitAmount = takeProfitAmount
             position.takeProfitPercent = takeProfitPercent
@@ -81,15 +122,22 @@ extension AppStore {
             position.autoAddPercent = autoAddPercent
             position.takeProfitCloseFraction = takeProfitCloseFraction
             position.stopLossCloseFraction = stopLossCloseFraction
+            position.note = note
+            position.trailingExtreme = entryPrice
             if let trigger = autoAddTriggerPrice {
-                position.autoAddAbove = trigger >= markPrice
+                position.autoAddAbove = trigger >= entryPrice
             }
             account.contractPositions.insert(position, at: 0)
             account.contractTrades.insert(
                 TradeRecord(symbol: symbol, side: isLong ? .buy : .sell,
                             kind: "合约\(isLong ? "开多" : "开空") \(Int(lev))x",
-                            price: markPrice, quantity: qty, fee: fee,
-                            total: margin + fee), at: 0)
+                            price: entryPrice, quantity: qty, fee: fee,
+                            total: usedMargin + fee,
+                            slippagePercent: slippage, isMaker: false), at: 0)
+            fillNote = partialNote
+            Notifier.tradeEvent(account: account, title: "合约开仓成交",
+                                body: "\(symbol) \(isLong ? "开多" : "开空") @ \(Fmt.price(entryPrice)) 量 \(Fmt.qty(qty)) 手续费 \(Fmt.money(fee)) USDT",
+                                at: Date())
         }
         accounts[account.username] = account
         save()
@@ -112,12 +160,36 @@ extension AppStore {
     /// 部分或全部平仓。fraction 0~1。返回错误信息，nil 为成功。
     @discardableResult
     func closePosition(id: UUID, fraction: Double, markPrice: Double,
-                       reason: String = "手动平仓") -> String? {
+                       reason: String = "手动平仓",
+                       book: [BookLevel] = [], note: String? = nil) -> String? {
         guard var account = current else { return "未登录" }
         guard markPrice > 0 else { return "等行情连接" }
-        guard account.contractPositions.contains(where: { $0.id == id }) else { return "仓位不存在" }
-        closePositionInAccount(&account, id: id, fraction: fraction,
-                               price: markPrice, reason: reason, at: Date())
+        guard let position = account.contractPositions.first(where: { $0.id == id })
+        else { return "仓位不存在" }
+        // 市价平仓按盘口深度成交，深度不够只平能成交的部分
+        var price: Double = markPrice
+        var effectiveFraction: Double = fraction
+        var slippage: Double? = nil
+        if !book.isEmpty {
+            let targetQty: Double = position.quantity * min(max(fraction, 0), 1)
+            if let fill = TradingEngine.walkBookByQuantity(
+                quantity: targetQty, levels: book, isBuy: !position.isLong,
+                feeRate: account.contractTakerRate) {
+                price = fill.avgPrice
+                slippage = fill.slippagePercent
+                if fill.isPartial, position.quantity > 0 {
+                    effectiveFraction = fill.quantity / position.quantity
+                    fillNote = "深度不够部分平仓：平了 \(Fmt.qty(fill.quantity))，均价 \(Fmt.price(price))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+                } else {
+                    fillNote = "平仓均价 \(Fmt.price(price))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
+                }
+            }
+        } else {
+            fillNote = "无盘口数据，按标记价 \(Fmt.price(markPrice)) 平仓"
+        }
+        closePositionInAccount(&account, id: id, fraction: effectiveFraction,
+                               price: price, reason: reason, at: Date(),
+                               slippagePercent: slippage, note: note)
         accounts[account.username] = account
         save()
         return nil
@@ -237,8 +309,7 @@ extension AppStore {
             account.contractPositions[i] = position
             return true
         }
-        let fee: Double = TradingEngine.contractFee(margin: addMargin,
-                                                    leverage: position.leverage)
+        let fee: Double = addMargin * position.leverage * account.contractTakerRate
         guard addMargin + fee <= account.contractCash else {
             account.contractPositions[i] = position
             toast = "自动加仓失败：合约可用不足，已取消"
@@ -259,7 +330,7 @@ extension AppStore {
                         side: position.isLong ? .buy : .sell,
                         kind: "合约自动加仓 \(Int(position.leverage))x",
                         price: price, quantity: addQty, fee: fee,
-                        total: addMargin + fee, time: time), at: 0)
+                        total: addMargin + fee, time: time, isMaker: false), at: 0)
         return true
     }
 
@@ -302,7 +373,9 @@ extension AppStore {
 
     /// 内部平仓：扣平仓手续费，结算保证金+盈亏-手续费（最低 0，不出现负数）。
     func closePositionInAccount(_ account: inout UserAccount, id: UUID, fraction: Double,
-                                price: Double, reason: String, at time: Date) {
+                                price: Double, reason: String, at time: Date,
+                                slippagePercent: Double? = nil,
+                                note: String? = nil) {
         guard let i = account.contractPositions.firstIndex(where: { $0.id == id }) else { return }
         var position = account.contractPositions[i]
         let f = min(max(fraction, 0), 1)
@@ -312,19 +385,28 @@ extension AppStore {
         let pnl = TradingEngine.contractPnL(isLong: position.isLong,
                                             entryPrice: position.entryPrice,
                                             markPrice: price, quantity: closeQty)
-        let fee = TradingEngine.contractFee(tradeValue: closeQty * price)
+        let fee = closeQty * price * account.contractTakerRate
         account.contractCash += max(0, closeMargin + pnl - fee)
         account.closedPositions.insert(
             ClosedPosition(symbol: position.symbol, isLong: position.isLong,
                            leverage: position.leverage, marginMode: position.marginMode,
                            margin: closeMargin, quantity: closeQty,
                            entryPrice: position.entryPrice, closePrice: price,
-                           pnl: pnl, fee: fee, reason: reason, closedAt: time), at: 0)
+                           pnl: pnl, fee: fee, reason: reason, closedAt: time,
+                           openedAt: position.createdAt,
+                           fundingNet: position.fundingNet.map { $0 * f },
+                           note: note, openNote: position.note), at: 0)
         account.contractTrades.insert(
             TradeRecord(symbol: position.symbol, side: position.isLong ? .sell : .buy,
                         kind: "合约平仓·\(reason)", price: price, quantity: closeQty,
                         fee: fee, total: max(0, closeMargin + pnl - fee), time: time,
-                        realizedPnL: pnl - fee), at: 0)
+                        realizedPnL: pnl - fee,
+                        slippagePercent: slippagePercent, isMaker: false), at: 0)
+        if Date().timeIntervalSince(time) < 180,
+           reason.contains("强平") || reason.contains("止盈")
+            || reason.contains("止损") || reason.contains("追踪") {
+            toast = "\(position.symbol) \(reason) @ \(Fmt.price(price))，盈亏 \(Fmt.money(pnl - fee)) USDT"
+        }
         Notifier.tradeEvent(account: account,
                             title: reason.contains("强平") ? "强平提醒" : "平仓成交",
                             body: "\(position.symbol) \(reason) @ \(Fmt.price(price))，盈亏 \(Fmt.money(pnl - fee)) USDT",
@@ -342,11 +424,13 @@ extension AppStore {
 
     /// 每笔 aggTrade（持仓币种）触发：检查该币的限价、止盈止损、逐仓强平，
     /// 以及全仓强平。prices 为全部最新价（算全仓权益用）。
-    func handleAggTrade(symbol: String, price: Double, prices: [String: Double]) {
+    func handleAggTrade(symbol: String, price: Double, prices: [String: Double],
+                        markPrices: [String: Double] = [:]) {
         guard price > 0, var account = current else { return }
         var allPrices = prices
         allPrices[symbol] = price
-        if checkContractTriggers(&account, prices: allPrices, at: Date()) {
+        if checkContractTriggers(&account, prices: allPrices,
+                                 markPrices: markPrices, at: Date()) {
             accounts[account.username] = account
             save()
         }
@@ -355,7 +439,15 @@ extension AppStore {
     /// 返回是否有变化。onTick（1 秒）和 aggTrade 共用。
     @discardableResult
     func checkContractTriggers(_ account: inout UserAccount,
-                               prices: [String: Double], at time: Date) -> Bool {
+                               prices: [String: Double],
+                               markPrices: [String: Double] = [:],
+                               at time: Date) -> Bool {
+        // 标记价优先（浮盈/强平/止盈止损），没有合约标记价退回现货价
+        func mark(_ symbol: String) -> Double? {
+            if let value = markPrices[symbol], value > 0 { return value }
+            if let value = prices[symbol], value > 0 { return value }
+            return nil
+        }
         var changed = false
         // 限价开仓单触价成交（按限价成交）
         for i in account.contractOrders.indices where account.contractOrders[i].status == .open {
@@ -383,13 +475,18 @@ extension AppStore {
                 position.autoAddAbove = order.autoAddAbove
                 position.takeProfitCloseFraction = order.takeProfitCloseFraction
                 position.stopLossCloseFraction = order.stopLossCloseFraction
+                position.note = order.note
+                position.trailingExtreme = order.limitPrice
                 account.contractPositions.insert(position, at: 0)
-                let fee = TradingEngine.contractFee(margin: order.margin, leverage: order.leverage)
+                let fee = order.margin * order.leverage * account.contractMakerRate
+                // 冻结时按挂单费预扣，差额退回（老冻结含旧费率时也对齐）
+                account.contractCash += order.frozen - (order.margin + fee)
                 account.contractTrades.insert(
                     TradeRecord(symbol: order.symbol, side: order.isLong ? .buy : .sell,
                                 kind: "合约限价\(order.isLong ? "开多" : "开空") \(Int(order.leverage))x",
                                 price: order.limitPrice, quantity: qty, fee: fee,
-                                total: order.frozen, time: time), at: 0)
+                                total: order.margin + fee, time: time,
+                                isMaker: true), at: 0)
                 account.contractOrders[i].status = .filled
                 account.contractOrders[i].filledAt = time
                 account.contractOrders[i].frozen = 0
@@ -411,7 +508,18 @@ extension AppStore {
         let positionIDs = account.contractPositions.map { $0.id }
         for id in positionIDs {
             guard let position = account.contractPositions.first(where: { $0.id == id }),
-                  let price = prices[position.symbol], price > 0 else { continue }
+                  let price = mark(position.symbol), price > 0 else { continue }
+            // 追踪止损极值跟踪（标记价）
+            if position.trailingPercent != nil || position.trailingAmount != nil {
+                let extreme: Double = TradingEngine.updatedExtreme(
+                    isLong: position.isLong, extreme: position.trailingExtreme,
+                    price: price)
+                if extreme != position.trailingExtreme,
+                   let j = account.contractPositions.firstIndex(where: { $0.id == id }) {
+                    account.contractPositions[j].trailingExtreme = extreme
+                    changed = true
+                }
+            }
             var reason: String? = nil
             var closePrice = price
             let tpHit: Bool = takeProfitPrices(position).contains {
@@ -420,10 +528,19 @@ extension AppStore {
             let slHit: Bool = stopLossPrices(position).contains {
                 position.isLong ? price <= $0 : price >= $0
             }
+            let trailingHit: Bool = TradingEngine.trailingHit(
+                isLong: position.isLong, price: price,
+                extreme: TradingEngine.updatedExtreme(
+                    isLong: position.isLong, extreme: position.trailingExtreme,
+                    price: price),
+                percent: position.trailingPercent,
+                amount: position.trailingAmount, quantity: position.quantity)
             if tpHit {
                 reason = "止盈"
             } else if slHit {
                 reason = "止损"
+            } else if trailingHit {
+                reason = "追踪止损"
             } else if position.marginMode == .isolated {
                 let liq = TradingEngine.isolatedLiquidationPrice(
                     isLong: position.isLong, entryPrice: position.entryPrice,
@@ -447,11 +564,13 @@ extension AppStore {
                         account.contractPositions[j].takeProfitAmount = nil
                         account.contractPositions[j].takeProfitPercent = nil
                         account.contractPositions[j].takeProfitCloseFraction = nil
-                    } else if reason == "止损" {
+                    } else if reason == "止损" || reason == "追踪止损" {
                         account.contractPositions[j].stopLoss = nil
                         account.contractPositions[j].stopLossAmount = nil
                         account.contractPositions[j].stopLossPercent = nil
                         account.contractPositions[j].stopLossCloseFraction = nil
+                        account.contractPositions[j].trailingPercent = nil
+                        account.contractPositions[j].trailingAmount = nil
                     }
                 }
                 changed = true
@@ -461,13 +580,17 @@ extension AppStore {
         let crossPositions = account.contractPositions.filter { $0.marginMode == .cross }
         if !crossPositions.isEmpty {
             let values = crossPositions.map {
-                $0.quantity * (prices[$0.symbol] ?? $0.entryPrice)
+                $0.quantity * (mark($0.symbol) ?? $0.entryPrice)
             }
-            let equity = account.contractEquity(prices: prices)
+            var equityPrices = prices
+            for (symbol, value) in markPrices where value > 0 {
+                equityPrices[symbol] = value
+            }
+            let equity = account.contractEquity(prices: equityPrices)
             if TradingEngine.crossShouldLiquidate(totalEquity: equity,
                                                   crossPositionValues: values) {
                 for position in crossPositions {
-                    let price = prices[position.symbol] ?? position.entryPrice
+                    let price = mark(position.symbol) ?? position.entryPrice
                     closePositionInAccount(&account, id: position.id, fraction: 1,
                                            price: price, reason: "全仓强平", at: time)
                 }
@@ -481,6 +604,9 @@ extension AppStore {
     func catchUpContractOffline(candlesBySymbol: [String: [Candle]]) {
         guard var account = current else { return }
         var changed = false
+        if catchUpConditionalOffline(&account, candlesBySymbol: candlesBySymbol) {
+            changed = true
+        }
         // 限价单
         for i in account.contractOrders.indices where account.contractOrders[i].status == .open {
             let order = account.contractOrders[i]
@@ -546,6 +672,34 @@ extension AppStore {
                         break
                     }
                 }
+                // 追踪止损离线补算：先用此前极值对最不利价判断，再更新极值
+                if reason == nil,
+                   current.trailingPercent != nil || current.trailingAmount != nil {
+                    let extremeBefore: Double = current.trailingExtreme
+                        ?? current.entryPrice
+                    if TradingEngine.trailingHit(
+                        isLong: current.isLong, price: adverse,
+                        extreme: extremeBefore,
+                        percent: current.trailingPercent,
+                        amount: current.trailingAmount,
+                        quantity: current.quantity) {
+                        reason = "追踪止损（离线补算）"
+                        closePrice = TradingEngine.trailingTriggerPrice(
+                            isLong: current.isLong, extreme: extremeBefore,
+                            percent: current.trailingPercent,
+                            amount: current.trailingAmount,
+                            quantity: current.quantity) ?? adverse
+                    } else if let j = account.contractPositions
+                        .firstIndex(where: { $0.id == id }) {
+                        let newExtreme: Double = TradingEngine.updatedExtreme(
+                            isLong: current.isLong, extreme: extremeBefore,
+                            price: favorable)
+                        if newExtreme != extremeBefore {
+                            account.contractPositions[j].trailingExtreme = newExtreme
+                            changed = true
+                        }
+                    }
+                }
                 if let reason {
                     let isTP: Bool = reason.hasPrefix("止盈")
                     let isSL: Bool = reason.hasPrefix("止损")
@@ -562,11 +716,13 @@ extension AppStore {
                             account.contractPositions[j].takeProfitAmount = nil
                             account.contractPositions[j].takeProfitPercent = nil
                             account.contractPositions[j].takeProfitCloseFraction = nil
-                        } else if isSL {
+                        } else if isSL || reason.hasPrefix("追踪") {
                             account.contractPositions[j].stopLoss = nil
                             account.contractPositions[j].stopLossAmount = nil
                             account.contractPositions[j].stopLossPercent = nil
                             account.contractPositions[j].stopLossCloseFraction = nil
+                            account.contractPositions[j].trailingPercent = nil
+                            account.contractPositions[j].trailingAmount = nil
                         }
                         continue
                     }

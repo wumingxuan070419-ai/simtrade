@@ -235,3 +235,300 @@ final class CoinAliasTests: XCTestCase {
         XCTAssertFalse(account.faceIDEnabled)
     }
 }
+
+// MARK: v1.9 深度部分成交 / 滑点
+
+final class DepthPartialTests: XCTestCase {
+    func testBuyPartialWhenDepthInsufficient() {
+        // 卖盘总共 1 个 @100，花 1000 只能买到 1 个，花费 100（费率 0）
+        let asks = [BookLevel(price: 100, qty: 1)]
+        let fill = TradingEngine.marketBuyPartial(amountUSDT: 1000, asks: asks, feeRate: 0)
+        XCTAssertNotNil(fill)
+        XCTAssertTrue(fill!.isPartial)
+        let qty: Double = 1.0
+        XCTAssertEqual(fill!.quantity, qty, accuracy: 0.000001)
+        XCTAssertEqual(fill!.spentOrProceeds, 100.0, accuracy: 0.000001)
+        XCTAssertEqual(fill!.filledFraction, 0.1, accuracy: 0.000001)
+    }
+    func testBuySlippageAndFee() {
+        // 100 花第一档 1 个，110 花第二档 1 个，均价 105，最优 100，滑点 5%
+        let asks = [BookLevel(price: 100, qty: 1), BookLevel(price: 110, qty: 10)]
+        let fill = TradingEngine.marketBuyPartial(amountUSDT: 210, asks: asks, feeRate: 0)
+        XCTAssertFalse(fill!.isPartial)
+        XCTAssertEqual(fill!.avgPrice, 105.0, accuracy: 0.000001)
+        XCTAssertEqual(fill!.slippagePercent, 5.0, accuracy: 0.000001)
+        // 含费部分成交：深度总成本 100，费率 0.1%，花费 = 100/0.999
+        let partial = TradingEngine.marketBuyPartial(
+            amountUSDT: 1000, asks: [BookLevel(price: 100, qty: 1)], feeRate: 0.001)
+        let expectedSpent: Double = 100.0 / 0.999
+        XCTAssertEqual(partial!.spentOrProceeds, expectedSpent, accuracy: 0.000001)
+        let expectedFee: Double = expectedSpent * 0.001
+        XCTAssertEqual(partial!.fee, expectedFee, accuracy: 0.000001)
+    }
+    func testSellPartial() {
+        let bids = [BookLevel(price: 100, qty: 1), BookLevel(price: 90, qty: 1)]
+        let fill = TradingEngine.marketSellPartial(quantity: 5, bids: bids, feeRate: 0)
+        XCTAssertTrue(fill!.isPartial)
+        XCTAssertEqual(fill!.quantity, 2.0, accuracy: 0.000001)
+        XCTAssertEqual(fill!.avgPrice, 95.0, accuracy: 0.000001)
+        XCTAssertEqual(fill!.spentOrProceeds, 190.0, accuracy: 0.000001)
+        // 滑点 = (100-95)/100 = 5%
+        XCTAssertEqual(fill!.slippagePercent, 5.0, accuracy: 0.000001)
+    }
+    func testWalkBookByQuantityContract() {
+        let asks = [BookLevel(price: 100, qty: 2), BookLevel(price: 120, qty: 2)]
+        let fill = TradingEngine.walkBookByQuantity(
+            quantity: 3, levels: asks, isBuy: true, feeRate: 0.0005)
+        // 2*100 + 1*120 = 320，均价 106.666...
+        XCTAssertEqual(fill!.gross, 320.0, accuracy: 0.000001)
+        let expectedAvg: Double = 320.0 / 3.0
+        XCTAssertEqual(fill!.avgPrice, expectedAvg, accuracy: 0.000001)
+        XCTAssertEqual(fill!.fee, 0.16, accuracy: 0.000001)
+        let partial = TradingEngine.walkBookByQuantity(
+            quantity: 10, levels: asks, isBuy: true, feeRate: 0)
+        XCTAssertTrue(partial!.isPartial)
+        XCTAssertEqual(partial!.quantity, 4.0, accuracy: 0.000001)
+    }
+    func testMakerTakerFee() {
+        let maker: Double = TradingEngine.feeFor(
+            tradeValue: 10_000, isMaker: true, makerRate: 0.0002, takerRate: 0.0005)
+        let taker: Double = TradingEngine.feeFor(
+            tradeValue: 10_000, isMaker: false, makerRate: 0.0002, takerRate: 0.0005)
+        XCTAssertEqual(maker, 2.0, accuracy: 0.000001)
+        XCTAssertEqual(taker, 5.0, accuracy: 0.000001)
+    }
+}
+
+// MARK: v1.9 精度 / 最小下单额
+
+final class FilterValidationTests: XCTestCase {
+    func testValidateOrder() {
+        let filter = SymbolFilter(tickSize: 0.01, stepSize: 0.001,
+                                  minQty: 0.001, minNotional: 5)
+        XCTAssertNil(TradingEngine.validateOrder(
+            price: 100.25, quantity: 1.234, notional: 100, filter: filter))
+        XCTAssertNotNil(TradingEngine.validateOrder(
+            price: 100.255, quantity: 1, notional: 100, filter: filter))
+        XCTAssertNotNil(TradingEngine.validateOrder(
+            price: 100, quantity: 1.2345, notional: 100, filter: filter))
+        XCTAssertNotNil(TradingEngine.validateOrder(
+            price: 100, quantity: 0.0005, notional: 100, filter: filter))
+        XCTAssertNotNil(TradingEngine.validateOrder(
+            price: 100, quantity: 1, notional: 3, filter: filter))
+        // 没拉到过滤器不阻断
+        XCTAssertNil(TradingEngine.validateOrder(
+            price: 100.255, quantity: 1.2345, notional: 1, filter: nil))
+    }
+    func testNearestValid() {
+        let value: Double = TradingEngine.nearestValid(100.255, step: 0.01)
+        XCTAssertEqual(value, 100.26, accuracy: 0.000001)
+        XCTAssertTrue(TradingEngine.isMultiple(0.3, of: 0.1))
+        XCTAssertFalse(TradingEngine.isMultiple(0.35, of: 0.1))
+    }
+}
+
+// MARK: v1.9 标记价盈亏强平 / 资金费 / 1000PEPE
+
+final class FundingAndMarkTests: XCTestCase {
+    func testMarkPricePnLAndLiquidation() {
+        // 用标记价 99 算浮盈（现货价不同也不影响公式）
+        let pnl: Double = TradingEngine.contractPnL(
+            isLong: true, entryPrice: 100, markPrice: 99, quantity: 500)
+        XCTAssertEqual(pnl, -500.0, accuracy: 0.000001)
+        let liq: Double = TradingEngine.isolatedLiquidationPrice(
+            isLong: true, entryPrice: 100, quantity: 500, margin: 1000)
+        let expected: Double = 49000.0 / 498.0
+        XCTAssertEqual(liq, expected, accuracy: 0.000001)
+    }
+    func testFundingAmount() {
+        // 费率 +0.01%，仓位价值 50000，多单付 5，空单收 5
+        let longPay: Double = TradingEngine.fundingAmount(
+            isLong: true, quantity: 500, markPrice: 100, rate: 0.0001)
+        XCTAssertEqual(longPay, -5.0, accuracy: 0.000001)
+        let shortReceive: Double = TradingEngine.fundingAmount(
+            isLong: false, quantity: 500, markPrice: 100, rate: 0.0001)
+        XCTAssertEqual(shortReceive, 5.0, accuracy: 0.000001)
+        // 负费率反过来
+        let longReceive: Double = TradingEngine.fundingAmount(
+            isLong: true, quantity: 500, markPrice: 100, rate: -0.0002)
+        XCTAssertEqual(longReceive, 10.0, accuracy: 0.000001)
+    }
+    func testThousandPepeMapping() {
+        let futures: Set<String> = ["BTCUSDT", "1000PEPEUSDT", "1000000MOGUSDT"]
+        let btc = TradingEngine.futuresMapping(spotSymbol: "BTCUSDT",
+                                               futuresSymbols: futures)
+        XCTAssertEqual(btc?.symbol, "BTCUSDT")
+        XCTAssertEqual(btc?.divisor ?? 0, 1.0, accuracy: 0.000001)
+        let pepe = TradingEngine.futuresMapping(spotSymbol: "PEPEUSDT",
+                                                futuresSymbols: futures)
+        XCTAssertEqual(pepe?.symbol, "1000PEPEUSDT")
+        XCTAssertEqual(pepe?.divisor ?? 0, 1000.0, accuracy: 0.000001)
+        // 1000PEPE 标记价 12.5 -> 现货单位 0.0125
+        let spotMark: Double = TradingEngine.spotUnitMark(
+            futuresMark: 12.5, divisor: 1000)
+        XCTAssertEqual(spotMark, 0.0125, accuracy: 0.0000001)
+        XCTAssertNil(TradingEngine.futuresMapping(
+            spotSymbol: "XYZUSDT", futuresSymbols: futures))
+    }
+}
+
+// MARK: v1.9 追踪止损 / 条件单 / 反手 / 仓位计算器
+
+final class TrailingConditionalTests: XCTestCase {
+    func testTrailingPercent() {
+        // 多单极值 120，回撤 5% 触发价 114
+        let trigger = TradingEngine.trailingTriggerPrice(
+            isLong: true, extreme: 120, percent: 5, amount: nil, quantity: 10)
+        XCTAssertEqual(trigger ?? 0, 114.0, accuracy: 0.000001)
+        XCTAssertTrue(TradingEngine.trailingHit(
+            isLong: true, price: 114, extreme: 120, percent: 5,
+            amount: nil, quantity: 10))
+        XCTAssertFalse(TradingEngine.trailingHit(
+            isLong: true, price: 115, extreme: 120, percent: 5,
+            amount: nil, quantity: 10))
+        // 空单极值 80，回撤 5% 触发价 84
+        let shortTrigger = TradingEngine.trailingTriggerPrice(
+            isLong: false, extreme: 80, percent: 5, amount: nil, quantity: 10)
+        XCTAssertEqual(shortTrigger ?? 0, 84.0, accuracy: 0.000001)
+    }
+    func testTrailingAmount() {
+        // 多单数量 500，回撤金额 250 -> 触发价 = 极值 - 0.5
+        let trigger = TradingEngine.trailingTriggerPrice(
+            isLong: true, extreme: 101, percent: nil, amount: 250, quantity: 500)
+        XCTAssertEqual(trigger ?? 0, 100.5, accuracy: 0.000001)
+        // 极值更新
+        XCTAssertEqual(TradingEngine.updatedExtreme(
+            isLong: true, extreme: 101, price: 102), 102.0, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.updatedExtreme(
+            isLong: true, extreme: 101, price: 99), 101.0, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.updatedExtreme(
+            isLong: false, extreme: 99, price: 98), 98.0, accuracy: 0.000001)
+    }
+    func testConditionalHit() {
+        XCTAssertTrue(TradingEngine.conditionalHit(
+            triggerPrice: 110, triggerAbove: true, price: 110))
+        XCTAssertFalse(TradingEngine.conditionalHit(
+            triggerPrice: 110, triggerAbove: true, price: 109))
+        XCTAssertTrue(TradingEngine.conditionalHit(
+            triggerPrice: 90, triggerAbove: false, price: 89))
+        let candle = Candle(time: Date(), open: 100, high: 111, low: 95, close: 105, volume: 1)
+        XCTAssertTrue(TradingEngine.conditionalHitCandle(
+            triggerPrice: 110, triggerAbove: true, candle: candle))
+        XCTAssertFalse(TradingEngine.conditionalHitCandle(
+            triggerPrice: 90, triggerAbove: false, candle: candle))
+    }
+    func testReversePlan() {
+        // 多单开 100 平 110，量 500，保证金 1000，10x，吃单 0.05%
+        // 盈亏 5000，平仓费 500*110*0.0005=27.5，净额 1000+5000-27.5
+        let plan = TradingEngine.reversePlan(
+            isLong: true, entryPrice: 100, markPrice: 110, quantity: 500,
+            margin: 1000, leverage: 10, takerRate: 0.0005)
+        XCTAssertEqual(plan.closeNet, 5972.5, accuracy: 0.000001)
+        XCTAssertEqual(plan.newMargin, 1000.0, accuracy: 0.000001)
+        let expectedQty: Double = 10000.0 / 110.0
+        XCTAssertEqual(plan.newQuantity, expectedQty, accuracy: 0.000001)
+        // 开仓费 1000*10*0.0005=5，两边合计 32.5
+        XCTAssertEqual(plan.totalFee, 32.5, accuracy: 0.000001)
+    }
+    func testPositionSize() {
+        // 最大亏损 100，开仓 100 止损 98，吃单费率 0（隔离验证）
+        // 每单位亏损 2，数量 50，仓位价值 5000，10x 保证金 500
+        let size = TradingEngine.positionSize(
+            maxLoss: 100, entryPrice: 100, stopPrice: 98, leverage: 10,
+            takerRate: 0, available: 10_000)
+        XCTAssertEqual(size?.quantity ?? 0, 50.0, accuracy: 0.000001)
+        XCTAssertEqual(size?.margin ?? 0, 500.0, accuracy: 0.000001)
+        XCTAssertEqual(size?.suggestedLeverage ?? 0, 10.0, accuracy: 0.000001)
+        // 可用只有 100，保证金 500 不够，建议杠杆 5000/100=50
+        let tight = TradingEngine.positionSize(
+            maxLoss: 100, entryPrice: 100, stopPrice: 98, leverage: 10,
+            takerRate: 0, available: 100)
+        XCTAssertEqual(tight?.suggestedLeverage ?? 0, 50.0, accuracy: 0.000001)
+        // 含手续费：每单位亏损 = 2 + 100*0.0005*2 = 2.1
+        let withFee = TradingEngine.positionSize(
+            maxLoss: 210, entryPrice: 100, stopPrice: 98, leverage: 10,
+            takerRate: 0.0005, available: 10_000)
+        XCTAssertEqual(withFee?.quantity ?? 0, 100.0, accuracy: 0.000001)
+        XCTAssertNil(TradingEngine.positionSize(
+            maxLoss: 100, entryPrice: 100, stopPrice: 100, leverage: 10,
+            takerRate: 0, available: 1000))
+    }
+}
+
+// MARK: v1.9 复盘指标
+
+final class ReviewMetricsTests: XCTestCase {
+    func testReviewMetrics() {
+        let now = Date()
+        var win = ClosedPosition(symbol: "BTCUSDT", isLong: true, leverage: 10,
+                                 marginMode: .isolated, margin: 1000,
+                                 quantity: 1, entryPrice: 100, closePrice: 110,
+                                 pnl: 110, fee: 10, reason: "手动平仓",
+                                 closedAt: now)
+        win.openedAt = now.addingTimeInterval(-3600)
+        var loss = ClosedPosition(symbol: "ETHUSDT", isLong: false, leverage: 20,
+                                  marginMode: .isolated, margin: 1000,
+                                  quantity: 1, entryPrice: 100, closePrice: 105,
+                                  pnl: -40, fee: 10, reason: "止损",
+                                  closedAt: now)
+        loss.openedAt = now.addingTimeInterval(-7200)
+        let trades = [
+            TradeRecord(symbol: "BTCUSDT", side: .buy, kind: "开多",
+                        price: 100, quantity: 1, fee: 5, total: 1000),
+            TradeRecord(symbol: "BTCUSDT", side: .sell, kind: "平仓",
+                        price: 110, quantity: 1, fee: 10, total: 1100)
+        ]
+        let funding = [FundingRecord(symbol: "BTCUSDT", amount: -3,
+                                     rate: 0.0001, markPrice: 100, time: now)]
+        let equity = [
+            EquityPoint(time: now.addingTimeInterval(-300), equity: 10_000),
+            EquityPoint(time: now.addingTimeInterval(-200), equity: 12_000),
+            EquityPoint(time: now.addingTimeInterval(-100), equity: 9_000),
+            EquityPoint(time: now, equity: 11_000)
+        ]
+        let m = TradingEngine.reviewMetrics(closed: [win, loss], trades: trades,
+                                            funding: funding, equity: equity)
+        // 胜率 1/2，平均盈利 100，平均亏损 50，盈亏比 2
+        XCTAssertEqual(m.winRate ?? 0, 0.5, accuracy: 0.000001)
+        XCTAssertEqual(m.profitLossRatio ?? 0, 2.0, accuracy: 0.000001)
+        XCTAssertEqual(m.totalPnL, 50.0, accuracy: 0.000001)
+        XCTAssertEqual(m.totalFees, 15.0, accuracy: 0.000001)
+        XCTAssertEqual(m.totalFunding ?? 0, -3.0, accuracy: 0.000001)
+        // 最大回撤 (12000-9000)/12000 = 25%
+        XCTAssertEqual(m.maxDrawdownPercent ?? 0, 25.0, accuracy: 0.000001)
+        // 平均持仓 (3600+7200)/2 = 5400 秒
+        XCTAssertEqual(m.avgHoldingSeconds ?? 0, 5400.0, accuracy: 1.0)
+    }
+    func testReviewMetricsOldDataNil() {
+        let old = ClosedPosition(symbol: "BTCUSDT", isLong: true, leverage: 10,
+                                 marginMode: .isolated, margin: 1000,
+                                 quantity: 1, entryPrice: 100, closePrice: 110,
+                                 pnl: 100, fee: 0, reason: "手动平仓")
+        let m = TradingEngine.reviewMetrics(closed: [old], trades: [],
+                                            funding: [], equity: [])
+        XCTAssertNil(m.totalFunding)
+        XCTAssertNil(m.avgHoldingSeconds)
+        XCTAssertNil(m.maxDrawdownPercent)
+        XCTAssertNil(m.profitLossRatio)
+        XCTAssertEqual(m.winRate ?? 0, 1.0, accuracy: 0.000001)
+    }
+    func testOldAccountJSONDecodesV19() throws {
+        let json = """
+        {"username":"old","salt":"s","passwordHash":"h","cash":123.0,
+         "contractPositions":[{"id":"00000000-0000-0000-0000-000000000001",
+         "symbol":"BTCUSDT","isLong":true,"leverage":10,"marginMode":"isolated",
+         "margin":100,"quantity":1,"entryPrice":100,
+         "createdAt":"2026-12-27T00:00:00Z"}]}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let account = try decoder.decode(UserAccount.self, from: Data(json.utf8))
+        XCTAssertEqual(account.contractPositions.count, 1)
+        XCTAssertNil(account.contractPositions[0].trailingPercent)
+        XCTAssertTrue(account.conditionalOrders.isEmpty)
+        XCTAssertTrue(account.fundingRecords.isEmpty)
+        XCTAssertEqual(account.contractMakerRate, 0.0002, accuracy: 0.0000001)
+        XCTAssertEqual(account.contractTakerRate, 0.0005, accuracy: 0.0000001)
+        XCTAssertEqual(account.spotMakerRate, 0.001, accuracy: 0.0000001)
+    }
+}

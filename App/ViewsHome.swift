@@ -306,7 +306,7 @@ struct HomeView: View {
     @State private var showTransfer = false
 
     private var account: UserAccount? { appStore.current }
-    private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
+    private var equity: Double { account?.equity(prices: FuturesStore.shared.mergedPrices(spot: market.prices)) ?? 0 }
     private var todayPnL: Double { equity - (account?.dayStartEquity ?? equity) }
     private var todayPct: Double {
         let base: Double = account?.dayStartEquity ?? 0
@@ -341,6 +341,7 @@ struct HomeView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }
+            .bottomBarClearance()
             .appBackground()
             .navigationBarHidden(true)
             .sheet(isPresented: $showTransfer) { TransferView() }
@@ -640,6 +641,7 @@ struct MarketView: View {
                 content
             }
             .padding(.top, 6)
+            .bottomBarClearance()
             .appBackground()
             .navigationBarHidden(true)
         }

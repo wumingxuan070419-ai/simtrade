@@ -11,6 +11,7 @@ enum KlineWebViewPool {
 
     static func prewarm() {
         _ = webView(id: "full")
+        _ = webView(id: "mini")
     }
 
     static func webView(id: String) -> WKWebView {
@@ -40,6 +41,7 @@ struct KlineWebView: UIViewRepresentable {
     var mainIndicator: String
     var subIndicators: [String]
     var positionLines: [(price: Double, label: String, color: String)]
+    var tradeMarkers: [(time: Date, price: Double, label: String, color: String)] = []
     var onNeedMore: () async -> ([Candle], Bool)
     var onCrosshair: ((String) -> Void)? = nil
 
@@ -59,7 +61,8 @@ struct KlineWebView: UIViewRepresentable {
                                   redUp: redUp, dark: dark,
                                   mainIndicator: mainIndicator,
                                   subIndicators: subIndicators,
-                                  positionLines: positionLines)
+                                  positionLines: positionLines,
+                                  tradeMarkers: tradeMarkers)
     }
 
     @MainActor
@@ -79,6 +82,7 @@ struct KlineWebView: UIViewRepresentable {
         private var lastMain = "\u{1}"
         private var lastSubs: [String] = ["\u{1}"]
         private var lastLinesKey = "\u{1}"
+        private var lastMarkersKey = "\u{1}"
         private var lastStyleKey = ""
         private var pending: (() -> Void)? = nil
 
@@ -156,7 +160,8 @@ struct KlineWebView: UIViewRepresentable {
         func apply(symbol: String, interval: String, candles: [Candle],
                    redUp: Bool, dark: Bool, mainIndicator: String,
                    subIndicators: [String],
-                   positionLines: [(price: Double, label: String, color: String)]) {
+                   positionLines: [(price: Double, label: String, color: String)],
+                   tradeMarkers: [(time: Date, price: Double, label: String, color: String)] = []) {
             let work = { [weak self] in
                 guard let self else { return }
                 let styleKey = "\(redUp)-\(dark)"
@@ -222,6 +227,16 @@ struct KlineWebView: UIViewRepresentable {
                     }.joined(separator: ",")
                     self.run("window.tidex.setPositionLines([\(items)])")
                 }
+                let markersKey = tradeMarkers
+                    .map { "\($0.label):\(Int($0.time.timeIntervalSince1970)):\($0.price)" }
+                    .joined(separator: "|")
+                if markersKey != self.lastMarkersKey {
+                    self.lastMarkersKey = markersKey
+                    let items = tradeMarkers.map {
+                        "{\"timestamp\":\(Int($0.time.timeIntervalSince1970 * 1000)),\"price\":\($0.price),\"label\":\"\($0.label)\",\"color\":\"\($0.color)\"}"
+                    }.joined(separator: ",")
+                    self.run("window.tidex.setTradeMarkers([\(items)])")
+                }
             }
             if pageReady {
                 work()
@@ -281,6 +296,7 @@ struct KlineFullView: View {
     @AppStorage("tidexSpotBuy") private var spotBuy = true
     @AppStorage("tidexContractLong") private var contractLong = true
     @State private var crosshairText = ""
+    @State private var isFullscreen = false
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -298,7 +314,7 @@ struct KlineFullView: View {
         for position in account.contractPositions where position.symbol == market.detailSymbol {
             lines.append((position.entryPrice, "开仓", "#22d3ee"))
             let liq = appStore.estimatedLiquidationPrice(position: position,
-                                                         prices: market.prices)
+                                                         prices: FuturesStore.shared.mergedPrices(spot: market.prices))
             if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
             if let tp = position.takeProfit { lines.append((tp, "止盈", "#2ebd85")) }
             if let sl = position.stopLoss { lines.append((sl, "止损", "#f6465d")) }
@@ -337,7 +353,8 @@ struct KlineFullView: View {
         }
         .appBackground()
         .onAppear {
-            OrientationLock.requestLandscape()
+            // 默认竖屏，不随转动自动横屏；点「全屏」才横屏
+            OrientationLock.requestPortrait()
             migrateSubIndicators()
         }
         .onDisappear { OrientationLock.requestPortrait() }
@@ -390,7 +407,30 @@ struct KlineFullView: View {
             if !market.isConnected {
                 Text("行情未连接").font(.caption.bold()).foregroundStyle(.orange).noWrap()
             }
-            Button { dismiss() } label: {
+            Button {
+                isFullscreen.toggle()
+                if isFullscreen { OrientationLock.requestLandscape() }
+                else { OrientationLock.requestPortrait() }
+                Haptics.tap()
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: isFullscreen
+                          ? "arrow.down.right.and.arrow.up.left"
+                          : "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 11, weight: .bold))
+                    Text(isFullscreen ? "退出全屏" : "全屏")
+                        .font(.system(size: 12, weight: .bold)).noWrap()
+                }
+                .foregroundStyle(.cyan)
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .background(Theme.cyan.opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(PressableButtonStyle())
+            Button {
+                OrientationLock.requestPortrait()
+                dismiss()
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.secondary)

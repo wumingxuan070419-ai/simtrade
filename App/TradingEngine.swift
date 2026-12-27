@@ -139,3 +139,371 @@ enum TradingEngine {
                                entryPrice: entryPrice, quantity: quantity, amount: amount)
     }
 }
+
+// MARK: - v1.9 纯计算（深度部分成交 / 精度 / 资金费 / 追踪 / 条件 / 反手 / 仓位计算器 / 复盘）
+
+extension TradingEngine {
+
+    struct DepthFill: Equatable {
+        var quantity: Double        // 实际成交数量
+        var avgPrice: Double
+        var gross: Double           // 成交额（不含费）
+        var fee: Double
+        var spentOrProceeds: Double // 买入=实际花费含费；卖出=到账已扣费
+        var slippagePercent: Double // 相对最优档的滑点 %（正数=变差）
+        var isPartial: Bool
+        var filledFraction: Double  // 0~1，按目标金额/数量
+    }
+
+    /// 市价买部分成交：深度不够时只吃完现有卖盘，花费按 gross/(1-费率) 反推，
+    /// 没花掉的钱留在账户。深度足够时与 marketBuy 结果一致。
+    nonisolated static func marketBuyPartial(amountUSDT: Double, asks: [BookLevel],
+                                             feeRate: Double) -> DepthFill? {
+        guard amountUSDT > 0, !asks.isEmpty, feeRate >= 0, feeRate < 1 else { return nil }
+        let sorted = asks.filter { $0.price > 0 && $0.qty > 0 }
+            .sorted(by: { $0.price < $1.price })
+        guard let best = sorted.first else { return nil }
+        let fee: Double = amountUSDT * feeRate
+        var budget: Double = amountUSDT - fee
+        var qty: Double = 0
+        var cost: Double = 0
+        for level in sorted {
+            if budget <= 0 { break }
+            let levelCost: Double = level.price * level.qty
+            if budget >= levelCost {
+                qty += level.qty
+                cost += levelCost
+                budget -= levelCost
+            } else {
+                qty += budget / level.price
+                cost += budget
+                budget = 0
+            }
+        }
+        guard qty > 0, cost > 0 else { return nil }
+        let partial: Bool = budget > 0.000001
+        let spent: Double = partial ? cost / (1.0 - feeRate) : amountUSDT
+        let actualFee: Double = spent * feeRate
+        let avg: Double = cost / qty
+        let slippage: Double = (avg - best.price) / best.price * 100.0
+        return DepthFill(quantity: qty, avgPrice: avg, gross: cost, fee: actualFee,
+                         spentOrProceeds: spent, slippagePercent: slippage,
+                         isPartial: partial,
+                         filledFraction: min(1.0, spent / amountUSDT))
+    }
+
+    /// 市价卖部分成交：深度不够只卖掉买盘能吃下的部分。
+    nonisolated static func marketSellPartial(quantity: Double, bids: [BookLevel],
+                                              feeRate: Double) -> DepthFill? {
+        guard quantity > 0, !bids.isEmpty, feeRate >= 0, feeRate < 1 else { return nil }
+        let sorted = bids.filter { $0.price > 0 && $0.qty > 0 }
+            .sorted(by: { $0.price > $1.price })
+        guard let best = sorted.first else { return nil }
+        var remaining: Double = quantity
+        var gross: Double = 0
+        var filled: Double = 0
+        for level in sorted {
+            if remaining <= 0 { break }
+            let take: Double = min(remaining, level.qty)
+            gross += take * level.price
+            filled += take
+            remaining -= take
+        }
+        guard filled > 0, gross > 0 else { return nil }
+        let fee: Double = gross * feeRate
+        let avg: Double = gross / filled
+        let slippage: Double = (best.price - avg) / best.price * 100.0
+        return DepthFill(quantity: filled, avgPrice: avg, gross: gross, fee: fee,
+                         spentOrProceeds: gross - fee, slippagePercent: slippage,
+                         isPartial: remaining > 0.00000001,
+                         filledFraction: min(1.0, filled / quantity))
+    }
+
+    /// 按数量吃盘口（合约市价开/平）：isBuy=true 吃卖盘，false 吃买盘。
+    /// 深度不够部分成交，filledFraction<1。
+    nonisolated static func walkBookByQuantity(quantity: Double, levels: [BookLevel],
+                                               isBuy: Bool, feeRate: Double) -> DepthFill? {
+        guard quantity > 0, !levels.isEmpty else { return nil }
+        let sorted = levels.filter { $0.price > 0 && $0.qty > 0 }
+            .sorted(by: { isBuy ? $0.price < $1.price : $0.price > $1.price })
+        guard let best = sorted.first else { return nil }
+        var remaining: Double = quantity
+        var gross: Double = 0
+        var filled: Double = 0
+        for level in sorted {
+            if remaining <= 0 { break }
+            let take: Double = min(remaining, level.qty)
+            gross += take * level.price
+            filled += take
+            remaining -= take
+        }
+        guard filled > 0, gross > 0 else { return nil }
+        let avg: Double = gross / filled
+        let fee: Double = gross * feeRate
+        let slippage: Double = isBuy
+            ? (avg - best.price) / best.price * 100.0
+            : (best.price - avg) / best.price * 100.0
+        return DepthFill(quantity: filled, avgPrice: avg, gross: gross, fee: fee,
+                         spentOrProceeds: isBuy ? gross + fee : gross - fee,
+                         slippagePercent: slippage,
+                         isPartial: remaining > 0.00000001,
+                         filledFraction: min(1.0, filled / quantity))
+    }
+
+    /// 挂单/吃单手续费：成交额 × 对应费率。
+    nonisolated static func feeFor(tradeValue: Double, isMaker: Bool,
+                                   makerRate: Double, takerRate: Double) -> Double {
+        tradeValue * (isMaker ? makerRate : takerRate)
+    }
+
+    // MARK: 精度 / 最小下单额（exchangeInfo 过滤器）
+
+    nonisolated static func isMultiple(_ value: Double, of step: Double) -> Bool {
+        guard step > 0, value > 0 else { return step <= 0 }
+        let ratio: Double = value / step
+        return abs(ratio - ratio.rounded()) < 0.000001 * max(1.0, ratio)
+    }
+
+    nonisolated static func nearestValid(_ value: Double, step: Double) -> Double {
+        guard step > 0, value > 0 else { return value }
+        return (value / step).rounded() * step
+    }
+
+    /// 校验价格精度、数量精度、最小数量、最小下单额。返回错误文案，nil 通过。
+    /// filter 为 nil（没拉到 exchangeInfo）时只做 >0 默认校验，不阻断。
+    nonisolated static func validateOrder(price: Double?, quantity: Double?,
+                                          notional: Double?,
+                                          filter: SymbolFilter?) -> String? {
+        if let price, price <= 0 { return "价格要大于 0" }
+        if let quantity, quantity <= 0 { return "数量要大于 0" }
+        guard let filter else { return nil }
+        if let price, filter.tickSize > 0, !isMultiple(price, of: filter.tickSize) {
+            let suggestion: Double = nearestValid(price, step: filter.tickSize)
+            return "价格精度不对，最小变动 \(filter.tickSize)，可改 \(suggestion)"
+        }
+        if let quantity {
+            if filter.stepSize > 0, !isMultiple(quantity, of: filter.stepSize) {
+                let suggestion: Double = nearestValid(quantity, step: filter.stepSize)
+                return "数量精度不对，最小步进 \(filter.stepSize)，可改 \(suggestion)"
+            }
+            if filter.minQty > 0, quantity < filter.minQty {
+                return "数量太小，最少 \(filter.minQty)"
+            }
+        }
+        if let notional, filter.minNotional > 0, notional < filter.minNotional {
+            return "下单额太小，最少 \(filter.minNotional) USDT"
+        }
+        return nil
+    }
+
+    // MARK: 标记价 / 资金费 / 1000PEPE 换算
+
+    /// 资金费净额：正=收到，负=付出。费率为正时多单付、空单收。
+    nonisolated static func fundingAmount(isLong: Bool, quantity: Double,
+                                          markPrice: Double, rate: Double) -> Double {
+        let value: Double = quantity * markPrice * rate
+        return isLong ? -value : value
+    }
+
+    /// 现货交易对找对应永续合约：直接同名，或 1000/1000000 倍单位合约。
+    /// 返回 (合约名, 除数)：标记价÷除数 = 现货单位价。找不到返回 nil。
+    nonisolated static func futuresMapping(spotSymbol: String,
+                                           futuresSymbols: Set<String>)
+        -> (symbol: String, divisor: Double)? {
+        if futuresSymbols.contains(spotSymbol) { return (spotSymbol, 1.0) }
+        guard spotSymbol.hasSuffix("USDT") else { return nil }
+        let base: String = String(spotSymbol.dropLast(4))
+        for prefix in ["1000", "1000000", "10000"] {
+            let candidate: String = prefix + base + "USDT"
+            if futuresSymbols.contains(candidate) {
+                return (candidate, Double(prefix) ?? 1.0)
+            }
+        }
+        return nil
+    }
+
+    nonisolated static func spotUnitMark(futuresMark: Double, divisor: Double) -> Double {
+        guard divisor > 0 else { return futuresMark }
+        return futuresMark / divisor
+    }
+
+    // MARK: 追踪止损
+
+    /// 追踪止损触发价：多单 extreme×(1-回撤%) 或 extreme-金额÷数量，取更先触发（更高）者；
+    /// 空单相反取更低者。都没设返回 nil。
+    nonisolated static func trailingTriggerPrice(isLong: Bool, extreme: Double,
+                                                 percent: Double?, amount: Double?,
+                                                 quantity: Double) -> Double? {
+        guard extreme > 0 else { return nil }
+        var candidates: [Double] = []
+        if let percent, percent > 0 {
+            candidates.append(isLong ? extreme * (1.0 - percent / 100.0)
+                                     : extreme * (1.0 + percent / 100.0))
+        }
+        if let amount, amount > 0, quantity > 0 {
+            let delta: Double = amount / quantity
+            candidates.append(isLong ? extreme - delta : extreme + delta)
+        }
+        guard !candidates.isEmpty else { return nil }
+        return isLong ? candidates.max() : candidates.min()
+    }
+
+    nonisolated static func trailingHit(isLong: Bool, price: Double,
+                                        extreme: Double, percent: Double?,
+                                        amount: Double?, quantity: Double) -> Bool {
+        guard let trigger = trailingTriggerPrice(isLong: isLong, extreme: extreme,
+                                                 percent: percent, amount: amount,
+                                                 quantity: quantity) else { return false }
+        // 极值还没离开触发区（刚设时价格贴着极值）不误触发：
+        // 触发价必须已越过极值方向才算（percent/amount>0 时天然成立），
+        // 这里只判断价格是否回撤到触发价。
+        return isLong ? price <= trigger : price >= trigger
+    }
+
+    nonisolated static func updatedExtreme(isLong: Bool, extreme: Double?,
+                                           price: Double) -> Double {
+        guard price > 0 else { return extreme ?? 0 }
+        guard let extreme, extreme > 0 else { return price }
+        return isLong ? max(extreme, price) : min(extreme, price)
+    }
+
+    // MARK: 条件单
+
+    nonisolated static func conditionalHit(triggerPrice: Double, triggerAbove: Bool,
+                                           price: Double) -> Bool {
+        guard triggerPrice > 0, price > 0 else { return false }
+        return triggerAbove ? price >= triggerPrice : price <= triggerPrice
+    }
+
+    nonisolated static func conditionalHitCandle(triggerPrice: Double,
+                                                 triggerAbove: Bool,
+                                                 candle: Candle) -> Bool {
+        guard triggerPrice > 0 else { return false }
+        return triggerAbove ? candle.high >= triggerPrice
+                            : candle.low <= triggerPrice
+    }
+
+    // MARK: 反手 / 仓位计算器
+
+    /// 反手计划：平掉原仓后反向开同保证金同杠杆。
+    /// 返回 (平仓盈亏净额, 新仓保证金, 新仓数量, 两边手续费合计)。
+    nonisolated static func reversePlan(isLong: Bool, entryPrice: Double,
+                                        markPrice: Double, quantity: Double,
+                                        margin: Double, leverage: Double,
+                                        takerRate: Double)
+        -> (closeNet: Double, newMargin: Double, newQuantity: Double, totalFee: Double) {
+        let pnl: Double = contractPnL(isLong: isLong, entryPrice: entryPrice,
+                                      markPrice: markPrice, quantity: quantity)
+        let closeFee: Double = quantity * markPrice * takerRate
+        let closeNet: Double = max(0.0, margin + pnl - closeFee)
+        let newMargin: Double = min(margin, closeNet)
+        let newQty: Double = contractQuantity(margin: newMargin, leverage: leverage,
+                                              entryPrice: markPrice)
+        let openFee: Double = newMargin * leverage * takerRate
+        return (closeNet, newMargin, newQty, closeFee + openFee)
+    }
+
+    struct PositionSize: Equatable {
+        var quantity: Double
+        var margin: Double
+        var notional: Double
+        var suggestedLeverage: Double
+        var estimatedFee: Double // 开+平吃单费预估
+    }
+
+    /// 仓位计算器：最大亏损（含开平手续费预估）÷ 每单位亏损 = 数量。
+    /// 每单位亏损 = |开仓-止损| + 开仓价×吃单费率×2。
+    /// 建议杠杆：让保证金不超过可用所需的最小整数杠杆（1~100）。
+    nonisolated static func positionSize(maxLoss: Double, entryPrice: Double,
+                                         stopPrice: Double, leverage: Double,
+                                         takerRate: Double,
+                                         available: Double) -> PositionSize? {
+        guard maxLoss > 0, entryPrice > 0, stopPrice > 0,
+              entryPrice != stopPrice else { return nil }
+        let perUnitLoss: Double = abs(entryPrice - stopPrice)
+            + entryPrice * takerRate * 2.0
+        guard perUnitLoss > 0 else { return nil }
+        let qty: Double = maxLoss / perUnitLoss
+        let notional: Double = qty * entryPrice
+        let lev: Double = min(max(leverage, 1.0), 100.0)
+        let margin: Double = notional / lev
+        var suggested: Double = lev
+        if available > 0, notional / lev > available {
+            suggested = min(100.0, max(1.0, (notional / available).rounded(.up)))
+        }
+        let fee: Double = notional * takerRate * 2.0
+        return PositionSize(quantity: qty, margin: margin, notional: notional,
+                            suggestedLeverage: suggested, estimatedFee: fee)
+    }
+
+    // MARK: 复盘指标（只用真实记录；缺字段由调用方显示 --）
+
+    struct ReviewMetrics: Equatable {
+        var closedCount: Int = 0
+        var winCount: Int = 0
+        var winRate: Double? = nil        // 0~1，无平仓记录 nil
+        var profitLossRatio: Double? = nil // 平均盈利÷平均亏损绝对值
+        var totalPnL: Double = 0          // 已实现盈亏（扣平仓费）
+        var totalFees: Double = 0
+        var totalFunding: Double? = nil   // 无资金费记录 nil（显示 --）
+        var maxDrawdownPercent: Double? = nil // 权益曲线最大回撤 %，点不够 nil
+        var avgHoldingSeconds: Double? = nil  // 无 openedAt 的老数据不计；全缺 nil
+    }
+
+    nonisolated static func reviewMetrics(closed: [ClosedPosition],
+                                          trades: [TradeRecord],
+                                          funding: [FundingRecord],
+                                          equity: [EquityPoint]) -> ReviewMetrics {
+        var metrics = ReviewMetrics()
+        metrics.closedCount = closed.count
+        var winSum: Double = 0
+        var lossSum: Double = 0
+        var lossCount: Int = 0
+        var holdingSum: Double = 0
+        var holdingCount: Int = 0
+        for item in closed {
+            let net: Double = item.pnl - item.fee
+            metrics.totalPnL += net
+            if net > 0 {
+                metrics.winCount += 1
+                winSum += net
+            } else if net < 0 {
+                lossCount += 1
+                lossSum += -net
+            }
+            if let openedAt = item.openedAt {
+                holdingSum += max(0.0, item.closedAt.timeIntervalSince(openedAt))
+                holdingCount += 1
+            }
+        }
+        if !closed.isEmpty {
+            metrics.winRate = Double(metrics.winCount) / Double(closed.count)
+        }
+        if metrics.winCount > 0, lossCount > 0, lossSum > 0 {
+            let avgWin: Double = winSum / Double(metrics.winCount)
+            let avgLoss: Double = lossSum / Double(lossCount)
+            metrics.profitLossRatio = avgWin / avgLoss
+        }
+        metrics.totalFees = trades.reduce(0.0) { $0 + $1.fee }
+        if !funding.isEmpty {
+            metrics.totalFunding = funding.reduce(0.0) { $0 + $1.amount }
+        }
+        let sorted = equity.sorted { $0.time < $1.time }
+        if sorted.count >= 2 {
+            var peak: Double = sorted[0].equity
+            var maxDD: Double = 0
+            for point in sorted {
+                peak = max(peak, point.equity)
+                if peak > 0 {
+                    let dd: Double = (peak - point.equity) / peak * 100.0
+                    maxDD = max(maxDD, dd)
+                }
+            }
+            metrics.maxDrawdownPercent = maxDD
+        }
+        if holdingCount > 0 {
+            metrics.avgHoldingSeconds = holdingSum / Double(holdingCount)
+        }
+        return metrics
+    }
+}

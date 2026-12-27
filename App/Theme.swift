@@ -36,6 +36,12 @@ extension View {
     func appBackground() -> some View {
         modifier(AppBackgroundModifier())
     }
+    /// 给浮动底栏预留高度：滚动内容能滚到最底，不被底栏挡住。
+    /// 用在各页 ScrollView/List 上（safeAreaInset 之外再加一层保险，
+    /// NavigationStack push 页的 safe area 传播在真机上不可靠）。
+    func bottomBarClearance() -> some View {
+        contentMargins(.bottom, 108, for: .scrollContent)
+    }
     func noWrap() -> some View {
         lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
     }

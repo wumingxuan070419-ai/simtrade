@@ -19,6 +19,9 @@ final class MarketStore: ObservableObject {
     /// 币安全部 TRADING 状态的 USDT 现货交易对（exchangeInfo 拉取）。
     /// 拉取完成前为空，此时 miniTicker 先接受全部 USDT 对。
     @Published private(set) var tradingSymbols: [String] = []
+    /// 现货 exchangeInfo 过滤器（精度/最小下单额校验用），拉不到为空不阻断。
+    @Published private(set) var spotFilters: [String: SymbolFilter] = [:]
+    @Published private(set) var filtersLoaded: Bool = false
     private var tradingSet: Set<String> = []
     @Published private(set) var status: String = "未连接"
     @Published private(set) var isConnected: Bool = false
@@ -495,12 +498,18 @@ final class MarketStore: ObservableObject {
             guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let rows = root["symbols"] as? [[String: Any]] else { return }
             var result: [String] = []
+            var filters: [String: SymbolFilter] = [:]
             for row in rows {
                 guard let symbol = row["symbol"] as? String,
                       row["status"] as? String == "TRADING",
                       row["quoteAsset"] as? String == "USDT" else { continue }
                 if let spot = row["isSpotTradingAllowed"] as? Bool, !spot { continue }
                 result.append(symbol)
+                filters[symbol] = FuturesStore.parseFilter(row["filters"])
+            }
+            if !filters.isEmpty {
+                spotFilters = filters
+                filtersLoaded = true
             }
             if !result.isEmpty {
                 tradingSymbols = result.sorted()

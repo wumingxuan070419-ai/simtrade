@@ -13,6 +13,9 @@ struct SettingsView: View {
     @State private var updateText: String? = nil
     @State private var newerVersion: String? = nil
     @State private var feeText = ""
+    @State private var spotMakerText = ""
+    @State private var contractMakerText = ""
+    @State private var contractTakerText = ""
     @State private var oldPassword = ""
     @State private var newPassword = ""
     @State private var nicknameText = ""
@@ -53,31 +56,17 @@ struct SettingsView: View {
             .padding(.top, 10)
             .padding(.bottom, 28)
         }
+        .bottomBarClearance()
         .appBackground()
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear {
-            feeText = String(format: "%.2f", (account?.feeRate ?? 0.001) * 100)
+            feeText = String(format: "%.3f", (account?.spotTakerRate ?? 0.001) * 100)
+            spotMakerText = String(format: "%.3f", (account?.spotMakerRate ?? 0.001) * 100)
+            contractMakerText = String(format: "%.3f", (account?.contractMakerRate ?? 0.0002) * 100)
+            contractTakerText = String(format: "%.3f", (account?.contractTakerRate ?? 0.0005) * 100)
             nicknameText = account?.nickname ?? ""
-        }
-        .confirmationDialog("确定重置？持仓、订单、记录全清，恢复 10,000 USDT（账号保留）",
-                            isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("确定重置", role: .destructive) {
-                appStore.resetAccount()
-                message = "账户已重置"
-            }
-            Button("取消", role: .cancel) {}
-        }
-        .confirmationDialog("退出当前账号？", isPresented: $confirmLogout,
-                            titleVisibility: .visible) {
-            Button("退出登录", role: .destructive) {
-                dismiss()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    appStore.logout()
-                }
-            }
-            Button("取消", role: .cancel) {}
         }
     }
 
@@ -209,27 +198,46 @@ struct SettingsView: View {
             .tint(Theme.cyan)
             .padding(.vertical, 10)
         rowDivider
+        feeRow("现货挂单费率 %", text: $spotMakerText)
+        rowDivider
+        feeRow("现货吃单费率 %", text: $feeText)
+        rowDivider
+        feeRow("合约挂单费率 %", text: $contractMakerText)
+        rowDivider
+        feeRow("合约吃单费率 %", text: $contractTakerText)
+        Button("保存费率") {
+            guard let spotMaker = Double(spotMakerText),
+                  let spotTaker = Double(feeText),
+                  let contractMaker = Double(contractMakerText),
+                  let contractTaker = Double(contractTakerText) else {
+                message = "费率填数字，比如 0.10"
+                return
+            }
+            appStore.updateAccount { account in
+                account.spotMakerFeeRate = min(max(spotMaker / 100, 0), 0.01)
+                account.spotTakerFeeRate = min(max(spotTaker / 100, 0), 0.01)
+                account.feeRate = min(max(spotTaker / 100, 0), 0.01)
+                account.contractMakerFeeRate = min(max(contractMaker / 100, 0), 0.01)
+                account.contractTakerFeeRate = min(max(contractTaker / 100, 0), 0.01)
+            }
+            message = "费率已保存"
+        }
+        .font(UI.smallBold).foregroundStyle(.cyan)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
+        footnote("默认：现货挂单/吃单 0.10%，合约挂单 0.02%、吃单 0.05%。限价成交算挂单，市价和止盈止损触发算吃单。")
+    }
+
+    private func feeRow(_ title: String, text: Binding<String>) -> some View {
         HStack(spacing: 10) {
-            Text("现货手续费率 %").font(UI.body)
+            Text(title).font(UI.body)
             Spacer()
-            TextField("0.10", text: $feeText)
+            TextField("0.10", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 80)
-            Button("保存") {
-                if let value = Double(feeText) {
-                    appStore.updateSettings(feeRate: value / 100)
-                    message = "手续费率已保存"
-                } else {
-                    message = "手续费率填数字，比如 0.10"
-                }
-            }
-            .font(UI.smallBold).foregroundStyle(.cyan)
-                    .padding(.horizontal, 8).padding(.vertical, 6)
-                    .contentShape(Rectangle())
         }
         .padding(.vertical, 12)
-        footnote("默认 0.10%。合约手续费固定为仓位价值的 0.05%，开平各一次。")
     }
 
     @ViewBuilder private var notifyRows: some View {
@@ -275,12 +283,15 @@ struct SettingsView: View {
                 get: { endpoints.wsManual },
                 set: { endpoints.setManualWS($0) }
             )) {
-                Text("自动（测速选最快）").tag("auto")
+                Text("自动").tag("auto")
                 ForEach(EndpointManager.wsCandidates.map { $0.name }, id: \.self) { name in
                     Text(name).tag(name)
                 }
             }
             .labelsHidden().tint(.cyan)
+            .pickerStyle(.menu)
+            .lineLimit(1)
+            .frame(maxWidth: 190, alignment: .trailing)
         }
         .padding(.vertical, 8)
         rowDivider
@@ -291,12 +302,15 @@ struct SettingsView: View {
                 get: { endpoints.restManual },
                 set: { endpoints.setManualREST($0) }
             )) {
-                Text("自动（测速选最快）").tag("auto")
+                Text("自动").tag("auto")
                 ForEach(EndpointManager.restCandidates.map { $0.name }, id: \.self) { name in
                     Text(name).tag(name)
                 }
             }
             .labelsHidden().tint(.cyan)
+            .pickerStyle(.menu)
+            .lineLimit(1)
+            .frame(maxWidth: 190, alignment: .trailing)
         }
         .padding(.vertical, 8)
         rowDivider
@@ -395,6 +409,16 @@ struct SettingsView: View {
                 .font(UI.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 13)
+                .confirmationDialog("退出当前账号？", isPresented: $confirmLogout,
+                                    titleVisibility: .visible) {
+                    Button("退出登录", role: .destructive) {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            appStore.logout()
+                        }
+                    }
+                    Button("取消", role: .cancel) {}
+                }
             rowDivider
             Button("重置账户（恢复 10,000 USDT）", role: .destructive) {
                 confirmReset = true
@@ -402,6 +426,15 @@ struct SettingsView: View {
             .font(UI.body)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 13)
+            .confirmationDialog(
+                "确定重置？持仓、订单、记录全清，恢复 10,000 USDT（账号保留）",
+                isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("确定重置", role: .destructive) {
+                    appStore.resetAccount()
+                    message = "账户已重置"
+                }
+                Button("取消", role: .cancel) {}
+            }
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -554,6 +587,7 @@ struct LockGateView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .bottomBarClearance()
         .appBackground()
         .onAppear { authenticate() }
     }

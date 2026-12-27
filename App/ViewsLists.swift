@@ -223,6 +223,7 @@ struct RankingView: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 6)
+        .bottomBarClearance()
         .appBackground()
         .navigationTitle("排行榜")
         .navigationBarTitleDisplayMode(.inline)
@@ -247,6 +248,7 @@ struct SymbolPickerView: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 6)
+            .bottomBarClearance()
             .appBackground()
             .navigationTitle("选择交易对")
             .navigationBarTitleDisplayMode(.inline)

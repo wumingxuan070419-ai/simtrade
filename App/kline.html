@@ -19,6 +19,7 @@
   var subPanes = {};       // name -> paneId
   var drawingIds = [];
   var positionLineIds = [];
+  var tradeMarkerIds = [];
   var needMoreSent = false;
   var pricePrecision = 2;
 
@@ -182,6 +183,23 @@
           }
         });
         if (id) { positionLineIds.push(id); }
+      });
+    },
+    setTradeMarkers: function (markers) {
+      if (!chart) return;
+      tradeMarkerIds.forEach(function (id) { chart.removeOverlay({ id: id }); });
+      tradeMarkerIds = [];
+      (markers || []).forEach(function (marker) {
+        var id = chart.createOverlay({
+          name: 'simpleAnnotation',
+          lock: true,
+          points: [{ timestamp: marker.timestamp, value: marker.price }],
+          extendData: marker.label,
+          styles: {
+            text: { color: '#ffffff', backgroundColor: marker.color, size: 11 }
+          }
+        });
+        if (id) { tradeMarkerIds.push(id); }
       });
     },
     resize: function () {
