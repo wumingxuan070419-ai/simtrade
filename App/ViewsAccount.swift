@@ -1,11 +1,12 @@
 import SwiftUI
 
-// MARK: - 订单
+// MARK: - 订单（设计稿 05：持仓 / 当前委托 / 历史订单下划线标签）
 
 struct OrdersView: View {
     @EnvironmentObject var appStore: AppStore
-    @State private var segment = 0
-    @State private var isContract = false
+    @EnvironmentObject var market: MarketStore
+    @State private var segment = 0 // 0 持仓 1 当前委托 2 历史订单
+    @State private var isContract = true
     @State private var search = ""
     @State private var typeFilter = "全部"
     @State private var timeFilter = "全部"
@@ -20,164 +21,305 @@ struct OrdersView: View {
         }
     }
     private func symbolOK(_ symbol: String) -> Bool {
-        CoinAlias.matches(symbol: symbol, query: search,
-                          custom: account?.customNames ?? [:])
+        search.isEmpty || CoinAlias.matches(
+            symbol: symbol, query: search,
+            custom: account?.customNames ?? [:])
     }
     private func typeOK(_ text: String) -> Bool {
         typeFilter == "全部" || text.contains(typeFilter)
     }
     private var openOrders: [SpotOrder] {
-        (account?.orders ?? []).filter {
-            $0.status == .open && symbolOK($0.symbol) && timeOK($0.createdAt)
-                && typeOK(typeName($0) + ($0.side == .buy ? "买入" : "卖出"))
+        (account?.orders ?? []).filter { order in
+            order.status == .open && symbolOK(order.symbol)
+                && timeOK(order.createdAt)
+                && typeOK(typeName(order) + (order.side == .buy ? "买入" : "卖出"))
         }
     }
     private var historyOrders: [SpotOrder] {
-        (account?.orders ?? []).filter {
-            $0.status != .open && symbolOK($0.symbol) && timeOK($0.createdAt)
-                && typeOK(typeName($0) + ($0.side == .buy ? "买入" : "卖出"))
+        (account?.orders ?? []).filter { order in
+            order.status != .open && symbolOK(order.symbol)
+                && timeOK(order.createdAt)
+                && typeOK(typeName(order) + (order.side == .buy ? "买入" : "卖出"))
         }
     }
     private func filteredTrades(_ trades: [TradeRecord]) -> [TradeRecord] {
-        trades.filter {
-            symbolOK($0.symbol) && timeOK($0.time)
-                && typeOK($0.kind + ($0.side == .buy ? "买入多" : "卖出空"))
+        trades.filter { trade in
+            symbolOK(trade.symbol) && timeOK(trade.time)
+                && typeOK(trade.kind + (trade.side == .buy ? "买入多" : "卖出空"))
         }
+    }
+    private var openContractOrders: [ContractOrder] {
+        (account?.contractOrders ?? []).filter { order in
+            order.status == .open && symbolOK(order.symbol)
+                && timeOK(order.createdAt)
+                && typeOK("限价" + (order.isLong ? "多" : "空"))
+        }
+    }
+    private var historyContractOrders: [ContractOrder] {
+        (account?.contractOrders ?? []).filter { order in
+            order.status != .open && symbolOK(order.symbol)
+                && timeOK(order.createdAt)
+                && typeOK("限价" + (order.isLong ? "多" : "空"))
+        }
+    }
+    private var filteredClosed: [ClosedPosition] {
+        (account?.closedPositions ?? []).filter { closed in
+            symbolOK(closed.symbol) && timeOK(closed.closedAt)
+                && typeOK(closed.reason + (closed.isLong ? "多" : "空"))
+        }
+    }
+    private var positions: [ContractPosition] {
+        (account?.contractPositions ?? []).filter { symbolOK($0.symbol) }
+    }
+    private var holdingsList: [Holding] {
+        Array((account?.holdings ?? [:]).values)
+            .filter { $0.quantity > 0.00000001 && symbolOK($0.symbol) }
+            .sorted { $0.symbol < $1.symbol }
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
-                Picker("", selection: $isContract) {
-                    Text("现货").tag(false)
-                    Text("合约").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                SearchField(text: $search)
-                    .padding(.horizontal, 16)
-                HStack(spacing: 10) {
-                    Menu {
-                        ForEach(["全部", "买入", "卖出", "多", "空", "市价", "限价", "止盈", "止损", "强平"], id: \.self) { item in
-                            Button(item) { typeFilter = item }
-                        }
-                    } label: {
-                        Label("类型：\(typeFilter)", systemImage: "line.3.horizontal.decrease.circle")
-                            .font(UI.smallBold)
-                    }
-                    Menu {
-                        ForEach(["全部", "今天", "7天", "30天"], id: \.self) { item in
-                            Button(item) { timeFilter = item }
-                        }
-                    } label: {
-                        Label("时间：\(timeFilter)", systemImage: "calendar")
-                            .font(UI.smallBold)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 16)
-                Picker("", selection: $segment) {
-                    Text("当前委托").tag(0)
-                    Text(isContract ? "历史仓位" : "历史委托").tag(1)
-                    Text("成交记录").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-
+                header
+                tabRow
+                filterRow
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        if isContract {
-                            contractContent
-                        } else if segment == 0 {
-                            if openOrders.isEmpty { emptyText("没有挂单") }
-                            ForEach(openOrders) { order in
-                                orderRow(order, cancellable: true)
-                            }
-                        } else if segment == 1 {
-                            if historyOrders.isEmpty { emptyText("没有历史委托") }
-                            ForEach(historyOrders) { order in
-                                orderRow(order, cancellable: false)
-                            }
-                        } else {
-                            if filteredTrades(account?.trades ?? []).isEmpty { emptyText("还没有成交") }
-                            ForEach(filteredTrades(account?.trades ?? [])) { trade in
-                                tradeRow(trade)
-                            }
-                        }
+                        content
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 120)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 28)
                 }
             }
+            .padding(.top, 6)
             .appBackground()
-            .navigationTitle("订单")
+            .navigationBarHidden(true)
         }
     }
 
-    private var openContractOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter {
-            $0.status == .open && symbolOK($0.symbol) && timeOK($0.createdAt)
-                && typeOK("限价" + ($0.isLong ? "多" : "空"))
+    private var header: some View {
+        HStack {
+            Text("订单").font(.system(size: 22, weight: .bold))
+            Spacer()
+            Button {
+                segment = 2
+                Haptics.tap()
+            } label: {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.plain)
         }
+        .padding(.horizontal, 16)
     }
-    private var historyContractOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter {
-            $0.status != .open && symbolOK($0.symbol) && timeOK($0.createdAt)
-                && typeOK("限价" + ($0.isLong ? "多" : "空"))
+
+    private var tabRow: some View {
+        HStack(spacing: 10) {
+            UnderlineTabs(titles: ["持仓", "当前委托", "历史订单"],
+                          selected: $segment)
+            HStack(spacing: 4) {
+                scopeButton("现货", selected: !isContract) { isContract = false }
+                scopeButton("合约", selected: isContract) { isContract = true }
+            }
+            .padding(3)
+            .background(Color.primary.opacity(0.06), in: Capsule())
         }
+        .padding(.horizontal, 16)
     }
-    private var filteredClosed: [ClosedPosition] {
-        (account?.closedPositions ?? []).filter {
-            symbolOK($0.symbol) && timeOK($0.closedAt)
-                && typeOK($0.reason + ($0.isLong ? "多" : "空"))
+
+    private func scopeButton(_ title: String, selected: Bool,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: selected ? .bold : .regular))
+                .noWrap()
+                .padding(.horizontal, 11).padding(.vertical, 5)
+                .background(selected ? Theme.cyan : Color.clear,
+                            in: Capsule())
+                .foregroundStyle(selected ? .white : .secondary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var filterRow: some View {
+        HStack(spacing: 8) {
+            SearchField(text: $search)
+            Menu {
+                ForEach(["全部", "买入", "卖出", "多", "空", "市价", "限价",
+                         "止盈", "止损", "强平"], id: \.self) { item in
+                    Button(item) { typeFilter = item }
+                }
+            } label: {
+                filterPill("类型：\(typeFilter)")
+            }
+            Menu {
+                ForEach(["全部", "今天", "7天", "30天"], id: \.self) { item in
+                    Button(item) { timeFilter = item }
+                }
+            } label: {
+                filterPill(timeFilter)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func filterPill(_ title: String) -> some View {
+        HStack(spacing: 3) {
+            Text(title).font(UI.smallBold).noWrap()
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .bold))
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10).padding(.vertical, 9)
+        .background(Color.primary.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if segment == 0 {
+            positionsContent
+        } else if segment == 1 {
+            openContent
+        } else {
+            historyContent
         }
     }
 
     @ViewBuilder
-    private var contractContent: some View {
-        if segment == 0 {
-            if openContractOrders.isEmpty { emptyText("没有合约挂单") }
-            ForEach(openContractOrders) { order in ContractOrderRow(order: order) }
-            ForEach(historyContractOrders) { order in ContractOrderRow(order: order) }
-        } else if segment == 1 {
-            if filteredClosed.isEmpty { emptyText("没有历史仓位") }
+    private var positionsContent: some View {
+        if isContract {
+            if positions.isEmpty {
+                EmptyStateView(systemName: "chart.line.uptrend.xyaxis",
+                               title: "暂无合约持仓",
+                               subtitle: "去交易页开多或开空，持仓会显示在这里")
+            }
+            ForEach(positions) { position in
+                PositionCardView(position: position)
+            }
+        } else {
+            if holdingsList.isEmpty {
+                EmptyStateView(systemName: "wallet.pass",
+                               title: "暂无现货持仓",
+                               subtitle: "去交易页买一点，持仓会显示在这里")
+            }
+            ForEach(holdingsList, id: \.symbol) { holding in
+                holdingRow(holding)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var openContent: some View {
+        if isContract {
+            if openContractOrders.isEmpty {
+                EmptyStateView(systemName: "doc.text",
+                               title: "没有合约挂单",
+                               subtitle: "限价开仓委托会显示在这里")
+            }
+            ForEach(openContractOrders) { order in
+                ContractOrderRow(order: order)
+            }
+        } else {
+            if openOrders.isEmpty {
+                EmptyStateView(systemName: "doc.text",
+                               title: "没有挂单",
+                               subtitle: "限价、止盈、止损委托会显示在这里")
+            }
+            ForEach(openOrders) { order in
+                orderRow(order, cancellable: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var historyContent: some View {
+        if isContract {
+            if filteredClosed.isEmpty && historyContractOrders.isEmpty
+                && filteredTrades(account?.contractTrades ?? []).isEmpty {
+                EmptyStateView(systemName: "clock.arrow.circlepath",
+                               title: "暂无历史订单",
+                               subtitle: "平仓和成交记录会显示在这里")
+            }
             ForEach(filteredClosed) { closed in
                 closedRow(closed)
             }
-        } else {
-            if filteredTrades(account?.contractTrades ?? []).isEmpty { emptyText("还没有合约成交") }
+            ForEach(historyContractOrders) { order in
+                ContractOrderRow(order: order)
+            }
             ForEach(filteredTrades(account?.contractTrades ?? [])) { trade in
+                tradeRow(trade)
+            }
+        } else {
+            if historyOrders.isEmpty
+                && filteredTrades(account?.trades ?? []).isEmpty {
+                EmptyStateView(systemName: "clock.arrow.circlepath",
+                               title: "暂无历史订单",
+                               subtitle: "成交和撤单记录会显示在这里")
+            }
+            ForEach(historyOrders) { order in
+                orderRow(order, cancellable: false)
+            }
+            ForEach(filteredTrades(account?.trades ?? [])) { trade in
                 tradeRow(trade)
             }
         }
     }
 
+    private func holdingRow(_ holding: Holding) -> some View {
+        let price: Double = market.prices[holding.symbol] ?? holding.avgCost
+        let value: Double = holding.quantity * price
+        let pnl: Double = (price - holding.avgCost) * holding.quantity
+        return HStack(spacing: 10) {
+            CoinIconView(symbol: holding.symbol, size: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(holding.symbol).font(UI.bodyBold).noWrap()
+                Text("数量 \(Fmt.qty(holding.quantity)) · 均价 \(Fmt.price(holding.avgCost))")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary).noWrap()
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("\(Fmt.money(value)) USDT").font(UI.num).noWrap()
+                Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))")
+                    .font(UI.numSmall)
+                    .foregroundStyle(Theme.changeColor(
+                        pnl, redUp: account?.redUp ?? true))
+            }
+        }
+        .padding(13)
+        .solidCard(cornerRadius: 14)
+    }
+
     private func closedRow(_ closed: ClosedPosition) -> some View {
         HStack(spacing: 10) {
-            CoinIconView(symbol: closed.symbol, size: 30)
+            CoinIconView(symbol: closed.symbol, size: 32)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(closed.symbol).font(UI.bodyBold)
-                    Text(closed.isLong ? "多" : "空").font(.caption.bold())
+                HStack(spacing: 7) {
+                    Text(closed.symbol).font(UI.bodyBold).noWrap()
+                    Text(closed.isLong ? "多" : "空")
+                        .font(.caption.bold())
+                        .foregroundStyle(closed.isLong ? .red : .green)
                     Text("\(Int(closed.leverage))x · \(closed.reason)")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.secondary).noWrap()
                 }
                 Text("开 \(Fmt.price(closed.entryPrice)) → 平 \(Fmt.price(closed.closePrice)) · 量 \(Fmt.qty(closed.quantity)) · 手续费 \(Fmt.money(closed.fee))")
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                Text(Fmt.day(closed.closedAt)).font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Text(Fmt.day(closed.closedAt))
+                    .font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
                 .font(UI.num)
-                .foregroundStyle(Theme.changeColor(closed.pnl,
-                                                   redUp: account?.redUp ?? true))
+                .foregroundStyle(Theme.changeColor(
+                    closed.pnl, redUp: account?.redUp ?? true))
+                .noWrap()
         }
-        .padding(11)
-        .solidCard(cornerRadius: 12)
-    }
-
-    private func emptyText(_ text: String) -> some View {
-        Text(text).foregroundStyle(.secondary).padding(.top, 50)
+        .padding(13)
+        .solidCard(cornerRadius: 14)
     }
 
     private func typeName(_ order: SpotOrder) -> String {
@@ -191,15 +333,14 @@ struct OrdersView: View {
 
     private func orderRow(_ order: SpotOrder, cancellable: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            CoinIconView(symbol: order.symbol, size: 30)
+            CoinIconView(symbol: order.symbol, size: 32)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(order.symbol).font(UI.bodyBold)
+                HStack(spacing: 7) {
+                    Text(order.symbol).font(UI.bodyBold).noWrap()
                     Text(order.side == .buy ? "买入" : "卖出")
                         .font(.caption.bold())
                         .foregroundStyle(order.side == .buy ? .green : .red)
-                    Text(typeName(order))
-                        .font(.caption)
+                    Text(typeName(order)).font(.caption)
                         .foregroundStyle(.secondary)
                     if order.status == .filled {
                         Text("已成交").font(.caption).foregroundStyle(.green)
@@ -208,8 +349,7 @@ struct OrdersView: View {
                     }
                 }
                 Text("价格 \(Fmt.price(order.avgPrice ?? order.price)) · 数量 \(Fmt.qty(order.quantity))")
-                    .font(UI.numSmall)
-                    .foregroundStyle(.secondary)
+                    .font(UI.numSmall).foregroundStyle(.secondary)
                 if order.frozenUSDT > 0 {
                     Text("冻结 \(Fmt.money(order.frozenUSDT)) USDT")
                         .font(.caption).foregroundStyle(.orange)
@@ -227,51 +367,64 @@ struct OrdersView: View {
                     appStore.cancelOrder(order.id)
                     Haptics.tap()
                 }
-                .buttonStyle(.bordered)
-                .tint(.red)
+                .font(UI.smallBold).foregroundStyle(.red)
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(Color.red.opacity(0.12), in: Capsule())
             }
         }
-        .padding(11)
+        .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 12)
+        .solidCard(cornerRadius: 14)
     }
 
     private func tradeRow(_ trade: TradeRecord) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            CoinIconView(symbol: trade.symbol, size: 30)
+            CoinIconView(symbol: trade.symbol, size: 32)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(trade.symbol).font(UI.bodyBold)
+                HStack(spacing: 7) {
+                    Text(trade.symbol).font(UI.bodyBold).noWrap()
                     Text(trade.side == .buy ? "买入" : "卖出")
                         .font(.caption.bold())
                         .foregroundStyle(trade.side == .buy ? .green : .red)
                     Text(trade.kind).font(.caption).foregroundStyle(.secondary)
+                    Text("已成交").font(.caption).foregroundStyle(.cyan)
                 }
-                Text("价 \(Fmt.price(trade.price)) · 量 \(Fmt.qty(trade.quantity)) · 手续费 \(Fmt.money(trade.fee)) · 已实现盈亏 \(trade.realizedPnL.map { ($0 >= 0 ? "+" : "") + Fmt.money($0) } ?? "--")")
-                    .font(UI.numSmall)
-                    .foregroundStyle(.secondary)
-                Text(Fmt.day(trade.time)).font(.caption2).foregroundStyle(.secondary)
+                Text("价 \(Fmt.price(trade.price)) · 量 \(Fmt.qty(trade.quantity)) · 手续费 \(Fmt.money(trade.fee))")
+                    .font(UI.numSmall).foregroundStyle(.secondary)
+                if let realized = trade.realizedPnL {
+                    Text("已实现盈亏 \(realized >= 0 ? "+" : "")\(Fmt.money(realized))")
+                        .font(UI.numSmall)
+                        .foregroundStyle(Theme.changeColor(
+                            realized, redUp: account?.redUp ?? true))
+                }
+                Text(Fmt.day(trade.time))
+                    .font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Text("\(trade.side == .buy ? "-" : "+")\(Fmt.money(trade.total))")
-                .font(UI.num)
+                .font(UI.num).noWrap()
         }
-        .padding(11)
+        .padding(13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 12)
+        .solidCard(cornerRadius: 14)
     }
 }
 
-// MARK: - 资产
+// MARK: - 资产（设计稿 06：总资产估值、曲线、现货/合约、持仓列表）
 
 struct AssetsView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
     @State private var equityRange: EquityRange = .week
+    @State private var hideAmounts = false
+    @State private var scope = 0 // 0 现货 1 合约
+    @State private var showTransfer = false
 
     private var account: UserAccount? { appStore.current }
     private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
     private var totalPnL: Double { equity - 10_000 }
+    private var totalPct: Double { totalPnL / 100.0 }
+    private var redUp: Bool { account?.redUp ?? true }
     private var holdingsList: [Holding] {
         Array((account?.holdings ?? [:]).values)
             .filter { $0.quantity > 0.00000001 }
@@ -281,156 +434,216 @@ struct AssetsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
                     summaryCard
-                    contractCard
-                    equityChart
-                    Text("持仓").font(UI.bodyBold)
-                    if holdingsList.isEmpty {
-                        Text("还没有持仓，去交易页买一点")
-                            .foregroundStyle(.secondary)
+                    actionRow
+                    UnderlineTabs(titles: ["现货", "合约"], selected: $scope)
+                    if scope == 0 {
+                        spotList
+                    } else {
+                        contractList
                     }
-                    ForEach(holdingsList, id: \.symbol) { holding in
-                        holdingRow(holding)
-                    }
-                    Text("没有充值、提现、转账。所有资金都是虚拟的，数据只存在这台手机里。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 4)
-                .padding(.bottom, 120)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 28)
             }
             .appBackground()
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("资产").font(.system(size: 20, weight: .bold))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        SettingsView()
-                    } label: {
-                        Image(systemName: "gearshape.fill")
-                    }
-                }
+            .navigationBarHidden(true)
+            .sheet(isPresented: $showTransfer) { TransferView() }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text("资产").font(.system(size: 22, weight: .bold))
+            Spacer()
+            Button { hideAmounts.toggle() } label: {
+                Image(systemName: hideAmounts ? "eye.slash" : "eye")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 34, height: 34)
             }
+            .buttonStyle(.plain)
+            NavigationLink {
+                SettingsView()
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.plain)
         }
     }
 
     private var summaryCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("总资产（USDT）").font(UI.body).foregroundStyle(.secondary)
-            }
-            Text(Fmt.money(equity))
-                .font(.system(size: 28, weight: .bold).monospacedDigit())
-                .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.25), value: equity)
-            HStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("总盈亏").font(.caption).foregroundStyle(.secondary)
-                    Text("\(totalPnL >= 0 ? "+" : "")\(Fmt.money(totalPnL))（\(Fmt.pct(totalPnL / 100))）")
-                        .font(UI.num)
-                        .foregroundStyle(Theme.changeColor(totalPnL, redUp: account?.redUp ?? true))
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("可用 USDT").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.cash ?? 0)).font(UI.num)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("冻结").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.frozenUSDT ?? 0)).font(UI.num)
-                }
-            }
-        }
-        .padding(11)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 14)
-    }
-
-    private var contractCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("合约账户").font(UI.bodyBold)
+            Text("总资产估值 (USDT)")
+                .font(UI.small).foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 10) {
+                Text(hideAmounts ? "••••••" : Fmt.money(equity))
+                    .font(.system(size: 33, weight: .bold).monospacedDigit())
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.25), value: equity)
+                    .noWrap()
                 Spacer()
-                Text("持仓 \(account?.contractPositions.count ?? 0) 个")
-                    .font(.caption).foregroundStyle(.secondary)
+                ChangeBadge(text: Fmt.pct(totalPct), value: totalPnL,
+                            redUp: redUp)
             }
-            HStack(spacing: 20) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("合约权益").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.contractEquity(prices: market.prices) ?? 0))
-                        .font(UI.num)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("可用").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.contractCash ?? 0))
-                        .font(UI.num)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("委托冻结").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.contractFrozen ?? 0))
-                        .font(UI.num)
-                }
-            }
-            Text("现货与合约之间在交易页合约面板里划转。")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 14)
-    }
-
-    private var equityChart: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("盈亏曲线").font(UI.bodyBold)
-                Spacer()
-                Text("\(totalPnL >= 0 ? "+" : "")\(Fmt.money(totalPnL))")
-                    .font(UI.num)
-                    .foregroundStyle(Theme.changeColor(totalPnL,
-                                                       redUp: account?.redUp ?? true))
-            }
-            EquityRangePicker(range: $equityRange)
+            Text("总盈亏 \(hideAmounts ? "••••" : ((totalPnL >= 0 ? "+" : "") + Fmt.money(totalPnL))) USDT")
+                .font(UI.numSmall)
+                .foregroundStyle(Theme.changeColor(totalPnL, redUp: redUp))
             EquityChartView(
                 points: equityPoints(in: account?.equityHistory ?? [],
-                                     range: equityRange)
-                    .map { EquityPoint(time: $0.time, equity: $0.equity - 10_000.0) },
-                redUp: account?.redUp ?? true,
-                height: 140, signedAxis: true)
+                                     range: equityRange),
+                redUp: redUp, height: 128)
+            EquityRangePicker(range: $equityRange)
         }
-        .padding(12)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 14)
+        .solidCard(cornerRadius: 18)
     }
 
-    private func holdingRow(_ holding: Holding) -> some View {
-        let price = market.prices[holding.symbol] ?? holding.avgCost
-        let value = holding.quantity * price
-        let pnl = (price - holding.avgCost) * holding.quantity
-        let pnlPct = holding.avgCost > 0 ? (price / holding.avgCost - 1) * 100 : 0
-        return HStack(spacing: 10) {
-            CoinIconView(symbol: holding.symbol, size: 34)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(holding.symbol).font(UI.bodyBold)
-                Text("数量 \(Fmt.qty(holding.quantity)) · 均价 \(Fmt.price(holding.avgCost))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                if holding.frozenQuantity > 0 {
-                    Text("冻结 \(Fmt.qty(holding.frozenQuantity))")
-                        .font(.caption).foregroundStyle(.orange)
+    private var actionRow: some View {
+        HStack(spacing: 12) {
+            Button { showTransfer = true } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 15, weight: .bold))
+                    Text("划转").font(.system(size: 16, weight: .bold))
                 }
+                .frame(maxWidth: .infinity).padding(.vertical, 14)
+            }
+            .buttonStyle(.plain)
+            .background(LinearGradient(
+                colors: [Theme.cyan, Color(red: 0.10, green: 0.45, blue: 0.98)],
+                startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: 13))
+            .foregroundStyle(.white)
+            NavigationLink {
+                PnLAnalysisView()
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "chart.pie.fill")
+                        .font(.system(size: 15, weight: .bold))
+                    Text("盈亏分析").font(.system(size: 16, weight: .bold))
+                }
+                .frame(maxWidth: .infinity).padding(.vertical, 14)
+                .background(Theme.gold.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 13))
+                .overlay(RoundedRectangle(cornerRadius: 13)
+                    .stroke(Theme.gold.opacity(0.45), lineWidth: 0.9))
+                .foregroundStyle(Theme.gold)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var spotList: some View {
+        VStack(spacing: 0) {
+            usdtRow
+            if holdingsList.isEmpty {
+                Divider().padding(.leading, 58).opacity(0.5)
+                EmptyStateView(systemName: "wallet.pass",
+                               title: "还没有现货持仓",
+                               subtitle: "去交易页买一点，持仓会显示在这里")
+            }
+            ForEach(Array(holdingsList.enumerated()), id: \.element.symbol) { pair in
+                Divider().padding(.leading, 58).opacity(0.5)
+                holdingRow(pair.element)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .solidCard(cornerRadius: 18)
+    }
+
+    private var usdtRow: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle().fill(Color(red: 0.15, green: 0.65, blue: 0.55))
+                    .frame(width: 38, height: 38)
+                Text("₮").font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text("USDT").font(.system(size: 15, weight: .semibold))
+                Text("可用").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
-                Text(Fmt.money(value)).font(UI.num)
-                Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))（\(Fmt.pct(pnlPct))）")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(Theme.changeColor(pnl, redUp: account?.redUp ?? true))
+                Text(hideAmounts ? "••••" : Fmt.money(account?.cash ?? 0))
+                    .font(UI.num).noWrap()
+                Text("冻结 \(hideAmounts ? "••••" : Fmt.money(account?.frozenUSDT ?? 0))")
+                    .font(UI.numSmall).foregroundStyle(.secondary).noWrap()
             }
         }
-        .padding(11)
-        .solidCard(cornerRadius: 12)
+        .padding(.vertical, 11)
+    }
+
+    private func holdingRow(_ holding: Holding) -> some View {
+        let price: Double = market.prices[holding.symbol] ?? holding.avgCost
+        let value: Double = holding.quantity * price
+        let pnl: Double = (price - holding.avgCost) * holding.quantity
+        let pnlPct: Double = holding.avgCost > 0
+            ? (price / holding.avgCost - 1) * 100 : 0
+        let base: String = CoinInfoStore.base(of: holding.symbol)
+        return HStack(spacing: 12) {
+            CoinIconView(symbol: holding.symbol, size: 38)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(base).font(.system(size: 15, weight: .semibold)).noWrap()
+                Text(holding.frozenQuantity > 0
+                     ? "可用 · 冻结 \(Fmt.qty(holding.frozenQuantity))"
+                     : "可用")
+                    .font(.caption).foregroundStyle(.secondary).noWrap()
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("\(hideAmounts ? "••••" : Fmt.qty(holding.quantity)) \(base)")
+                    .font(UI.num).noWrap()
+                Text("≈ \(hideAmounts ? "••••" : Fmt.money(value)) USDT · \(Fmt.pct(pnlPct))")
+                    .font(UI.numSmall)
+                    .foregroundStyle(Theme.changeColor(pnl, redUp: redUp))
+                    .noWrap()
+            }
+        }
+        .padding(.vertical, 11)
+    }
+
+    private var contractList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            contractRow("合约权益",
+                        account?.contractEquity(prices: market.prices) ?? 0)
+            Divider().opacity(0.5)
+            contractRow("可用", account?.contractCash ?? 0)
+            Divider().opacity(0.5)
+            contractRow("委托冻结", account?.contractFrozen ?? 0)
+            Divider().opacity(0.5)
+            HStack {
+                Text("当前持仓").font(UI.body)
+                Spacer()
+                Text("\(account?.contractPositions.count ?? 0) 个")
+                    .font(UI.num).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 13)
+            Text("现货与合约之间点上方划转。")
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.bottom, 10)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .solidCard(cornerRadius: 18)
+    }
+
+    private func contractRow(_ title: String, _ value: Double) -> some View {
+        HStack {
+            Text(title).font(UI.body)
+            Spacer()
+            Text("\(hideAmounts ? "••••" : Fmt.money(value)) USDT")
+                .font(UI.num).noWrap()
+        }
+        .padding(.vertical, 13)
     }
 }

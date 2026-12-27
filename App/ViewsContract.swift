@@ -49,38 +49,19 @@ struct ContractTradeView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            Button { onPickSymbol() } label: {
-                HStack(spacing: 5) {
-                    CoinIconView(symbol: symbol, size: 24)
-                    Text("\(ticker?.base ?? symbol)/USDT")
-                        .font(.system(size: 16, weight: .bold)).noWrap()
-                    Image(systemName: "chevron.down").font(.caption.bold())
-                }
-                .foregroundStyle(.primary)
-            }
-            .buttonStyle(.plain)
-            VStack(alignment: .leading, spacing: 0) {
-                PriceText(value: ticker?.price ?? 0,
-                          flashDirection: market.flash[symbol] ?? 0,
-                          redUp: redUp, font: UI.num)
-                Text(Fmt.pct(ticker?.changePercent ?? 0))
-                    .font(UI.numSmall)
-                    .foregroundStyle(Theme.changeColor(ticker?.changePercent ?? 0, redUp: redUp))
-            }
+            Text("合约账户").font(UI.small).foregroundStyle(.secondary)
+            Text("\(Fmt.money(account?.contractCash ?? 0)) USDT")
+                .font(UI.num).noWrap()
             Spacer()
             Button { showTransfer = true } label: {
-                Text("划转").font(UI.smallBold).noWrap()
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Color.cyan.opacity(0.18), in: Capsule())
-                    .foregroundStyle(.cyan)
-            }
-            .buttonStyle(.plain)
-            Button { onShowKline() } label: {
-                Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .padding(7)
-                    .background(Color.primary.opacity(0.06), in: Circle())
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 11, weight: .bold))
+                    Text("划转").font(UI.smallBold).noWrap()
+                }
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(Theme.cyan.opacity(0.16), in: Capsule())
+                .foregroundStyle(.cyan)
             }
             .buttonStyle(.plain)
         }
@@ -303,15 +284,16 @@ struct ContractOrderPanel: View {
                 Text("\(Fmt.money(contractAvailable)) USDT")
                     .font(UI.num).noWrap()
             }
-            HStack(spacing: 6) {
-                sideButton("开多", selected: isLong,
+            HStack(spacing: 8) {
+                sideButton("↗ 开多", selected: isLong,
                            color: Theme.up(redUp: redUp)) { isLong = true }
-                sideButton("开空", selected: !isLong,
+                sideButton("↘ 开空", selected: !isLong,
                            color: Theme.down(redUp: redUp)) { isLong = false }
             }
             HStack(spacing: 6) {
-                sideButton("市价", selected: !isLimit, color: .cyan) { isLimit = false }
-                sideButton("限价", selected: isLimit, color: .cyan) { isLimit = true }
+                typeButton("市价", selected: !isLimit) { isLimit = false }
+                typeButton("限价", selected: isLimit) { isLimit = true }
+                Spacer()
             }
             if isLimit {
                 fieldRow(title: "限价", text: $limitText, placeholder: "价格")
@@ -354,12 +336,12 @@ struct ContractOrderPanel: View {
             }
             Button { if account?.confirmOrder == true { showConfirm = true } else { open() } } label: {
                 Text("\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "")")
-                    .font(.system(size: 15, weight: .bold)).noWrap()
-                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .font(.system(size: 16, weight: .bold)).noWrap()
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
             }
             .buttonStyle(.plain)
             .background(isLong ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp),
-                        in: RoundedRectangle(cornerRadius: 10))
+                        in: RoundedRectangle(cornerRadius: 12))
             .foregroundStyle(.white)
             Text("现货价作标记价 · 手续费 0.05% 开平各一次")
                 .font(.caption2).foregroundStyle(.secondary)
@@ -405,11 +387,27 @@ struct ContractOrderPanel: View {
     private func sideButton(_ title: String, selected: Bool, color: Color,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(UI.bodyBold).noWrap()
-                .frame(maxWidth: .infinity).padding(.vertical, 8)
+            Text(title)
+                .font(.system(size: 16, weight: .bold)).noWrap()
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(selected ? color : Color.primary.opacity(0.06),
-                            in: RoundedRectangle(cornerRadius: 9))
+                            in: RoundedRectangle(cornerRadius: 11))
                 .foregroundStyle(selected ? .white : .secondary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func typeButton(_ title: String, selected: Bool,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: selected ? .bold : .regular))
+                .noWrap()
+                .padding(.horizontal, 13).padding(.vertical, 6)
+                .background(selected ? Theme.cyan.opacity(0.20)
+                                     : Color.primary.opacity(0.05),
+                            in: Capsule())
+                .foregroundStyle(selected ? Theme.cyan : .secondary)
         }
         .buttonStyle(.plain)
     }
@@ -518,6 +516,7 @@ struct LeverageSheet: View {
             Spacer()
         }
         .padding(18)
+        .presentationBackground(.thinMaterial)
         .presentationDetents([.fraction(0.42)])
         .presentationDragIndicator(.visible)
     }
@@ -550,8 +549,13 @@ struct PositionCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                CoinIconView(symbol: position.symbol, size: 26)
+                CoinIconView(symbol: position.symbol, size: 32)
                 Text(position.symbol).font(UI.bodyBold).noWrap()
+                Text("永续").font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Theme.gold)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Theme.gold.opacity(0.16), in: Capsule())
+                    .noWrap()
                 Text(position.isLong ? "多" : "空")
                     .font(UI.smallBold)
                     .padding(.horizontal, 6).padding(.vertical, 2)
@@ -598,8 +602,8 @@ struct PositionCardView: View {
                 cardButton("更多") { showMore = true }
             }
         }
-        .padding(12)
-        .solidCard()
+        .padding(14)
+        .solidCard(cornerRadius: 16)
         .sheet(isPresented: $showTPSL) { TPSLSheet(position: position) }
         .sheet(isPresented: $showClose) { CloseSheet(position: position) }
         .sheet(isPresented: $showMore) { PositionMoreSheet(position: position) }
@@ -676,6 +680,7 @@ struct CloseSheet: View {
             Spacer()
         }
         .padding(18)
+        .presentationBackground(.thinMaterial)
         .presentationDetents([.fraction(0.45)])
         .presentationDragIndicator(.visible)
         .confirmationDialog("确认平仓 \(Int(percent))%？",
@@ -785,6 +790,7 @@ struct PositionMoreSheet: View {
             }
             .padding(18)
         }
+        .presentationBackground(.thinMaterial)
         .presentationDetents([.fraction(0.75)])
         .presentationDragIndicator(.visible)
         .onAppear {
@@ -857,37 +863,38 @@ struct TransferView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Picker("方向", selection: $toContract) {
-                        Text("现货 → 合约").tag(true)
-                        Text("合约 → 现货").tag(false)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 8) {
+                        directionButton("现货 → 合约", selected: toContract) {
+                            toContract = true
+                        }
+                        directionButton("合约 → 现货", selected: !toContract) {
+                            toContract = false
+                        }
                     }
-                    .pickerStyle(.segmented)
                     HStack {
-                        Text("金额 USDT")
+                        Text("金额 USDT").foregroundStyle(.secondary)
                         Spacer()
                         TextField("0", text: $amountText)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
+                            .font(.system(size: 18, weight: .bold).monospacedDigit())
                             .frame(width: 140)
                     }
-                    HStack {
-                        Text("现货可用").foregroundStyle(.secondary)
-                        Spacer()
-                        Text(Fmt.money(appStore.current?.cash ?? 0)).monospacedDigit()
-                    }
-                    HStack {
-                        Text("合约可用").foregroundStyle(.secondary)
-                        Spacer()
-                        Text(Fmt.money(appStore.current?.contractCash ?? 0)).monospacedDigit()
-                    }
+                    .padding(.horizontal, 14).padding(.vertical, 14)
+                    .background(Color.primary.opacity(0.05),
+                                in: RoundedRectangle(cornerRadius: 12))
+                    balanceRow("现货可用", appStore.current?.cash ?? 0)
+                    balanceRow("合约可用", appStore.current?.contractCash ?? 0)
                     if let message {
-                        Text(message).font(.footnote.bold()).foregroundStyle(.red)
+                        Text(message).font(.footnote.bold())
+                            .foregroundStyle(.red)
                     }
-                    Button("确认划转") {
-                        let error = appStore.transfer(toContract: toContract,
-                                                      amount: Double(amountText) ?? 0)
+                    Button {
+                        let error = appStore.transfer(
+                            toContract: toContract,
+                            amount: Double(amountText) ?? 0)
                         if let error {
                             message = error
                             Haptics.error()
@@ -895,10 +902,27 @@ struct TransferView: View {
                             Haptics.success()
                             dismiss()
                         }
+                    } label: {
+                        Text("确认划转")
+                            .font(.system(size: 16, weight: .bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
                     }
+                    .buttonStyle(.plain)
+                    .background(LinearGradient(
+                        colors: [Theme.cyan,
+                                 Color(red: 0.10, green: 0.45, blue: 0.98)],
+                        startPoint: .leading, endPoint: .trailing),
+                        in: RoundedRectangle(cornerRadius: 13))
+                    .foregroundStyle(.white)
                 }
+                .padding(16)
+                .solidCard(cornerRadius: 18)
+                .padding(16)
             }
+            .appBackground()
             .navigationTitle("划转")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("关闭") { dismiss() }
@@ -906,6 +930,27 @@ struct TransferView: View {
             }
         }
         .presentationDetents([.fraction(0.55)])
+    }
+
+    private func directionButton(_ title: String, selected: Bool,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(UI.bodyBold).noWrap()
+                .frame(maxWidth: .infinity).padding(.vertical, 11)
+                .background(selected ? Theme.cyan.opacity(0.22)
+                                     : Color.primary.opacity(0.06),
+                            in: RoundedRectangle(cornerRadius: 11))
+                .foregroundStyle(selected ? Theme.cyan : .secondary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func balanceRow(_ title: String, _ value: Double) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary)
+            Spacer()
+            Text("\(Fmt.money(value)) USDT").font(UI.num).noWrap()
+        }
     }
 }
 
@@ -968,6 +1013,7 @@ struct TPSLSheet: View {
             }
             confirmBar
         }
+        .presentationBackground(.thinMaterial)
         .presentationDetents([.fraction(0.92)])
         .presentationDragIndicator(.visible)
         .onAppear { loadIfNeeded() }

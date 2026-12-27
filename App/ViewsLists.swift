@@ -13,10 +13,11 @@ enum RankTab: String, CaseIterable {
 /// 紧凑行：图标、币种、24h成交额、最新价、涨跌幅。
 struct CompactTickerRow: View {
     @EnvironmentObject var appStore: AppStore
+    @EnvironmentObject var market: MarketStore
     var ticker: Ticker
     var body: some View {
         HStack(spacing: 8) {
-            CoinIconView(symbol: ticker.symbol, size: 26)
+            CoinIconView(symbol: ticker.symbol, size: 34)
             VStack(alignment: .leading, spacing: 1) {
                 CoinNameLabel(symbol: ticker.symbol,
                               font: .system(size: 13, weight: .semibold))
@@ -25,6 +26,15 @@ struct CompactTickerRow: View {
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
             }
             Spacer(minLength: 6)
+            if let values = market.sparklines[ticker.symbol], values.count > 1 {
+                Sparkline(values: values,
+                          color: Theme.changeColor(
+                              ticker.changePercent,
+                              redUp: appStore.current?.redUp ?? true))
+                    .frame(width: 52, height: 24)
+            } else {
+                Color.clear.frame(width: 52, height: 24)
+            }
             VStack(alignment: .trailing, spacing: 1) {
                 Text(Fmt.price(ticker.price))
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
@@ -36,9 +46,10 @@ struct CompactTickerRow: View {
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
             }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 9)
         .padding(.horizontal, 10)
         .contentShape(Rectangle())
+        .onAppear { market.ensureSparkline(ticker.symbol) }
     }
 }
 
@@ -104,7 +115,7 @@ struct FrozenRankList: View {
                 }
             }
             .padding(.horizontal, 6)
-            .padding(.bottom, 120)
+            .padding(.bottom, 28)
         }
         .simultaneousGesture(
             DragGesture(minimumDistance: 10)
@@ -162,7 +173,7 @@ struct SearchField: View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
-            TextField("搜中文/拼音/代码，如 比特币、btc、大饼", text: $text)
+            TextField("搜索币种 / 交易对（中文/拼音/代码）", text: $text)
                 .font(.system(size: 13))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -174,9 +185,11 @@ struct SearchField: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 8)
-        .background(Color.primary.opacity(0.06),
-                    in: RoundedRectangle(cornerRadius: 9))
+        .padding(.horizontal, 12).padding(.vertical, 11)
+        .background(Color.primary.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .stroke(Color.primary.opacity(0.08), lineWidth: 0.8))
     }
 }
 
@@ -208,6 +221,7 @@ struct RankingView: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 6)
+        .appBackground()
         .navigationTitle("排行榜")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -231,6 +245,7 @@ struct SymbolPickerView: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 6)
+            .appBackground()
             .navigationTitle("选择交易对")
             .navigationBarTitleDisplayMode(.inline)
         }

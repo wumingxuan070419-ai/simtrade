@@ -312,7 +312,7 @@ struct KlineFullView: View {
         .padding(.horizontal, 12)
         .padding(.top, 10)
         .padding(.bottom, 12)
-        .background(Color(.systemBackground).ignoresSafeArea())
+        .appBackground()
         .onAppear { OrientationLock.requestLandscape() }
         .onDisappear { OrientationLock.requestPortrait() }
     }
@@ -351,9 +351,11 @@ struct KlineFullView: View {
     private var periodRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"], id: \.self) { interval in
-                    chip(interval, selected: market.candleInterval == interval) {
-                        market.setInterval(interval)
+                ForEach([("1m", "1分"), ("5m", "5分"), ("15m", "15分"),
+                         ("30m", "30分"), ("1h", "1时"), ("4h", "4时"),
+                         ("1d", "1日"), ("1w", "1周")], id: \.0) { pair in
+                    chip(pair.1, selected: market.candleInterval == pair.0) {
+                        market.setInterval(pair.0)
                     }
                 }
                 if let ticker {

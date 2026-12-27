@@ -3,9 +3,9 @@ import SwiftUI
 // MARK: - 资产走势图（数据来自本账号真实权益记录，不编造）
 
 enum EquityRange: String, CaseIterable {
-    case day = "1天"
-    case week = "7天"
-    case month = "30天"
+    case day = "24H"
+    case week = "7D"
+    case month = "30D"
     case all = "全部"
     var seconds: TimeInterval? {
         switch self {
@@ -42,7 +42,7 @@ struct EquityChartView: View {
         guard let first = points.first, let last = points.last else { return 0 }
         return last.equity - first.equity
     }
-    private var color: Color { Theme.changeColor(pnl, redUp: redUp) }
+    private var color: Color { pnl == 0 ? Theme.cyan : Theme.changeColor(pnl, redUp: redUp) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -61,9 +61,7 @@ struct EquityChartView: View {
                 Spacer()
             }
             if points.count < 2 {
-                Text("记录还不够，打开 App 交易一段时间后这里画真实资产走势，不编数据。")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .frame(height: height * 0.6)
+                placeholderChart
             } else {
                 GeometryReader { geo in
                     Canvas { context, size in
@@ -84,6 +82,53 @@ struct EquityChartView: View {
                 .frame(height: height)
             }
         }
+    }
+
+    /// 记录不够时的设计稿式占位：虚线网格 + 发光平线 + 说明，不编走势数据。
+    private var placeholderChart: some View {
+        ZStack {
+            Canvas { context, size in
+                let plotH: CGFloat = max(size.height - 18, 10)
+                for i in 0...3 {
+                    let gy: CGFloat = plotH * CGFloat(i) / 3
+                    var grid = Path()
+                    grid.move(to: CGPoint(x: 0, y: gy))
+                    grid.addLine(to: CGPoint(x: size.width, y: gy))
+                    context.stroke(grid, with: .color(.primary.opacity(0.08)),
+                                   style: StrokeStyle(lineWidth: 0.6, dash: [3, 4]))
+                }
+                let midY: CGFloat = plotH * 0.55
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: midY))
+                line.addLine(to: CGPoint(x: size.width, y: midY))
+                var fill = line
+                fill.addLine(to: CGPoint(x: size.width, y: plotH))
+                fill.addLine(to: CGPoint(x: 0, y: plotH))
+                fill.closeSubpath()
+                context.fill(fill, with: .linearGradient(
+                    Gradient(colors: [Theme.cyan.opacity(0.22),
+                                      Theme.cyan.opacity(0.02)]),
+                    startPoint: CGPoint(x: 0, y: 0),
+                    endPoint: CGPoint(x: 0, y: plotH)))
+                context.stroke(line, with: .color(Theme.cyan.opacity(0.35)),
+                               lineWidth: 5)
+                context.stroke(line, with: .color(Theme.cyan), lineWidth: 2)
+                context.fill(Path(ellipseIn: CGRect(
+                    x: size.width - 4, y: midY - 4, width: 8, height: 8)),
+                    with: .color(Theme.cyan))
+                context.fill(Path(ellipseIn: CGRect(
+                    x: size.width - 2, y: midY - 2, width: 4, height: 4)),
+                    with: .color(.white))
+                context.draw(Text("现在").font(.system(size: 9))
+                    .foregroundColor(.secondary),
+                    at: CGPoint(x: size.width - 14, y: plotH + 9))
+            }
+            Text("记录积累中，交易一段时间后显示真实走势")
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(.ultraThinMaterial, in: Capsule())
+        }
+        .frame(height: height)
     }
 
     // 绘图区给右侧数值轴和底部时间轴留位置
@@ -227,12 +272,19 @@ struct EquityRangePicker: View {
                         .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
-                        .background(range == item ? Color.primary.opacity(0.10) : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 7))
+                        .background(range == item
+                                    ? LinearGradient(
+                                        colors: [Theme.cyan,
+                                                 Color(red: 0.12, green: 0.48, blue: 0.98)],
+                                        startPoint: .leading, endPoint: .trailing)
+                                    : LinearGradient(
+                                        colors: [Color.clear, Color.clear],
+                                        startPoint: .leading, endPoint: .trailing),
+                                    in: Capsule())
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(range == item ? Color.primary : Color.secondary)
+                .foregroundStyle(range == item ? Color.white : Color.secondary)
             }
         }
     }
@@ -311,8 +363,9 @@ struct PnLAnalysisView: View {
             }
             .padding(.horizontal, 14)
             .padding(.top, 8)
-            .padding(.bottom, 120)
+            .padding(.bottom, 28)
         }
+        .appBackground()
         .navigationTitle("盈亏分析")
         .navigationBarTitleDisplayMode(.inline)
     }

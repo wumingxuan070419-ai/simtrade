@@ -298,3 +298,232 @@ struct PercentQuickButtons: View {
         .opacity(disabled ? 0.4 : 1)
     }
 }
+
+// MARK: - 设计稿组件（v1.7.1 UI 还原）
+
+/// TIDEX 标志：三道斜切竖条，青→蓝→金渐变（对设计稿左上小标）。
+struct TidexLogoMark: View {
+    var size: CGFloat = 22
+    var body: some View {
+        Canvas { context, canvasSize in
+            let w: CGFloat = canvasSize.width
+            let h: CGFloat = canvasSize.height
+            let bars: [(CGFloat, CGFloat, CGFloat)] = [
+                (0.02, 0.00, 0.62), (0.36, 0.00, 0.92), (0.70, 0.00, 0.62)
+            ]
+            let colors: [Color] = [Theme.cyan,
+                                   Color(red: 0.20, green: 0.62, blue: 0.98),
+                                   Theme.gold]
+            for (index, bar) in bars.enumerated() {
+                var path = Path()
+                let x0: CGFloat = w * bar.0
+                let bw: CGFloat = w * 0.24
+                let top: CGFloat = h * bar.1
+                let bottom: CGFloat = h * (bar.1 + bar.2)
+                let slant: CGFloat = w * 0.14
+                path.move(to: CGPoint(x: x0 + slant, y: top))
+                path.addLine(to: CGPoint(x: x0 + slant + bw, y: top))
+                path.addLine(to: CGPoint(x: x0 + bw, y: bottom))
+                path.addLine(to: CGPoint(x: x0, y: bottom))
+                path.closeSubpath()
+                context.fill(path, with: .color(colors[index]))
+            }
+            var cross = Path()
+            cross.move(to: CGPoint(x: 0, y: h * 0.16))
+            cross.addLine(to: CGPoint(x: w, y: h * 0.16))
+            cross.addLine(to: CGPoint(x: w - w * 0.10, y: h * 0.34))
+            cross.addLine(to: CGPoint(x: w * 0.10, y: h * 0.34))
+            cross.closeSubpath()
+            context.fill(cross, with: .linearGradient(
+                Gradient(colors: [Theme.cyan, Theme.gold]),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(x: w, y: 0)))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// 小标 + TIDEX 字标（首页顶栏）。
+struct TidexWordmark: View {
+    var markSize: CGFloat = 21
+    var fontSize: CGFloat = 17
+    var body: some View {
+        HStack(spacing: 7) {
+            TidexLogoMark(size: markSize)
+            Text("TIDEX")
+                .font(.system(size: fontSize, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(.primary)
+        }
+    }
+}
+
+/// 渐变头像圆（昵称首字）。
+struct AvatarView: View {
+    var name: String
+    var size: CGFloat = 32
+    var body: some View {
+        ZStack {
+            Circle().fill(LinearGradient(
+                colors: [Theme.cyan, Color(red: 0.25, green: 0.35, blue: 0.95),
+                         Color(red: 0.55, green: 0.30, blue: 0.95)],
+                startPoint: .topLeading, endPoint: .bottomTrailing))
+            Text(String(name.prefix(1)).uppercased())
+                .font(.system(size: size * 0.42, weight: .bold))
+                .foregroundStyle(.white)
+        }
+        .frame(width: size, height: size)
+        .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
+    }
+}
+
+/// 顶栏圆形图标按钮。
+struct CircleIconButton: View {
+    var systemName: String
+    var badge: Bool = false
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: systemName)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 34, height: 34)
+                    .background(Color.primary.opacity(0.06), in: Circle())
+                    .overlay(Circle().stroke(Color.primary.opacity(0.08), lineWidth: 0.8))
+                if badge {
+                    Circle().fill(Color.red)
+                        .frame(width: 8, height: 8)
+                        .offset(x: -2, y: 2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 涨跌徽章（设计稿总资产卡右上 +12.36% 绿底小标）。
+struct ChangeBadge: View {
+    var text: String
+    var value: Double
+    var redUp: Bool
+    var body: some View {
+        let color: Color = Theme.changeColor(value, redUp: redUp)
+        HStack(spacing: 3) {
+            Image(systemName: value >= 0 ? "arrowtriangle.up.fill"
+                                         : "arrowtriangle.down.fill")
+                .font(.system(size: 8, weight: .bold))
+            Text(text)
+                .font(.system(size: 12, weight: .bold).monospacedDigit())
+                .noWrap()
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 7))
+    }
+}
+
+/// 下划线标签栏（设计稿 自选/现货/合约/涨幅、持仓/当前委托/历史订单）。
+struct UnderlineTabs: View {
+    var titles: [String]
+    @Binding var selected: Int
+    var fontSize: CGFloat = 15
+    var body: some View {
+        HStack(spacing: 22) {
+            ForEach(Array(titles.enumerated()), id: \.offset) { pair in
+                tabButton(title: pair.element, index: pair.offset)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+    private func tabButton(title: String, index: Int) -> some View {
+        Button {
+            selected = index
+            Haptics.tap()
+        } label: {
+            VStack(spacing: 5) {
+                Text(title)
+                    .font(.system(size: fontSize,
+                                  weight: selected == index ? .bold : .regular))
+                    .foregroundStyle(selected == index ? Color.primary
+                                                       : Color.secondary)
+                    .noWrap()
+                Capsule()
+                    .fill(selected == index
+                          ? LinearGradient(colors: [Theme.cyan,
+                                                    Color(red: 0.15, green: 0.55, blue: 0.98)],
+                                           startPoint: .leading, endPoint: .trailing)
+                          : LinearGradient(colors: [Color.clear, Color.clear],
+                                           startPoint: .leading, endPoint: .trailing))
+                    .frame(width: 22, height: 3)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 分区标题行（涨幅榜 + 查看全部）。
+struct SectionHeader: View {
+    var title: String
+    var subtitle: String? = nil
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title).font(.system(size: 16, weight: .bold))
+            if let subtitle {
+                Text(subtitle).font(UI.small).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+    }
+}
+
+/// 设计稿式空状态：圆图标 + 标题 + 说明。
+struct EmptyStateView: View {
+    var systemName: String
+    var title: String
+    var subtitle: String
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                Circle().fill(Theme.cyan.opacity(0.12))
+                    .frame(width: 56, height: 56)
+                Image(systemName: systemName)
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Theme.cyan)
+            }
+            Text(title).font(UI.bodyBold)
+            Text(subtitle).font(UI.small).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 34)
+    }
+}
+
+/// 快捷入口（设计稿快捷入口位置，换成现有功能）。
+struct QuickEntry: View {
+    var systemName: String
+    var title: String
+    var tint: Color
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                ZStack {
+                    Circle().fill(tint.opacity(0.14))
+                        .frame(width: 46, height: 46)
+                    Circle().stroke(tint.opacity(0.35), lineWidth: 0.8)
+                        .frame(width: 46, height: 46)
+                    Image(systemName: systemName)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(tint)
+                }
+                Text(title).font(UI.small).foregroundStyle(.primary).noWrap()
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

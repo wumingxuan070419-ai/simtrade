@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 虚拟登录
+// MARK: - 登录 / 注册（设计稿 01：大标志、欢迎回来、图标输入框、青蓝渐变按钮）
 
 struct AuthView: View {
     @EnvironmentObject var appStore: AppStore
@@ -11,100 +11,43 @@ struct AuthView: View {
     @State private var username = ""
     @State private var password = ""
     @State private var confirm = ""
+    @State private var showPassword = false
     @State private var error: String? = nil
     @FocusState private var focused: Int?
 
     var body: some View {
         ZStack {
             LinearGradient(colors: dark
-                               ? [Color(red: 0.02, green: 0.05, blue: 0.12),
-                                  Color(red: 0.05, green: 0.10, blue: 0.22)]
-                               : [Color(red: 0.92, green: 0.96, blue: 1.0),
+                               ? [Color(red: 0.01, green: 0.03, blue: 0.09),
+                                  Color(red: 0.03, green: 0.08, blue: 0.19),
+                                  Color(red: 0.01, green: 0.02, blue: 0.06)]
+                               : [Color(red: 0.93, green: 0.96, blue: 1.0),
                                   Color(red: 0.99, green: 1.0, blue: 1.0)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            RadialGradient(colors: [Theme.cyan.opacity(dark ? 0.20 : 0.16), .clear],
-                           center: .top, startRadius: 0, endRadius: 380)
+            RadialGradient(colors: [Theme.cyan.opacity(dark ? 0.22 : 0.16), .clear],
+                           center: .top, startRadius: 0, endRadius: 400)
                 .ignoresSafeArea()
+            RadialGradient(colors: [Theme.gold.opacity(dark ? 0.12 : 0.06), .clear],
+                           center: .bottomTrailing, startRadius: 0, endRadius: 360)
+                .ignoresSafeArea()
+            waveDecoration
             ScrollView {
-                VStack(spacing: 14) {
-                    Spacer(minLength: 36)
-                    Image(systemName: "water.waves")
-                        .font(.system(size: 46))
-                        .foregroundStyle(.cyan)
-                    Text("TIDEX")
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(LinearGradient(
-                            colors: [Theme.cyan, Theme.gold],
-                            startPoint: .leading, endPoint: .trailing))
-                    Text("真实行情 · 虚拟资金")
-                        .font(UI.body)
-                        .foregroundStyle(fg.opacity(0.75))
-
-                    VStack(spacing: 12) {
-                        Picker("", selection: $isRegister) {
-                            Text("登录").tag(false)
-                            Text("注册").tag(true)
-                        }
-                        .pickerStyle(.segmented)
-                        .onChange(of: isRegister) { _, _ in error = nil }
-
-                        field(placeholder: "用户名（至少 3 个字符）", text: $username,
-                              secure: false, tag: 0)
-                        field(placeholder: "密码（至少 6 位）", text: $password,
-                              secure: true, tag: 1)
-                        if isRegister {
-                            field(placeholder: "再输一次密码", text: $confirm,
-                                  secure: true, tag: 2)
-                        }
-                        if let error {
-                            HStack(spacing: 6) {
-                                Image(systemName: "exclamationmark.circle.fill")
-                                Text(error).font(UI.smallBold)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer()
-                            }
-                            .foregroundStyle(.red)
-                            .padding(.horizontal, 10).padding(.vertical, 8)
-                            .background(Color.red.opacity(0.14),
-                                        in: RoundedRectangle(cornerRadius: 9))
-                        }
-                        Button { submit() } label: {
-                            Text(isRegister ? "注册" : "登录")
-                                .font(.system(size: 16, weight: .bold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                        }
-                        .buttonStyle(.plain)
-                        .background(LinearGradient(
-                            colors: [Theme.cyan, Color(red: 0.10, green: 0.45, blue: 0.95)],
-                            startPoint: .leading, endPoint: .trailing),
-                            in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.white)
-
-                        Text("虚拟账号，请勿使用其他平台的真实密码")
-                            .font(UI.smallBold)
-                            .foregroundStyle(.orange)
-                        Text("账号只存在这台手机里，不联网上传。每个新账号发 10,000 USDT 虚拟资金，卸载 App 后记录全部消失。")
-                            .font(UI.small)
-                            .foregroundStyle(fg.opacity(0.65))
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(11)
-                    .background(dark ? Color.white.opacity(0.07) : Color.white.opacity(0.85),
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(dark ? Theme.cyan.opacity(0.25)
-                                     : Color(red: 0.85, green: 0.90, blue: 0.97),
-                                lineWidth: 0.8))
+                VStack(spacing: 0) {
+                    authTabs
+                    Spacer(minLength: 34)
+                    logoBlock
+                    Spacer(minLength: 30)
+                    formBlock
+                    Spacer(minLength: 26)
+                    switchHint
                     Spacer(minLength: 30)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 24)
             }
             .scrollDismissesKeyboard(.interactively)
         }
         .onAppear {
-            // 退出回来时重置状态，避免残留导致点按没反应/旧错误
             password = ""
             confirm = ""
             error = nil
@@ -112,37 +55,189 @@ struct AuthView: View {
         }
     }
 
-    private func field(placeholder: String, text: Binding<String>,
-                       secure: Bool, tag: Int) -> some View {
-        Group {
-            if secure {
-                SecureField("", text: text,
-                            prompt: Text(placeholder)
-                                .foregroundStyle(fg.opacity(0.45)))
-                    .textContentType(.oneTimeCode)
-            } else {
-                TextField("", text: text,
-                          prompt: Text(placeholder)
-                              .foregroundStyle(fg.opacity(0.45)))
-                    .textContentType(.oneTimeCode)
+    private var waveDecoration: some View {
+        VStack {
+            Spacer()
+            Canvas { context, size in
+                for line in 0..<3 {
+                    var path = Path()
+                    let baseY: CGFloat = size.height * (0.45 + CGFloat(line) * 0.16)
+                    let amp: CGFloat = 16 - CGFloat(line) * 3
+                    var x: CGFloat = 0
+                    while x <= size.width {
+                        let ratio: Double = Double(x / max(size.width, 1))
+                        let y: CGFloat = baseY + amp * CGFloat(sin(ratio * 6.28 + Double(line)))
+                        if x == 0 { path.move(to: CGPoint(x: x, y: y)) }
+                        else { path.addLine(to: CGPoint(x: x, y: y)) }
+                        x += 6
+                    }
+                    let color: Color = line == 1 ? Theme.gold : Theme.cyan
+                    context.stroke(path, with: .color(color.opacity(0.35 - Double(line) * 0.08)),
+                                   lineWidth: 1.4)
+                }
+            }
+            .frame(height: 110)
+        }
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+    }
+
+    private var authTabs: some View {
+        HStack(spacing: 26) {
+            Spacer()
+            authTab(title: "登录", selected: !isRegister) { isRegister = false }
+            authTab(title: "注册", selected: isRegister) { isRegister = true }
+        }
+        .padding(.top, 10)
+    }
+
+    private func authTab(title: String, selected: Bool,
+                         action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            error = nil
+            Haptics.tap()
+        } label: {
+            VStack(spacing: 5) {
+                Text(title)
+                    .font(.system(size: 15, weight: selected ? .bold : .regular))
+                    .foregroundStyle(selected ? Theme.cyan : fg.opacity(0.55))
+                Capsule().fill(selected ? Theme.cyan : Color.clear)
+                    .frame(width: 24, height: 2.5)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var logoBlock: some View {
+        VStack(spacing: 10) {
+            TidexLogoMark(size: 62)
+            Text("TIDEX")
+                .font(.system(size: 38, weight: .bold))
+                .tracking(4)
+                .foregroundStyle(fg)
+            Text("TRADE THE FUTURE")
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(3)
+                .foregroundStyle(Theme.gold)
+            Text(isRegister ? "创建你的 TIDEX 账号" : "欢迎回来")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(fg)
+                .padding(.top, 14)
+            Text(isRegister ? "注册开启安全、极速的交易体验"
+                            : "登录开启安全、极速的交易体验")
+                .font(UI.body)
+                .foregroundStyle(fg.opacity(0.65))
+        }
+    }
+
+    private var formBlock: some View {
+        VStack(spacing: 14) {
+            field(icon: "person", placeholder: "用户名（至少 3 个字符）",
+                  text: $username, secure: false, tag: 0)
+            field(icon: "lock", placeholder: "请输入登录密码",
+                  text: $password, secure: !showPassword, tag: 1, eye: true)
+            if isRegister {
+                field(icon: "lock.shield", placeholder: "再输一次密码（至少 6 位）",
+                      text: $confirm, secure: !showPassword, tag: 2)
+            }
+            if let error {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                    Text(error).font(UI.smallBold)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                }
+                .foregroundStyle(.red)
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(Color.red.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 10))
+            }
+            Button { submit() } label: {
+                Text(isRegister ? "注册" : "登录")
+                    .font(.system(size: 17, weight: .bold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+            }
+            .buttonStyle(.plain)
+            .background(LinearGradient(
+                colors: [Theme.cyan, Color(red: 0.10, green: 0.45, blue: 0.98)],
+                startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .foregroundStyle(.white)
+            .shadow(color: Theme.cyan.opacity(0.35), radius: 12, y: 4)
+            Text("虚拟账号，请勿使用其他平台的真实密码")
+                .font(UI.smallBold)
+                .foregroundStyle(.orange)
+            Text("账号只存在这台手机里，不联网上传。每个新账号发 10,000 USDT 虚拟资金，卸载 App 后记录全部消失。")
+                .font(UI.small)
+                .foregroundStyle(fg.opacity(0.6))
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var switchHint: some View {
+        HStack(spacing: 6) {
+            Text(isRegister ? "已经有账号？" : "还没有账号？")
+                .font(UI.body).foregroundStyle(fg.opacity(0.7))
+            Button(isRegister ? "立即登录" : "立即注册") {
+                isRegister.toggle()
+                error = nil
+                Haptics.tap()
+            }
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(Theme.gold)
+        }
+    }
+
+    private func field(icon: String, placeholder: String, text: Binding<String>,
+                       secure: Bool, tag: Int, eye: Bool = false) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 15))
+                .foregroundStyle(fg.opacity(0.5))
+                .frame(width: 20)
+            Group {
+                if secure {
+                    SecureField("", text: text,
+                                prompt: Text(placeholder)
+                                    .foregroundStyle(fg.opacity(0.42)))
+                        .textContentType(.oneTimeCode)
+                } else {
+                    TextField("", text: text,
+                              prompt: Text(placeholder)
+                                  .foregroundStyle(fg.opacity(0.42)))
+                        .textContentType(.oneTimeCode)
+                }
+            }
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .font(.system(size: 15))
+            .foregroundStyle(fg)
+            .tint(.cyan)
+            .focused($focused, equals: tag)
+            .submitLabel(tag == 0 ? .next : .go)
+            .onSubmit {
+                if tag == 0 { focused = 1 }
+                else if isRegister && tag == 1 { focused = 2 }
+                else { submit() }
+            }
+            if eye {
+                Button { showPassword.toggle() } label: {
+                    Image(systemName: showPassword ? "eye" : "eye.slash")
+                        .font(.system(size: 15))
+                        .foregroundStyle(fg.opacity(0.5))
+                }
+                .buttonStyle(.plain)
             }
         }
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .font(.system(size: 15))
-        .foregroundStyle(fg)
-        .tint(.cyan)
-        .focused($focused, equals: tag)
-        .submitLabel(tag == 0 ? .next : .go)
-        .onSubmit {
-            if tag == 0 { focused = 1 }
-            else if isRegister && tag == 1 { focused = 2 }
-            else { submit() }
-        }
-        .padding(.horizontal, 14).padding(.vertical, 13)
-        .background(dark ? Color.white.opacity(0.10)
-                         : Color(red: 0.95, green: 0.97, blue: 1.0),
-                    in: RoundedRectangle(cornerRadius: 11))
+        .padding(.horizontal, 14).padding(.vertical, 15)
+        .background(dark ? Color.white.opacity(0.06) : Color.white.opacity(0.9),
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+            .stroke(focused == tag ? Theme.cyan.opacity(0.6)
+                                   : fg.opacity(0.12), lineWidth: 0.9))
     }
 
     private func submit() {
@@ -168,161 +263,246 @@ struct AuthView: View {
         }
         if error == nil {
             Haptics.success()
-            password = ""; confirm = ""
+            password = ""
+            confirm = ""
         } else {
             Haptics.error()
         }
     }
 }
 
-// MARK: - 首页
+// MARK: - 首页（设计稿 02：小标顶栏、总资产大卡、快捷入口、涨幅榜）
 
 struct HomeView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
     @Binding var tab: Int
     @State private var equityRange: EquityRange = .day
+    @State private var hideAmounts = false
+    @State private var showTransfer = false
 
     private var account: UserAccount? { appStore.current }
     private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
     private var todayPnL: Double { equity - (account?.dayStartEquity ?? equity) }
-    private var sortedByVolume: [Ticker] {
-        market.tickers.values.sorted { $0.quoteVolume > $1.quoteVolume }
+    private var todayPct: Double {
+        let base: Double = account?.dayStartEquity ?? 0
+        guard base > 0 else { return 0 }
+        return todayPnL / base * 100.0
     }
+    private var redUp: Bool { account?.redUp ?? true }
     private var gainers: [Ticker] {
         market.tickers.values.sorted { $0.changePercent > $1.changePercent }
+    }
+    private var hot: [Ticker] {
+        market.tickers.values
+            .filter { !CoinAlias.isStable($0.symbol) }
+            .sorted { $0.quoteVolume > $1.quoteVolume }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     header
                     assetCard
-                    section(title: "热门币", tickers: Array(sortedByVolume.filter { !CoinAlias.isStable($0.symbol) }.prefix(5)),
-                            rankTab: .volume)
-                    section(title: "涨幅榜", tickers: Array(gainers.prefix(10)),
-                            rankTab: .gainers)
-                    section(title: "跌幅榜", tickers: Array(gainers.suffix(10).reversed()),
-                            rankTab: .losers)
+                    quickEntries
+                    coinSection(title: "涨幅榜", subtitle: "24h涨幅",
+                                tickers: Array(gainers.prefix(5)),
+                                rankTab: .gainers)
+                    coinSection(title: "热门币", subtitle: "24h成交额",
+                                tickers: Array(hot.prefix(5)),
+                                rankTab: .volume)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
-                .padding(.bottom, 120)
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 28)
             }
             .appBackground()
-            .navigationTitle("TIDEX")
+            .navigationBarHidden(true)
+            .sheet(isPresented: $showTransfer) { TransferView() }
         }
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(market.isConnected ? Color.green : Color.orange)
-                .frame(width: 9, height: 9)
-            Text(market.status)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if let t = market.lastUpdate {
-                Text("更新 \(Fmt.time(t))")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
+        HStack(spacing: 10) {
+            TidexWordmark()
             Spacer()
-            if !market.isConnected {
-                Button("重连") { market.reconnectNow() }
-                    .font(.footnote.bold())
+            statusPill
+            CircleIconButton(systemName: "bell", badge: !market.isConnected) {
+                tab = 3
             }
+            NavigationLink {
+                SettingsView()
+            } label: {
+                AvatarView(name: account?.nickname ?? account?.username ?? "T",
+                           size: 34)
+            }
+            .buttonStyle(.plain)
         }
+    }
+
+    private var statusPill: some View {
+        Button {
+            if !market.isConnected { market.reconnectNow() }
+        } label: {
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(market.isConnected ? Color.green : Color.orange)
+                    .frame(width: 7, height: 7)
+                Text(market.isConnected ? "实时" : "重连中")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .noWrap()
+            }
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background(Color.primary.opacity(0.06), in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private var assetCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NavigationLink {
-                PnLAnalysisView()
-            } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Text("总资产（USDT）")
-                            .font(UI.body)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text(account?.username ?? "")
-                            .font(UI.body)
-                            .foregroundStyle(.secondary)
-                        Text("盈亏分析 >")
-                            .font(UI.smallBold)
-                            .foregroundStyle(.cyan)
-                    }
-                    Text(Fmt.money(equity))
-                        .font(.system(size: 34, weight: .bold).monospacedDigit())
-                        .foregroundStyle(.primary)
-                        .contentTransition(.numericText())
-                        .animation(.easeOut(duration: 0.25), value: equity)
-                    HStack(spacing: 14) {
-                        balanceCell("今日盈亏",
-                                    "\(todayPnL >= 0 ? "+" : "")\(Fmt.money(todayPnL))",
-                                    color: Theme.changeColor(todayPnL,
-                                                             redUp: account?.redUp ?? true))
-                        balanceCell("现货可用", Fmt.money(account?.cash ?? 0))
-                        balanceCell("合约可用", Fmt.money(account?.contractCash ?? 0))
-                        balanceCell("挂单冻结", Fmt.money(account?.frozenUSDT ?? 0))
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("总资产 (USDT)")
+                    .font(UI.small).foregroundStyle(.secondary)
+                Button { hideAmounts.toggle() } label: {
+                    Image(systemName: hideAmounts ? "eye.slash" : "eye")
+                        .font(.system(size: 13)).foregroundStyle(.secondary)
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                Spacer()
+                NavigationLink {
+                    PnLAnalysisView()
+                } label: {
+                    Text("盈亏分析 >")
+                        .font(UI.smallBold).foregroundStyle(.cyan).noWrap()
+                }
             }
-            .buttonStyle(.plain)
-            EquityRangePicker(range: $equityRange)
+            HStack(alignment: .center, spacing: 10) {
+                Text(hideAmounts ? "••••••" : Fmt.money(equity))
+                    .font(.system(size: 33, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.primary)
+                    .contentTransition(.numericText())
+                    .animation(.easeOut(duration: 0.25), value: equity)
+                    .noWrap()
+                Spacer()
+                ChangeBadge(text: Fmt.pct(todayPct), value: todayPnL,
+                            redUp: redUp)
+            }
+            Text("今日盈亏 \(hideAmounts ? "••••" : ((todayPnL >= 0 ? "+" : "") + Fmt.money(todayPnL))) USDT")
+                .font(UI.numSmall)
+                .foregroundStyle(Theme.changeColor(todayPnL, redUp: redUp))
             EquityChartView(
-                points: equityPoints(in: account?.equityHistory ?? [], range: equityRange),
-                redUp: account?.redUp ?? true, height: 100)
+                points: equityPoints(in: account?.equityHistory ?? [],
+                                     range: equityRange),
+                redUp: redUp, height: 104)
+            EquityRangePicker(range: $equityRange)
+            Divider().opacity(0.5)
+            HStack(spacing: 0) {
+                balanceCell("现货可用", account?.cash ?? 0)
+                balanceCell("合约可用", account?.contractCash ?? 0)
+                balanceCell("挂单冻结", account?.frozenUSDT ?? 0)
+            }
             if market.tickers.isEmpty {
                 Text("行情连接中，资产按成本价暂估，连上后自动变实时。")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(.orange)
             }
         }
-        .padding(11)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 14)
+        .solidCard(cornerRadius: 18)
     }
 
-    private func balanceCell(_ title: String, _ value: String,
-                             color: Color = .primary) -> some View {
+    private func balanceCell(_ title: String, _ value: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(.secondary).noWrap()
-            Text(value).font(UI.num).foregroundStyle(color).noWrap()
+            Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
+            Text(hideAmounts ? "••••" : Fmt.money(value))
+                .font(UI.num).noWrap()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func section(title: String, tickers: [Ticker], rankTab: RankTab) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private var quickEntries: some View {
+        HStack(spacing: 0) {
+            QuickEntry(systemName: "arrow.left.arrow.right", title: "划转",
+                       tint: Theme.cyan) { showTransfer = true }
+            QuickEntry(systemName: "star.fill", title: "自选",
+                       tint: Theme.gold) { tab = 1 }
+            NavigationLink {
+                RankingView(tab: $tab, initial: .gainers)
+            } label: {
+                quickLabel(systemName: "chart.bar.fill", title: "排行榜",
+                           tint: Color(red: 0.35, green: 0.75, blue: 0.45))
+            }
+            .buttonStyle(.plain)
+            NavigationLink {
+                SettingsView()
+            } label: {
+                quickLabel(systemName: "gearshape.fill", title: "设置",
+                           tint: Color(red: 0.55, green: 0.50, blue: 0.95))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, 12)
+        .solidCard(cornerRadius: 18)
+    }
+
+    private func quickLabel(systemName: String, title: String,
+                            tint: Color) -> some View {
+        VStack(spacing: 7) {
+            ZStack {
+                Circle().fill(tint.opacity(0.14)).frame(width: 46, height: 46)
+                Circle().stroke(tint.opacity(0.35), lineWidth: 0.8)
+                    .frame(width: 46, height: 46)
+                Image(systemName: systemName)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(tint)
+            }
+            Text(title).font(UI.small).foregroundStyle(.primary).noWrap()
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func coinSection(title: String, subtitle: String,
+                             tickers: [Ticker], rankTab: RankTab) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(title).font(UI.bodyBold)
-                Spacer()
+                SectionHeader(title: title, subtitle: subtitle)
                 NavigationLink {
                     RankingView(tab: $tab, initial: rankTab)
                 } label: {
-                    Text("更多 >").font(UI.smallBold).foregroundStyle(.cyan)
+                    Text("查看全部 >").font(UI.small).foregroundStyle(.secondary)
+                        .noWrap()
                 }
             }
-            if tickers.isEmpty {
-                Text("等行情连接…").font(UI.body).foregroundStyle(.secondary)
-            }
-            ForEach(tickers) { ticker in
-                Button {
-                    market.setDetailSymbol(ticker.symbol)
-                    tab = 2
-                } label: {
-                    TickerRow(ticker: ticker, showSparkline: true)
+            VStack(spacing: 0) {
+                if tickers.isEmpty {
+                    Text("等行情连接…").font(UI.body).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 22)
                 }
-                .buttonStyle(.plain)
+                ForEach(Array(tickers.enumerated()), id: \.element.id) { pair in
+                    Button {
+                        market.setDetailSymbol(pair.element.symbol)
+                        tab = 2
+                    } label: {
+                        TickerRow(ticker: pair.element, showSparkline: true)
+                    }
+                    .buttonStyle(.plain)
+                    if pair.offset < tickers.count - 1 {
+                        Divider().padding(.leading, 52).opacity(0.5)
+                    }
+                }
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .solidCard(cornerRadius: 18)
         }
     }
 }
 
-// MARK: - 行情列表行
+// MARK: - 行情列表行（设计稿：图标 / 币种+成交额 / 走势 / 最新价+涨跌）
 
 struct TickerRow: View {
     @EnvironmentObject var appStore: AppStore
@@ -331,76 +511,91 @@ struct TickerRow: View {
     var showStar: Bool = false
     var showSparkline: Bool = false
 
+    private var redUp: Bool { appStore.current?.redUp ?? true }
+    private var changeColor: Color {
+        Theme.changeColor(ticker.changePercent, redUp: redUp)
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if showStar {
                 Button {
                     appStore.toggleFavorite(ticker.symbol)
+                    Haptics.tap()
                 } label: {
-                    Image(systemName: (appStore.current?.favorites.contains(ticker.symbol) ?? false)
-                          ? "star.fill" : "star")
+                    Image(systemName: (appStore.current?.favorites
+                        .contains(ticker.symbol) ?? false) ? "star.fill" : "star")
+                        .font(.system(size: 14))
                         .foregroundStyle(.yellow)
                 }
                 .buttonStyle(.plain)
             }
-            CoinIconView(symbol: ticker.symbol, size: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                CoinNameLabel(symbol: ticker.symbol)
-                Text("24h量 \(Fmt.compact(ticker.quoteVolume))")
-                    .font(.caption).foregroundStyle(.secondary)
+            CoinIconView(symbol: ticker.symbol, size: 36)
+            VStack(alignment: .leading, spacing: 3) {
+                CoinNameLabel(symbol: ticker.symbol,
+                              font: .system(size: 15, weight: .semibold))
+                Text("24h成交额 \(Fmt.compact(ticker.quoteVolume))")
+                    .font(.caption).foregroundStyle(.secondary).noWrap()
             }
-            Spacer()
-            if let values = market.sparklines[ticker.symbol], values.count > 1 {
-                Sparkline(values: values,
-                          color: Theme.changeColor(ticker.changePercent,
-                                                   redUp: appStore.current?.redUp ?? true))
-                    .frame(width: 64, height: 26)
+            Spacer(minLength: 6)
+            if showSparkline {
+                if let values = market.sparklines[ticker.symbol],
+                   values.count > 1 {
+                    Sparkline(values: values, color: changeColor)
+                        .frame(width: 58, height: 26)
+                } else {
+                    Color.clear.frame(width: 58, height: 26)
+                }
             }
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: 3) {
                 PriceText(value: ticker.price,
                           flashDirection: market.flash[ticker.symbol] ?? 0,
-                          redUp: appStore.current?.redUp ?? true,
-                          font: .headline.monospacedDigit())
+                          redUp: redUp,
+                          font: .system(size: 15, weight: .semibold)
+                              .monospacedDigit())
                 Text(Fmt.pct(ticker.changePercent))
-                    .font(UI.numSmall)
-                    .foregroundStyle(Theme.changeColor(ticker.changePercent,
-                                                       redUp: appStore.current?.redUp ?? true))
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(changeColor)
             }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
-        .background(Color.primary.opacity(0.04),
-                    in: RoundedRectangle(cornerRadius: 14))
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
         .onAppear { if showSparkline { market.ensureSparkline(ticker.symbol) } }
     }
 }
 
-// MARK: - 行情页
+// MARK: - 行情页（设计稿 03：标题、搜索框、自选/现货/合约/涨幅、列头）
 
 struct MarketView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
     @Binding var tab: Int
+    @AppStorage("tidexTradeContract") private var tradeContract = false
     @State private var search = ""
-    @State private var favoritesOnly = false
+    @State private var mode = 0 // 0 自选 1 现货 2 合约 3 涨幅
     @State private var sortMode = "成交额"
 
     private var rows: [Ticker] {
         var list = Array(market.tickers.values)
         let custom = appStore.current?.customNames ?? [:]
-        if favoritesOnly && search.isEmpty {
-            // 自选按保存顺序，可拖动排序
+        if mode == 0 && search.isEmpty {
             let order = appStore.current?.favorites ?? []
             let bySymbol = Dictionary(uniqueKeysWithValues: list.map { ($0.symbol, $0) })
             return order.compactMap { bySymbol[$0] }
         }
-        if favoritesOnly {
+        if mode == 0 {
             let favs = Set(appStore.current?.favorites ?? [])
             list = list.filter { favs.contains($0.symbol) }
         }
         if !search.isEmpty {
-            list = list.filter { CoinAlias.matches(symbol: $0.symbol, query: search, custom: custom) }
+            list = list.filter {
+                CoinAlias.matches(symbol: $0.symbol, query: search, custom: custom)
+            }
             return CoinAlias.sortForSearch(list, query: search, custom: custom)
+        }
+        if mode == 3 {
+            list.sort { $0.changePercent > $1.changePercent }
+            return list
         }
         switch sortMode {
         case "涨幅": list.sort { $0.changePercent > $1.changePercent }
@@ -413,93 +608,157 @@ struct MarketView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    Picker("", selection: $favoritesOnly) {
-                        Text("全部").tag(false)
-                        Text("自选").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 150)
-                    Menu {
-                        ForEach(["成交额", "涨幅", "跌幅", "价格"], id: \.self) { mode in
-                            Button(mode) { sortMode = mode }
+            VStack(spacing: 12) {
+                header
+                SearchField(text: $search)
+                    .padding(.horizontal, 16)
+                tabRow
+                columnHeader
+                content
+            }
+            .padding(.top, 6)
+            .appBackground()
+            .navigationBarHidden(true)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text("行情").font(.system(size: 22, weight: .bold))
+            Spacer()
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(market.isConnected ? Color.green : Color.orange)
+                    .frame(width: 7, height: 7)
+                Text(market.isConnected ? "实时" : "重连中")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            NavigationLink {
+                SettingsView()
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 34, height: 34)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var tabRow: some View {
+        HStack(spacing: 8) {
+            UnderlineTabs(titles: ["自选", "现货", "合约", "涨幅"],
+                          selected: $mode)
+            Menu {
+                ForEach(["成交额", "涨幅", "跌幅", "价格"], id: \.self) { item in
+                    Button(item) { sortMode = item }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Text(sortMode).font(UI.smallBold).noWrap()
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .onChange(of: mode) { _, newMode in
+            if newMode == 1 { tradeContract = false }
+            if newMode == 2 { tradeContract = true }
+        }
+    }
+
+    private var columnHeader: some View {
+        HStack(spacing: 10) {
+            Text("币种 / 24h成交额")
+            Spacer()
+            Text("走势").frame(width: 58, alignment: .center)
+            Text("最新价 / 24h涨跌").frame(width: 104, alignment: .trailing)
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if market.tickers.isEmpty {
+            Spacer()
+            ProgressView()
+            Text("正在连接币安公开行情…").foregroundStyle(.secondary)
+            Text("连不上就开节点，或点下面重连。不会用假数据代替。")
+                .font(.caption).foregroundStyle(.secondary)
+            Button("重新连接") { market.reconnectNow() }
+                .buttonStyle(.borderedProminent)
+            Spacer()
+        } else if mode == 0 && search.isEmpty {
+            favoritesList
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { pair in
+                        Button {
+                            pick(pair.element.symbol)
+                        } label: {
+                            TickerRow(ticker: pair.element, showStar: true,
+                                      showSparkline: true)
                         }
-                    } label: {
-                        Label(sortMode, systemImage: "arrow.up.arrow.down")
-                            .font(.subheadline.bold())
+                        .buttonStyle(.plain)
+                        if pair.offset < rows.count - 1 {
+                            Divider().padding(.leading, 76).opacity(0.45)
+                        }
                     }
-                    Spacer()
-                    Text(market.isConnected ? "实时" : "重连中")
-                        .font(.caption.bold())
-                        .foregroundStyle(market.isConnected ? .green : .orange)
+                    if rows.isEmpty {
+                        EmptyStateView(systemName: "magnifyingglass",
+                                       title: "没搜到这个币",
+                                       subtitle: "换中文名、拼音或代码再试")
+                    }
                 }
                 .padding(.horizontal, 16)
-
-                if market.tickers.isEmpty {
-                    Spacer()
-                    ProgressView()
-                    Text("正在连接币安公开行情…")
-                        .foregroundStyle(.secondary)
-                    Text("连不上就开节点，或点下面重连。不会用假数据代替。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Button("重新连接") { market.reconnectNow() }
-                        .buttonStyle(.borderedProminent)
-                    Spacer()
-                } else {
-                    if favoritesOnly && search.isEmpty {
-                        List {
-                            ForEach(rows) { ticker in
-                                Button {
-                                    market.setDetailSymbol(ticker.symbol)
-                                    tab = 2
-                                } label: {
-                                    TickerRow(ticker: ticker, showStar: true)
-                                }
-                                .buttonStyle(.plain)
-                                .listRowSeparator(.hidden)
-                                .listRowBackground(Color.clear)
-                            }
-                            .onMove { from, to in
-                                appStore.moveFavorites(from: from, to: to)
-                            }
-                            if rows.isEmpty {
-                                Text("还没有自选，点星星添加")
-                                    .foregroundStyle(.secondary)
-                                    .listRowSeparator(.hidden)
-                                    .listRowBackground(Color.clear)
-                            }
-                        }
-                        .listStyle(.plain)
-                        .padding(.bottom, 70)
-                    } else {
-                        ScrollView {
-                            LazyVStack(spacing: 8) {
-                                ForEach(rows) { ticker in
-                                    Button {
-                                        market.setDetailSymbol(ticker.symbol)
-                                        tab = 2
-                                    } label: {
-                                        TickerRow(ticker: ticker, showStar: true)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                if rows.isEmpty {
-                                    Text("没搜到这个币")
-                                        .foregroundStyle(.secondary)
-                                        .padding(.top, 40)
-                                }
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.bottom, 120)
-                        }
-                    }
-                }
+                .padding(.bottom, 28)
             }
-            .appBackground()
-            .navigationTitle("行情")
-            .searchable(text: $search, prompt: "搜中文/拼音/代码，如 比特币、btc、大饼")
         }
+    }
+
+    private var favoritesList: some View {
+        List {
+            ForEach(rows) { ticker in
+                Button {
+                    pick(ticker.symbol)
+                } label: {
+                    TickerRow(ticker: ticker, showStar: true,
+                              showSparkline: true)
+                }
+                .buttonStyle(.plain)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16,
+                                          bottom: 0, trailing: 16))
+            }
+            .onMove { from, to in
+                appStore.moveFavorites(from: from, to: to)
+            }
+            if rows.isEmpty {
+                EmptyStateView(systemName: "star",
+                               title: "还没有自选",
+                               subtitle: "在现货列表点星星添加，长按拖动排序")
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16,
+                                              bottom: 0, trailing: 16))
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+    }
+
+    private func pick(_ symbol: String) {
+        if mode == 1 { tradeContract = false }
+        if mode == 2 { tradeContract = true }
+        market.setDetailSymbol(symbol)
+        tab = 2
     }
 }

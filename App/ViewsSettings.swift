@@ -1,7 +1,7 @@
 import SwiftUI
 import LocalAuthentication
 
-// MARK: - 设置（完整页面，从资产页进入）
+// MARK: - 设置（主题卡片式，不用系统 Form，避免纯黑底灰卡与深蓝主题脱节）
 
 struct SettingsView: View {
     @EnvironmentObject var appStore: AppStore
@@ -25,28 +25,32 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        Form {
-            profileSection
-            securitySection
-            tradingSection
-            notifySection
-            networkSection
-            appearanceSection
-            otherSection
-            logoutSection
-            messageSection
-        }
-        .navigationTitle("设置")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { dismiss() } label: {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 15, weight: .bold))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                profileCard
+                section(title: "安全") { securityRows }
+                section(title: "交易") { tradingRows }
+                section(title: "通知") { notifyRows }
+                section(title: "网络线路") { networkRows }
+                section(title: "外观") { appearanceRows }
+                section(title: "其他") { otherRows }
+                dangerCard
+                if let message {
+                    Text(message)
+                        .font(UI.smallBold).foregroundStyle(.cyan)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(13)
+                        .solidCard(cornerRadius: 14)
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
         }
-        .padding(.bottom, 120)
+        .appBackground()
+        .navigationTitle("设置")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear {
             feeText = String(format: "%.2f", (account?.feeRate ?? 0.001) * 100)
             nicknameText = account?.nickname ?? ""
@@ -71,138 +75,193 @@ struct SettingsView: View {
         }
     }
 
-    @ViewBuilder private var profileSection: some View {
-        Section {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(Color.cyan.opacity(0.20))
-                        .frame(width: 54, height: 54)
-                    Text(String((account?.nickname ?? account?.username ?? "T").prefix(1)))
-                        .font(.system(size: 24, weight: .bold)).foregroundStyle(.cyan)
-                }
-                VStack(alignment: .leading, spacing: 3) {
+    private func section<Content: View>(title: String,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+            VStack(spacing: 0) { content() }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .solidCard(cornerRadius: 16)
+        }
+    }
+
+    private var rowDivider: some View {
+        Divider().opacity(0.45)
+    }
+
+    private var profileCard: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 13) {
+                AvatarView(name: account?.nickname ?? account?.username ?? "T",
+                           size: 54)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(account?.nickname ?? account?.username ?? "")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(size: 18, weight: .bold))
                     Text("UID \(account?.uid ?? "-") · \(account?.username ?? "")")
                         .font(UI.small).foregroundStyle(.secondary)
                 }
+                Spacer()
             }
-            HStack {
-                Text("昵称")
+            .padding(.vertical, 12)
+            rowDivider
+            HStack(spacing: 10) {
+                Text("昵称").font(UI.body)
                 Spacer()
                 TextField("改昵称", text: $nicknameText)
-                    .multilineTextAlignment(.trailing).frame(width: 140)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 140)
                 Button("保存") {
                     let name = nicknameText.trimmingCharacters(in: .whitespaces)
                     appStore.updateAccount { $0.nickname = name.isEmpty ? nil : name }
                     message = "昵称已保存"
                 }
+                .font(UI.smallBold).foregroundStyle(.cyan)
             }
+            .padding(.vertical, 12)
         }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCard(cornerRadius: 16)
     }
 
-    @ViewBuilder private var securitySection: some View {
-        Section("安全") {
-            SecureField("", text: $oldPassword, prompt: Text("旧密码"))
-                .textContentType(.oneTimeCode)
-            SecureField("", text: $newPassword, prompt: Text("新密码（至少 6 位）"))
-                .textContentType(.oneTimeCode)
-            Button("修改密码") {
-                message = appStore.changePassword(old: oldPassword, new: newPassword)
-                    ?? "密码已修改"
-                oldPassword = ""
-                newPassword = ""
-            }
-            Toggle("Face ID / 锁屏密码解锁", isOn: Binding(
-                get: { account?.faceIDEnabled ?? false },
-                set: { value in
-                    appStore.updateAccount { $0.faceIDEnabled = value }
-                    message = value ? "已开启，回到 App 时要解锁" : "已关闭解锁"
-                }))
-            Button("切换账号") { confirmLogout = true }
+    @ViewBuilder private var securityRows: some View {
+        SecureField("", text: $oldPassword, prompt: Text("旧密码"))
+            .textContentType(.oneTimeCode)
+            .padding(.vertical, 12)
+        rowDivider
+        SecureField("", text: $newPassword, prompt: Text("新密码（至少 6 位）"))
+            .textContentType(.oneTimeCode)
+            .padding(.vertical, 12)
+        rowDivider
+        actionRow("修改密码") {
+            message = appStore.changePassword(old: oldPassword, new: newPassword)
+                ?? "密码已修改"
+            oldPassword = ""
+            newPassword = ""
         }
+        rowDivider
+        Toggle("Face ID / 锁屏密码解锁", isOn: Binding(
+            get: { account?.faceIDEnabled ?? false },
+            set: { value in
+                appStore.updateAccount { $0.faceIDEnabled = value }
+                message = value ? "已开启，回到 App 时要解锁" : "已关闭解锁"
+            }))
+            .tint(Theme.cyan)
+            .padding(.vertical, 10)
+        rowDivider
+        actionRow("切换账号") { confirmLogout = true }
     }
 
-    @ViewBuilder private var tradingSection: some View {
-        Section("交易") {
-            HStack {
-                Text("默认杠杆")
-                Spacer()
-                Picker("", selection: Binding(
-                    get: { account?.defaultLeverage ?? 10 },
-                    set: { value in appStore.updateAccount { $0.defaultLeverage = value } }
-                )) {
-                    ForEach([1.0, 5, 10, 20, 50, 75, 100], id: \.self) { value in
-                        Text("\(Int(value))x").tag(value)
-                    }
+    @ViewBuilder private var tradingRows: some View {
+        HStack {
+            Text("默认杠杆").font(UI.body)
+            Spacer()
+            Picker("", selection: Binding(
+                get: { account?.defaultLeverage ?? 10 },
+                set: { value in appStore.updateAccount { $0.defaultLeverage = value } }
+            )) {
+                ForEach([1.0, 5, 10, 20, 50, 75, 100], id: \.self) { value in
+                    Text("\(Int(value))x").tag(value)
                 }
-                .labelsHidden()
             }
-            Picker("默认保证金模式", selection: Binding(
+            .labelsHidden()
+            .tint(.cyan)
+        }
+        .padding(.vertical, 8)
+        rowDivider
+        HStack {
+            Text("默认保证金模式").font(UI.body)
+            Spacer()
+            Picker("", selection: Binding(
                 get: { account?.defaultMarginMode ?? "isolated" },
                 set: { value in appStore.updateAccount { $0.defaultMarginMode = value } }
             )) {
                 Text("逐仓").tag("isolated")
                 Text("全仓").tag("cross")
             }
-            Toggle("下单二次确认", isOn: Binding(
-                get: { account?.confirmOrder ?? false },
-                set: { value in appStore.updateAccount { $0.confirmOrder = value } }))
-            Toggle("平仓二次确认", isOn: Binding(
-                get: { account?.confirmClose ?? false },
-                set: { value in appStore.updateAccount { $0.confirmClose = value } }))
-            HStack {
-                Text("现货手续费率 %")
-                Spacer()
-                TextField("0.10", text: $feeText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing).frame(width: 90)
-                Button("保存") {
-                    if let value = Double(feeText) {
-                        appStore.updateSettings(feeRate: value / 100)
-                        message = "手续费率已保存"
-                    } else {
-                        message = "手续费率填数字，比如 0.10"
-                    }
+            .labelsHidden()
+            .tint(.cyan)
+        }
+        .padding(.vertical, 8)
+        rowDivider
+        Toggle("下单二次确认", isOn: Binding(
+            get: { account?.confirmOrder ?? false },
+            set: { value in appStore.updateAccount { $0.confirmOrder = value } }))
+            .tint(Theme.cyan)
+            .padding(.vertical, 10)
+        rowDivider
+        Toggle("平仓二次确认", isOn: Binding(
+            get: { account?.confirmClose ?? false },
+            set: { value in appStore.updateAccount { $0.confirmClose = value } }))
+            .tint(Theme.cyan)
+            .padding(.vertical, 10)
+        rowDivider
+        HStack(spacing: 10) {
+            Text("现货手续费率 %").font(UI.body)
+            Spacer()
+            TextField("0.10", text: $feeText)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 80)
+            Button("保存") {
+                if let value = Double(feeText) {
+                    appStore.updateSettings(feeRate: value / 100)
+                    message = "手续费率已保存"
+                } else {
+                    message = "手续费率填数字，比如 0.10"
                 }
             }
-            Text("默认 0.10%。合约手续费固定为仓位价值的 0.05%，开平各一次。")
-                .font(.caption).foregroundStyle(.secondary)
+            .font(UI.smallBold).foregroundStyle(.cyan)
         }
+        .padding(.vertical, 12)
+        footnote("默认 0.10%。合约手续费固定为仓位价值的 0.05%，开平各一次。")
     }
 
-    @ViewBuilder private var notifySection: some View {
-        Section("通知") {
-            Toggle("价格提醒", isOn: Binding(
-                get: { account?.notifyPrice ?? true },
-                set: { value in
-                    appStore.updateAccount { $0.notifyPrice = value }
-                    if value { Notifier.requestPermission() }
-                }))
-            Toggle("成交 / 强平提醒", isOn: Binding(
-                get: { account?.notifyTrade ?? true },
-                set: { value in
-                    appStore.updateAccount { $0.notifyTrade = value }
-                    if value { Notifier.requestPermission() }
-                }))
-            Toggle("声音", isOn: Binding(
-                get: { account?.notifySound ?? true },
-                set: { value in appStore.updateAccount { $0.notifySound = value } }))
-            Toggle("震动", isOn: Binding(
-                get: { account?.notifyHaptic ?? true },
-                set: { value in appStore.updateAccount { $0.notifyHaptic = value } }))
-            Text("提醒靠 App 前台行情检查触发，App 在后台时行情连接会断，可能收不到。")
-                .font(.caption).foregroundStyle(.secondary)
-        }
+    @ViewBuilder private var notifyRows: some View {
+        Toggle("价格提醒", isOn: Binding(
+            get: { account?.notifyPrice ?? true },
+            set: { value in
+                appStore.updateAccount { $0.notifyPrice = value }
+                if value { Notifier.requestPermission() }
+            }))
+            .tint(Theme.cyan).padding(.vertical, 10)
+        rowDivider
+        Toggle("成交 / 强平提醒", isOn: Binding(
+            get: { account?.notifyTrade ?? true },
+            set: { value in
+                appStore.updateAccount { $0.notifyTrade = value }
+                if value { Notifier.requestPermission() }
+            }))
+            .tint(Theme.cyan).padding(.vertical, 10)
+        rowDivider
+        Toggle("声音", isOn: Binding(
+            get: { account?.notifySound ?? true },
+            set: { value in appStore.updateAccount { $0.notifySound = value } }))
+            .tint(Theme.cyan).padding(.vertical, 10)
+        rowDivider
+        Toggle("震动", isOn: Binding(
+            get: { account?.notifyHaptic ?? true },
+            set: { value in appStore.updateAccount { $0.notifyHaptic = value } }))
+            .tint(Theme.cyan).padding(.vertical, 10)
+        footnote("提醒靠 App 前台行情检查触发，App 在后台时行情连接会断，可能收不到。")
     }
 
-    @ViewBuilder private var networkSection: some View {
-        Section("网络线路") {
-            LabeledContent("WebSocket", value: latencyText(
-                name: endpoints.wsName, latencyMs: endpoints.wsLatencyMs))
-            LabeledContent("REST", value: latencyText(
-                name: endpoints.restName, latencyMs: endpoints.restLatencyMs))
-            Picker("WebSocket 线路", selection: Binding(
+    @ViewBuilder private var networkRows: some View {
+        valueRow("WebSocket", latencyText(
+            name: endpoints.wsName, latencyMs: endpoints.wsLatencyMs))
+        rowDivider
+        valueRow("REST", latencyText(
+            name: endpoints.restName, latencyMs: endpoints.restLatencyMs))
+        rowDivider
+        HStack {
+            Text("WebSocket 线路").font(UI.body)
+            Spacer()
+            Picker("", selection: Binding(
                 get: { endpoints.wsManual },
                 set: { endpoints.setManualWS($0) }
             )) {
@@ -211,7 +270,14 @@ struct SettingsView: View {
                     Text(name).tag(name)
                 }
             }
-            Picker("REST 线路", selection: Binding(
+            .labelsHidden().tint(.cyan)
+        }
+        .padding(.vertical, 8)
+        rowDivider
+        HStack {
+            Text("REST 线路").font(UI.body)
+            Spacer()
+            Picker("", selection: Binding(
                 get: { endpoints.restManual },
                 set: { endpoints.setManualREST($0) }
             )) {
@@ -220,28 +286,31 @@ struct SettingsView: View {
                     Text(name).tag(name)
                 }
             }
-            Button(endpoints.measuring ? "测速中…" : "重新测速") {
-                endpoints.remeasure()
-            }
-            .disabled(endpoints.measuring)
-            if endpoints.allDown {
-                Text("全部线路连不上，请检查网络")
-                    .font(.caption.bold())
-                    .foregroundStyle(.red)
-            }
-            Text("只用币安官方公开地址。启动时自动测速选最快线路，3 秒超时自动切换；手动选定后不自动切换（REST 请求失败仍会试其他线路兜底）。")
-                .font(.caption).foregroundStyle(.secondary)
+            .labelsHidden().tint(.cyan)
         }
+        .padding(.vertical, 8)
+        rowDivider
+        Button(endpoints.measuring ? "测速中…" : "重新测速") {
+            endpoints.remeasure()
+        }
+        .font(UI.body).foregroundStyle(.cyan)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .disabled(endpoints.measuring)
+        if endpoints.allDown {
+            Text("全部线路连不上，请检查网络")
+                .font(.caption.bold()).foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+        }
+        footnote("只用币安官方公开地址。启动时自动测速选最快线路，3 秒超时自动切换；手动选定后不自动切换（REST 请求失败仍会试其他线路兜底）。")
     }
 
-    private func latencyText(name: String, latencyMs: Double?) -> String {
-        guard let latencyMs else { return "\(name) · 未测" }
-        return "\(name) · \(Int(latencyMs.rounded()))ms"
-    }
-
-    @ViewBuilder private var appearanceSection: some View {
-        Section("外观") {
-            Picker("主题", selection: Binding(
+    @ViewBuilder private var appearanceRows: some View {
+        HStack {
+            Text("主题").font(UI.body)
+            Spacer()
+            Picker("", selection: Binding(
                 get: { account?.appearance ?? "dark" },
                 set: { appStore.updateSettings(appearance: $0) }
             )) {
@@ -249,39 +318,82 @@ struct SettingsView: View {
                 Text("浅色").tag("light")
                 Text("跟随系统").tag("system")
             }
-            Toggle("红涨绿跌", isOn: Binding(
-                get: { account?.redUp ?? true },
-                set: { appStore.updateSettings(redUp: $0) }))
+            .labelsHidden().tint(.cyan)
         }
+        .padding(.vertical, 8)
+        rowDivider
+        Toggle("红涨绿跌", isOn: Binding(
+            get: { account?.redUp ?? true },
+            set: { appStore.updateSettings(redUp: $0) }))
+            .tint(Theme.cyan).padding(.vertical, 10)
     }
 
-    @ViewBuilder private var otherSection: some View {
-        Section("其他") {
-            Button("清除图片缓存") {
-                coinInfo.clearCache()
-                message = "图片缓存已清除，图标会重新加载"
-            }
-            LabeledContent("版本", value: "\(version) (\(build))")
-            Text("数据来源：行情与K线来自币安公开接口，币种图标与简介来自 CoinGecko。账号和交易数据只存在这台手机的 App 沙盒里，密码哈希保存，不联网上传，不用 iCloud，系统备份已关闭。卸载 App 后全部消失。没有充值、提现、转账。")
-                .font(.caption).foregroundStyle(.secondary)
+    @ViewBuilder private var otherRows: some View {
+        actionRow("清除图片缓存") {
+            coinInfo.clearCache()
+            message = "图片缓存已清除，图标会重新加载"
         }
+        rowDivider
+        valueRow("版本", "\(version) (\(build))")
+        footnote("数据来源：行情与K线来自币安公开接口，币种图标与简介来自 CoinGecko。账号和交易数据只存在这台手机的 App 沙盒里，密码哈希保存，不联网上传，不用 iCloud，系统备份已关闭。卸载 App 后全部消失。")
     }
 
-    @ViewBuilder private var logoutSection: some View {
-        Section {
+    private var dangerCard: some View {
+        VStack(spacing: 0) {
             Button("退出登录", role: .destructive) { confirmLogout = true }
+                .font(UI.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 13)
+            rowDivider
             Button("重置账户（恢复 10,000 USDT）", role: .destructive) {
                 confirmReset = true
             }
+            .font(UI.body)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 13)
         }
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCard(cornerRadius: 16)
     }
 
-    @ViewBuilder private var messageSection: some View {
-        if let message {
-            Section { Text(message).font(.footnote.bold()) }
+    private func actionRow(_ title: String,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title).font(UI.body).foregroundStyle(.primary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .padding(.vertical, 12)
     }
 
+    private func valueRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).font(UI.body)
+            Spacer()
+            Text(value).font(UI.numSmall).foregroundStyle(.secondary).noWrap()
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func footnote(_ text: String) -> some View {
+        Text(text)
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 10)
+    }
+
+    private func latencyText(name: String, latencyMs: Double?) -> String {
+        guard let latencyMs else { return "\(name) · 未测" }
+        return "\(name) · \(Int(latencyMs.rounded()))ms"
+    }
 }
 
 
@@ -331,6 +443,7 @@ struct LockGateView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .appBackground()
         .onAppear { authenticate() }
     }
 
