@@ -558,6 +558,7 @@ struct TradePanelView: View {
                 .onChange(of: percent) { _, _ in applyPercent() }
             PercentQuickButtons(value: $percent) { applyPercent() }
 
+            HStack {
                 Text(side == .buy
                      ? "可用 \(Fmt.money(availableCash)) USDT"
                      : "可用 \(Fmt.qty(availableQty)) \(ticker?.base ?? "")")
