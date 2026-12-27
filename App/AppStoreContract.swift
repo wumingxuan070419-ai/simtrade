@@ -34,7 +34,9 @@ extension AppStore {
                       takeProfitAmount: Double? = nil, takeProfitPercent: Double? = nil,
                       stopLossAmount: Double? = nil, stopLossPercent: Double? = nil,
                       autoAddTriggerPrice: Double? = nil, autoAddMargin: Double? = nil,
-                      autoAddPercent: Double? = nil) -> String? {
+                      autoAddPercent: Double? = nil,
+                      takeProfitCloseFraction: Double? = nil,
+                      stopLossCloseFraction: Double? = nil) -> String? {
         guard var account = current else { return "未登录" }
         let lev = min(max(leverage, 1), 100)
         if margin <= 0 { return "保证金要大于 0" }
@@ -56,6 +58,8 @@ extension AppStore {
             order.autoAddTriggerPrice = autoAddTriggerPrice
             order.autoAddMargin = autoAddMargin
             order.autoAddPercent = autoAddPercent
+            order.takeProfitCloseFraction = takeProfitCloseFraction
+            order.stopLossCloseFraction = stopLossCloseFraction
             if let trigger = autoAddTriggerPrice {
                 order.autoAddAbove = trigger >= limitPrice
             }
@@ -75,6 +79,8 @@ extension AppStore {
             position.autoAddTriggerPrice = autoAddTriggerPrice
             position.autoAddMargin = autoAddMargin
             position.autoAddPercent = autoAddPercent
+            position.takeProfitCloseFraction = takeProfitCloseFraction
+            position.stopLossCloseFraction = stopLossCloseFraction
             if let trigger = autoAddTriggerPrice {
                 position.autoAddAbove = trigger >= markPrice
             }
@@ -148,7 +154,9 @@ extension AppStore {
                                takeProfitAmount: Double? = nil, takeProfitPercent: Double? = nil,
                                stopLossAmount: Double? = nil, stopLossPercent: Double? = nil,
                                autoAddTriggerPrice: Double? = nil, autoAddMargin: Double? = nil,
-                               autoAddPercent: Double? = nil, markPrice: Double = 0) {
+                               autoAddPercent: Double? = nil, markPrice: Double = 0,
+                               takeProfitCloseFraction: Double? = nil,
+                               stopLossCloseFraction: Double? = nil) {
         guard var account = current,
               let i = account.contractPositions.firstIndex(where: { $0.id == id }) else { return }
         account.contractPositions[i].takeProfit = takeProfit
@@ -160,6 +168,8 @@ extension AppStore {
         account.contractPositions[i].autoAddTriggerPrice = autoAddTriggerPrice
         account.contractPositions[i].autoAddMargin = autoAddMargin
         account.contractPositions[i].autoAddPercent = autoAddPercent
+        account.contractPositions[i].takeProfitCloseFraction = takeProfitCloseFraction
+        account.contractPositions[i].stopLossCloseFraction = stopLossCloseFraction
         if let trigger = autoAddTriggerPrice, markPrice > 0 {
             account.contractPositions[i].autoAddAbove = trigger >= markPrice
         } else if autoAddTriggerPrice == nil {
@@ -366,6 +376,8 @@ extension AppStore {
                 position.autoAddMargin = order.autoAddMargin
                 position.autoAddPercent = order.autoAddPercent
                 position.autoAddAbove = order.autoAddAbove
+                position.takeProfitCloseFraction = order.takeProfitCloseFraction
+                position.stopLossCloseFraction = order.stopLossCloseFraction
                 account.contractPositions.insert(position, at: 0)
                 let fee = TradingEngine.contractFee(margin: order.margin, leverage: order.leverage)
                 account.contractTrades.insert(
@@ -417,8 +429,26 @@ extension AppStore {
                 }
             }
             if let reason {
-                closePositionInAccount(&account, id: id, fraction: 1,
+                let fraction: Double = reason == "止盈"
+                    ? (position.takeProfitCloseFraction ?? 1.0)
+                    : (reason == "止损" ? (position.stopLossCloseFraction ?? 1.0) : 1.0)
+                closePositionInAccount(&account, id: id, fraction: fraction,
                                        price: closePrice, reason: reason, at: time)
+                // 部分平仓后清掉已触发的那侧，避免下一秒重复触发
+                if fraction < 0.999999,
+                   let j = account.contractPositions.firstIndex(where: { $0.id == id }) {
+                    if reason == "止盈" {
+                        account.contractPositions[j].takeProfit = nil
+                        account.contractPositions[j].takeProfitAmount = nil
+                        account.contractPositions[j].takeProfitPercent = nil
+                        account.contractPositions[j].takeProfitCloseFraction = nil
+                    } else if reason == "止损" {
+                        account.contractPositions[j].stopLoss = nil
+                        account.contractPositions[j].stopLossAmount = nil
+                        account.contractPositions[j].stopLossPercent = nil
+                        account.contractPositions[j].stopLossCloseFraction = nil
+                    }
+                }
                 changed = true
             }
         }
@@ -512,9 +542,29 @@ extension AppStore {
                     }
                 }
                 if let reason {
-                    closePositionInAccount(&account, id: id, fraction: 1,
+                    let isTP: Bool = reason.hasPrefix("止盈")
+                    let isSL: Bool = reason.hasPrefix("止损")
+                    let fraction: Double = isTP
+                        ? (current.takeProfitCloseFraction ?? 1.0)
+                        : (isSL ? (current.stopLossCloseFraction ?? 1.0) : 1.0)
+                    closePositionInAccount(&account, id: id, fraction: fraction,
                                            price: closePrice, reason: reason, at: candle.time)
                     changed = true
+                    if fraction < 0.999999,
+                       let j = account.contractPositions.firstIndex(where: { $0.id == id }) {
+                        if isTP {
+                            account.contractPositions[j].takeProfit = nil
+                            account.contractPositions[j].takeProfitAmount = nil
+                            account.contractPositions[j].takeProfitPercent = nil
+                            account.contractPositions[j].takeProfitCloseFraction = nil
+                        } else if isSL {
+                            account.contractPositions[j].stopLoss = nil
+                            account.contractPositions[j].stopLossAmount = nil
+                            account.contractPositions[j].stopLossPercent = nil
+                            account.contractPositions[j].stopLossCloseFraction = nil
+                        }
+                        continue
+                    }
                     break
                 }
             }

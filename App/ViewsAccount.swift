@@ -53,7 +53,8 @@ struct OrdersView: View {
                             }
                         }
                     }
-                    .padding(16)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 96)
                 }
             }
             .navigationTitle("订单")
@@ -91,7 +92,7 @@ struct OrdersView: View {
             CoinIconView(symbol: closed.symbol, size: 30)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(closed.symbol).font(.headline)
+                    Text(closed.symbol).font(UI.bodyBold)
                     Text(closed.isLong ? "多" : "空").font(.caption.bold())
                     Text("\(Int(closed.leverage))x · \(closed.reason)")
                         .font(.caption).foregroundStyle(.secondary)
@@ -102,12 +103,12 @@ struct OrdersView: View {
             }
             Spacer()
             Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
-                .font(.headline.monospacedDigit())
+                .font(UI.num)
                 .foregroundStyle(Theme.changeColor(closed.pnl,
                                                    redUp: account?.redUp ?? true))
         }
-        .padding(14)
-        .glassCard(cornerRadius: 16)
+        .padding(11)
+        .solidCard(cornerRadius: 12)
     }
 
     private func emptyText(_ text: String) -> some View {
@@ -128,7 +129,7 @@ struct OrdersView: View {
             CoinIconView(symbol: order.symbol, size: 30)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(order.symbol).font(.headline)
+                    Text(order.symbol).font(UI.bodyBold)
                     Text(order.side == .buy ? "买入" : "卖出")
                         .font(.caption.bold())
                         .foregroundStyle(order.side == .buy ? .green : .red)
@@ -142,7 +143,7 @@ struct OrdersView: View {
                     }
                 }
                 Text("价格 \(Fmt.price(order.avgPrice ?? order.price)) · 数量 \(Fmt.qty(order.quantity))")
-                    .font(.subheadline.monospacedDigit())
+                    .font(UI.numSmall)
                     .foregroundStyle(.secondary)
                 if order.frozenUSDT > 0 {
                     Text("冻结 \(Fmt.money(order.frozenUSDT)) USDT")
@@ -165,9 +166,9 @@ struct OrdersView: View {
                 .tint(.red)
             }
         }
-        .padding(14)
+        .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 16)
+        .solidCard(cornerRadius: 12)
     }
 
     private func tradeRow(_ trade: TradeRecord) -> some View {
@@ -175,24 +176,24 @@ struct OrdersView: View {
             CoinIconView(symbol: trade.symbol, size: 30)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(trade.symbol).font(.headline)
+                    Text(trade.symbol).font(UI.bodyBold)
                     Text(trade.side == .buy ? "买入" : "卖出")
                         .font(.caption.bold())
                         .foregroundStyle(trade.side == .buy ? .green : .red)
                     Text(trade.kind).font(.caption).foregroundStyle(.secondary)
                 }
                 Text("价 \(Fmt.price(trade.price)) · 量 \(Fmt.qty(trade.quantity)) · 手续费 \(Fmt.money(trade.fee))")
-                    .font(.subheadline.monospacedDigit())
+                    .font(UI.numSmall)
                     .foregroundStyle(.secondary)
                 Text(Fmt.day(trade.time)).font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Text("\(trade.side == .buy ? "-" : "+")\(Fmt.money(trade.total))")
-                .font(.headline.monospacedDigit())
+                .font(UI.num)
         }
-        .padding(14)
+        .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 16)
+        .solidCard(cornerRadius: 12)
     }
 }
 
@@ -215,11 +216,11 @@ struct AssetsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 12) {
                     summaryCard
                     contractCard
                     equityChart
-                    Text("持仓").font(.headline)
+                    Text("持仓").font(UI.bodyBold)
                     if holdingsList.isEmpty {
                         Text("还没有持仓，去交易页买一点")
                             .foregroundStyle(.secondary)
@@ -231,7 +232,9 @@ struct AssetsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                .padding(16)
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+                .padding(.bottom, 96)
             }
             .navigationTitle("资产")
             .toolbar {
@@ -252,38 +255,38 @@ struct AssetsView: View {
     private var summaryCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("总资产（USDT）").font(.subheadline).foregroundStyle(.secondary)
+                Text("总资产（USDT）").font(UI.body).foregroundStyle(.secondary)
             }
             Text(Fmt.money(equity))
-                .font(.system(size: 34, weight: .bold).monospacedDigit())
+                .font(.system(size: 28, weight: .bold).monospacedDigit())
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.25), value: equity)
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("总盈亏").font(.caption).foregroundStyle(.secondary)
                     Text("\(totalPnL >= 0 ? "+" : "")\(Fmt.money(totalPnL))（\(Fmt.pct(totalPnL / 100))）")
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                         .foregroundStyle(Theme.changeColor(totalPnL, redUp: account?.redUp ?? true))
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("可用 USDT").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.cash ?? 0)).font(.headline.monospacedDigit())
+                    Text(Fmt.money(account?.cash ?? 0)).font(UI.num)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("冻结").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.frozenUSDT ?? 0)).font(.headline.monospacedDigit())
+                    Text(Fmt.money(account?.frozenUSDT ?? 0)).font(UI.num)
                 }
             }
         }
-        .padding(18)
+        .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 20)
+        .solidCard(cornerRadius: 14)
     }
 
     private var contractCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("合约账户").font(.headline)
+                Text("合约账户").font(UI.bodyBold)
                 Spacer()
                 Text("持仓 \(account?.contractPositions.count ?? 0) 个")
                     .font(.caption).foregroundStyle(.secondary)
@@ -292,30 +295,30 @@ struct AssetsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("合约权益").font(.caption).foregroundStyle(.secondary)
                     Text(Fmt.money(account?.contractEquity(prices: market.prices) ?? 0))
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("可用").font(.caption).foregroundStyle(.secondary)
                     Text(Fmt.money(account?.contractCash ?? 0))
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("委托冻结").font(.caption).foregroundStyle(.secondary)
                     Text(Fmt.money(account?.contractFrozen ?? 0))
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                 }
             }
             Text("现货与合约之间在交易页合约面板里划转。")
                 .font(.caption).foregroundStyle(.secondary)
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 18)
+        .solidCard(cornerRadius: 14)
     }
 
     private var equityChart: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("盈亏曲线").font(.headline)
+            Text("盈亏曲线").font(UI.bodyBold)
             let points = account?.equityHistory ?? []
             if points.count > 1 {
                 Sparkline(values: points.map { $0.equity },
@@ -327,9 +330,9 @@ struct AssetsView: View {
                     .frame(height: 40)
             }
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 18)
+        .solidCard(cornerRadius: 14)
     }
 
     private func holdingRow(_ holding: Holding) -> some View {
@@ -340,7 +343,7 @@ struct AssetsView: View {
         return HStack(spacing: 10) {
             CoinIconView(symbol: holding.symbol, size: 34)
             VStack(alignment: .leading, spacing: 3) {
-                Text(holding.symbol).font(.headline)
+                Text(holding.symbol).font(UI.bodyBold)
                 Text("数量 \(Fmt.qty(holding.quantity)) · 均价 \(Fmt.price(holding.avgCost))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -351,14 +354,14 @@ struct AssetsView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
-                Text(Fmt.money(value)).font(.headline.monospacedDigit())
+                Text(Fmt.money(value)).font(UI.num)
                 Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))（\(Fmt.pct(pnlPct))）")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Theme.changeColor(pnl, redUp: account?.redUp ?? true))
             }
         }
-        .padding(14)
-        .glassCard(cornerRadius: 16)
+        .padding(11)
+        .solidCard(cornerRadius: 12)
     }
 }
 
@@ -414,8 +417,8 @@ struct SettingsView: View {
                 }
                 Section("账号（虚拟）") {
                     LabeledContent("用户名", value: account?.username ?? "")
-                    SecureField("旧密码", text: $oldPassword)
-                    SecureField("新密码（至少 6 位）", text: $newPassword)
+                    SecureField("", text: $oldPassword, prompt: Text("旧密码")).textContentType(.oneTimeCode)
+                    SecureField("", text: $newPassword, prompt: Text("新密码（至少 6 位）")).textContentType(.oneTimeCode)
                     Button("修改密码") {
                         message = appStore.changePassword(old: oldPassword, new: newPassword)
                             ?? "密码已修改"
@@ -426,8 +429,11 @@ struct SettingsView: View {
                         confirmReset = true
                     }
                     Button("退出登录", role: .destructive) {
-                        appStore.logout()
+                        // 先关弹窗再退出，避免弹窗盖住登录页点按没反应
                         dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            appStore.logout()
+                        }
                     }
                 }
                 Section("数据") {

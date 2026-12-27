@@ -9,6 +9,7 @@ struct AuthView: View {
     @State private var password = ""
     @State private var confirm = ""
     @State private var error: String? = nil
+    @FocusState private var focused: Int?
 
     var body: some View {
         ZStack {
@@ -17,98 +18,141 @@ struct AuthView: View {
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 18) {
-                    Spacer(minLength: 40)
+                VStack(spacing: 14) {
+                    Spacer(minLength: 36)
                     Image(systemName: "water.waves")
-                        .font(.system(size: 54))
+                        .font(.system(size: 46))
                         .foregroundStyle(.cyan)
                     Text("TIDEX")
-                        .font(.largeTitle.bold())
+                        .font(.system(size: 34, weight: .bold))
                         .foregroundStyle(.white)
-                    HStack(spacing: 8) {
-                        Text("真实行情 · 虚拟资金")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.75))
-                    }
+                    Text("真实行情 · 虚拟资金")
+                        .font(UI.body)
+                        .foregroundStyle(.white.opacity(0.75))
 
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         Picker("", selection: $isRegister) {
                             Text("登录").tag(false)
                             Text("注册").tag(true)
                         }
                         .pickerStyle(.segmented)
+                        .onChange(of: isRegister) { _, _ in error = nil }
 
-                        TextField("用户名", text: $username)
-                            .textContentType(.nickname)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .padding(14)
-                            .background(Color.white.opacity(0.10),
-                                        in: RoundedRectangle(cornerRadius: 12))
-                            .foregroundStyle(.white)
-                        SecureField("密码", text: $password)
-                            .autocorrectionDisabled()
-                            .padding(14)
-                            .background(Color.white.opacity(0.10),
-                                        in: RoundedRectangle(cornerRadius: 12))
-                            .foregroundStyle(.white)
+                        field(placeholder: "用户名（至少 3 个字符）", text: $username,
+                              secure: false, tag: 0)
+                        field(placeholder: "密码（至少 6 位）", text: $password,
+                              secure: true, tag: 1)
                         if isRegister {
-                            SecureField("再输一次密码", text: $confirm)
-                                .autocorrectionDisabled()
-                                .padding(14)
-                                .background(Color.white.opacity(0.10),
-                                            in: RoundedRectangle(cornerRadius: 12))
-                                .foregroundStyle(.white)
+                            field(placeholder: "再输一次密码", text: $confirm,
+                                  secure: true, tag: 2)
                         }
                         if let error {
-                            Text(error)
-                                .font(.footnote)
-                                .foregroundStyle(.red)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                Text(error).font(UI.smallBold)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer()
+                            }
+                            .foregroundStyle(.red)
+                            .padding(.horizontal, 10).padding(.vertical, 8)
+                            .background(Color.red.opacity(0.14),
+                                        in: RoundedRectangle(cornerRadius: 9))
                         }
-                        Button {
-                            submit()
-                        } label: {
+                        Button { submit() } label: {
                             Text(isRegister ? "注册" : "登录")
-                                .font(.headline)
+                                .font(.system(size: 16, weight: .bold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
+                                .padding(.vertical, 13)
                         }
                         .buttonStyle(.plain)
-                        .background(Color.cyan, in: RoundedRectangle(cornerRadius: 14))
+                        .background(Color.cyan, in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.black)
 
                         Text("虚拟账号，请勿使用其他平台的真实密码")
-                            .font(.footnote.bold())
+                            .font(UI.smallBold)
                             .foregroundStyle(.orange)
                         Text("账号只存在这台手机里，不联网上传。每个新账号发 10,000 USDT 虚拟资金，卸载 App 后记录全部消失。")
-                            .font(.caption)
+                            .font(UI.small)
                             .foregroundStyle(.white.opacity(0.65))
                             .multilineTextAlignment(.center)
                     }
-                    .padding(20)
-                    .glassCard(cornerRadius: 22)
+                    .padding(11)
+                    .background(Color.white.opacity(0.07),
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     Spacer(minLength: 30)
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, 20)
             }
             .scrollDismissesKeyboard(.interactively)
         }
+        .onAppear {
+            // 退出回来时重置状态，避免残留导致点按没反应/旧错误
+            password = ""
+            confirm = ""
+            error = nil
+            focused = nil
+        }
+    }
+
+    private func field(placeholder: String, text: Binding<String>,
+                       secure: Bool, tag: Int) -> some View {
+        Group {
+            if secure {
+                SecureField("", text: text,
+                            prompt: Text(placeholder)
+                                .foregroundStyle(.white.opacity(0.55)))
+                    .textContentType(.oneTimeCode)
+            } else {
+                TextField("", text: text,
+                          prompt: Text(placeholder)
+                              .foregroundStyle(.white.opacity(0.55)))
+                    .textContentType(.oneTimeCode)
+            }
+        }
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .font(.system(size: 15))
+        .foregroundStyle(.white)
+        .tint(.cyan)
+        .focused($focused, equals: tag)
+        .submitLabel(tag == 0 ? .next : .go)
+        .onSubmit {
+            if tag == 0 { focused = 1 }
+            else if isRegister && tag == 1 { focused = 2 }
+            else { submit() }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 13)
+        .background(Color.white.opacity(0.10),
+                    in: RoundedRectangle(cornerRadius: 11))
     }
 
     private func submit() {
         error = nil
-        if isRegister {
-            if password != confirm {
-                error = "两次密码不一样"
-                Haptics.error()
-                return
-            }
-            error = appStore.register(username: username, password: password)
-        } else {
-            error = appStore.login(username: username, password: password)
+        focused = nil
+        let name = username.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty {
+            error = "先填用户名"; Haptics.error(); return
         }
-        if error == nil { Haptics.success() } else { Haptics.error() }
+        if password.isEmpty {
+            error = "先填密码"; Haptics.error(); return
+        }
+        if isRegister {
+            if confirm.isEmpty {
+                error = "再输一次密码确认"; Haptics.error(); return
+            }
+            if password != confirm {
+                error = "两次密码不一样"; Haptics.error(); return
+            }
+            error = appStore.register(username: name, password: password)
+        } else {
+            error = appStore.login(username: name, password: password)
+        }
+        if error == nil {
+            Haptics.success()
+            password = ""; confirm = ""
+        } else {
+            Haptics.error()
+        }
     }
 }
 
@@ -132,14 +176,16 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 12) {
                     header
                     assetCard
                     section(title: "热门币", tickers: Array(sortedByVolume.prefix(5)))
                     section(title: "涨幅榜", tickers: Array(gainers.prefix(5)))
                     section(title: "跌幅榜", tickers: Array(gainers.suffix(5).reversed()))
                 }
-                .padding(16)
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+                .padding(.bottom, 96)
             }
             .navigationTitle("TIDEX")
         }
@@ -170,33 +216,33 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("总资产（USDT）")
-                    .font(.subheadline)
+                    .font(UI.body)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Text(account?.username ?? "")
-                    .font(.subheadline)
+                    .font(UI.body)
                     .foregroundStyle(.secondary)
             }
             Text(Fmt.money(equity))
-                .font(.system(size: 34, weight: .bold).monospacedDigit())
+                .font(.system(size: 28, weight: .bold).monospacedDigit())
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.25), value: equity)
-            HStack(spacing: 18) {
+            HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("今日盈亏").font(.caption).foregroundStyle(.secondary)
                     Text("\(todayPnL >= 0 ? "+" : "")\(Fmt.money(todayPnL))")
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                         .foregroundStyle(Theme.changeColor(todayPnL, redUp: account?.redUp ?? true))
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("可用").font(.caption).foregroundStyle(.secondary)
                     Text(Fmt.money(account?.cash ?? 0))
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("挂单冻结").font(.caption).foregroundStyle(.secondary)
                     Text(Fmt.money(account?.frozenUSDT ?? 0))
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                 }
             }
             if market.tickers.isEmpty {
@@ -205,16 +251,16 @@ struct HomeView: View {
                     .foregroundStyle(.orange)
             }
         }
-        .padding(18)
+        .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 20)
+        .solidCard(cornerRadius: 14)
     }
 
     private func section(title: String, tickers: [Ticker]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
+            Text(title).font(UI.bodyBold)
             if tickers.isEmpty {
-                Text("等行情连接…").font(.subheadline).foregroundStyle(.secondary)
+                Text("等行情连接…").font(UI.body).foregroundStyle(.secondary)
             }
             ForEach(tickers) { ticker in
                 Button {
@@ -252,7 +298,7 @@ struct TickerRow: View {
             }
             CoinIconView(symbol: ticker.symbol, size: 34)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(ticker.base)/USDT").font(.headline)
+                Text("\(ticker.base)/USDT").font(UI.bodyBold)
                 Text("24h量 \(Fmt.compact(ticker.quoteVolume))")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -269,7 +315,7 @@ struct TickerRow: View {
                           redUp: appStore.current?.redUp ?? true,
                           font: .headline.monospacedDigit())
                 Text(Fmt.pct(ticker.changePercent))
-                    .font(.subheadline.monospacedDigit())
+                    .font(UI.numSmall)
                     .foregroundStyle(Theme.changeColor(ticker.changePercent,
                                                        redUp: appStore.current?.redUp ?? true))
             }
@@ -364,8 +410,8 @@ struct MarketView: View {
                                     .padding(.top, 40)
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 16)
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 96)
                     }
                 }
             }

@@ -78,7 +78,9 @@ final class AppStore: ObservableObject {
 
     func register(username: String, password: String) -> String? {
         let name = username.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty { return "先填用户名" }
         if name.count < 3 { return "用户名至少 3 个字符" }
+        if password.isEmpty { return "先填密码" }
         if password.count < 6 { return "密码至少 6 位" }
         if accounts[name] != nil { return "这个用户名已被注册（本机）" }
         let salt = UUID().uuidString
@@ -94,6 +96,8 @@ final class AppStore: ObservableObject {
 
     func login(username: String, password: String) -> String? {
         let name = username.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty { return "先填用户名" }
+        if password.isEmpty { return "先填密码" }
         guard let account = accounts[name] else { return "账号不存在，先注册" }
         guard hash(password: password, salt: account.salt) == account.passwordHash else {
             return "密码不对"
@@ -377,9 +381,14 @@ final class AppStore: ObservableObject {
             account.equityHistory = [EquityPoint(time: Date(), equity: equity)]
             changed = true
         }
-        account.lastActive = Date()
-        accounts[account.username] = account
-        if changed { save() }
+        // 只在真有变化时才发布/存盘，避免每秒行情引起整页重绘；
+        // lastActive 仅在存盘时顺带更新（离线补算以分钟级误差可接受，
+        // 退出/回前台另有保存点）。
+        if changed {
+            account.lastActive = Date()
+            accounts[account.username] = account
+            save()
+        }
     }
 
     /// 重新打开时，用离线期间 K 线补算挂单成交（按挂单价成交）。

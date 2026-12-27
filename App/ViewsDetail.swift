@@ -6,6 +6,7 @@ struct DetailView: View {
     @State private var showSymbolPicker = false
     @State private var detailTab = 0 // 0 行情 1 简介
     @State private var isContract = false
+    @State private var showKline = false
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -13,54 +14,53 @@ struct DetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    priceHeader
+                VStack(alignment: .leading, spacing: 10) {
                     Picker("", selection: $isContract) {
                         Text("现货").tag(false)
                         Text("合约").tag(true)
                     }
                     .pickerStyle(.segmented)
-                    HStack(spacing: 10) {
-                        Button {
-                            detailTab = 1
-                            Haptics.tap()
-                        } label: {
-                            Label("简介", systemImage: "info.circle.fill")
-                                .font(.subheadline.bold())
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                        }
-                        .buttonStyle(.plain)
-                        .background(Color.cyan.opacity(detailTab == 1 ? 0.35 : 0.18),
-                                    in: Capsule())
-                        .foregroundStyle(.cyan)
-                        Picker("", selection: $detailTab) {
-                            Text("行情").tag(0)
-                            Text("简介").tag(1)
-                        }
-                        .pickerStyle(.segmented)
-                    }
                     if detailTab == 1 {
+                        backRow
                         CoinIntroView(symbol: market.detailSymbol)
+                    } else if isContract {
+                        ContractTradeView(
+                            onPickSymbol: { showSymbolPicker = true },
+                            onShowKline: { showKline = true })
+                        introButton
                     } else {
+                        priceHeader
                         intervalPicker
                         CandleChartView(candles: market.candles, redUp: redUp)
-                            .frame(height: 330)
-                            .padding(10)
-                            .glassCard(cornerRadius: 18)
-                        if isContract { ContractPanelView() } else { TradePanelView() }
+                            .frame(height: 260)
+                            .padding(8)
+                            .solidCard(cornerRadius: 14)
+                        TradePanelView()
                         depthAndTrades
+                        introButton
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+                .padding(.bottom, 96)
             }
             .navigationTitle("\(ticker?.base ?? "")/USDT \(isContract ? "合约" : "现货")")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        showSymbolPicker = true
-                    } label: {
+                    Button { showSymbolPicker = true } label: {
                         Label("换币", systemImage: "chevron.down.circle")
+                            .font(UI.smallBold)
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        appStore.toggleFavorite(market.detailSymbol)
+                    } label: {
+                        Image(systemName: (appStore.current?.favorites
+                            .contains(market.detailSymbol) ?? false)
+                              ? "star.fill" : "star")
+                            .foregroundStyle(.yellow)
                     }
                 }
             }
@@ -70,52 +70,78 @@ struct DetailView: View {
                     showSymbolPicker = false
                 }
             }
+            .sheet(isPresented: $showKline) {
+                KlineSheetView()
+            }
         }
     }
 
+    private var introButton: some View {
+        Button {
+            detailTab = 1
+            Haptics.tap()
+        } label: {
+            Label("币种简介", systemImage: "info.circle.fill")
+                .font(UI.smallBold)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Color.cyan.opacity(0.16), in: Capsule())
+                .foregroundStyle(.cyan)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var backRow: some View {
+        Button {
+            detailTab = 0
+        } label: {
+            Label("返回行情", systemImage: "chevron.left")
+                .font(UI.smallBold).foregroundStyle(.cyan)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var priceHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 12) {
-                CoinIconView(symbol: market.detailSymbol, size: 40)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 10) {
+                CoinIconView(symbol: market.detailSymbol, size: 34)
                 if let ticker {
                     PriceText(value: ticker.price,
                               flashDirection: market.flash[ticker.symbol] ?? 0,
                               redUp: redUp,
-                              font: .system(size: 32, weight: .bold).monospacedDigit())
+                              font: .system(size: 26, weight: .bold).monospacedDigit())
                     Text(Fmt.pct(ticker.changePercent))
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                         .foregroundStyle(Theme.changeColor(ticker.changePercent, redUp: redUp))
                 } else {
-                    Text("--").font(.system(size: 32, weight: .bold))
-                    Text("等行情连接").foregroundStyle(.orange)
+                    Text("--").font(.system(size: 26, weight: .bold))
+                    Text("等行情连接").font(UI.small).foregroundStyle(.orange)
                 }
                 Spacer()
-                Button {
-                    appStore.toggleFavorite(market.detailSymbol)
-                } label: {
-                    Image(systemName: (appStore.current?.favorites.contains(market.detailSymbol) ?? false)
-                          ? "star.fill" : "star")
-                        .foregroundStyle(.yellow)
-                        .font(.title3)
+                Button { showKline = true } label: {
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .padding(7)
+                        .background(Color.primary.opacity(0.06), in: Circle())
                 }
+                .buttonStyle(.plain)
             }
             if let ticker {
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     stat("24h高", Fmt.price(ticker.high))
                     stat("24h低", Fmt.price(ticker.low))
                     stat("24h量", Fmt.compact(ticker.quoteVolume))
+                    Spacer()
+                    Text(market.status).font(.caption2).foregroundStyle(.secondary).noWrap()
                 }
             }
-            Text(market.status + (market.lastUpdate.map { " · \($0.formatted(date: .omitted, time: .standard))" } ?? ""))
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.monospacedDigit())
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(UI.numSmall).noWrap()
         }
     }
 
@@ -132,11 +158,11 @@ struct DetailView: View {
     }
 
     private var depthAndTrades: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("盘口").font(.headline)
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("盘口").font(UI.bodyBold)
                 if market.asks.isEmpty && market.bids.isEmpty {
-                    Text("等盘口连接…").font(.caption).foregroundStyle(.secondary)
+                    Text("等盘口连接…").font(UI.small).foregroundStyle(.secondary)
                 }
                 ForEach(Array(market.asks.prefix(8).reversed())) { level in
                     depthRow(level: level, isAsk: true)
@@ -147,57 +173,123 @@ struct DetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("最新成交").font(.headline)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("最新成交").font(UI.bodyBold)
                 if market.aggTrades.isEmpty {
-                    Text("等成交推送…").font(.caption).foregroundStyle(.secondary)
+                    Text("等成交推送…").font(UI.small).foregroundStyle(.secondary)
                 }
                 ForEach(Array(market.aggTrades.prefix(16))) { trade in
-                    HStack {
+                    HStack(spacing: 4) {
                         Text(Fmt.price(trade.price))
-                            .font(.caption.monospacedDigit())
+                            .font(UI.numSmall)
                             .foregroundStyle(trade.isBuyerMaker
                                              ? Theme.down(redUp: redUp)
                                              : Theme.up(redUp: redUp))
+                            .noWrap()
                         Spacer()
-                        Text(Fmt.qty(trade.qty))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                        Text(Fmt.time(trade.time))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                        Text(Fmt.qty(trade.qty)).font(UI.numSmall)
+                            .foregroundStyle(.secondary).noWrap()
+                        Text(Fmt.time(trade.time)).font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary).noWrap()
                     }
+                    .frame(height: 18)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(14)
-        .glassCard(cornerRadius: 18)
+        .padding(12)
+        .solidCard(cornerRadius: 14)
     }
 
     private func depthRow(level: BookLevel, isAsk: Bool) -> some View {
-        let maxQty = max((market.asks + market.bids).map { $0.qty }.max() ?? 1, 0.00000001)
+        let maxQty: Double = max((market.asks + market.bids).map { $0.qty }.max() ?? 1.0,
+                                 0.00000001)
+        let color: Color = isAsk ? Theme.down(redUp: redUp) : Theme.up(redUp: redUp)
+        let ratio: Double = min(level.qty / maxQty, 1.0)
         return ZStack(alignment: .trailing) {
             GeometryReader { geo in
                 HStack {
                     Spacer()
-                    Rectangle()
-                        .fill((isAsk ? Theme.down(redUp: redUp) : Theme.up(redUp: redUp)).opacity(0.15))
-                        .frame(width: geo.size.width * CGFloat(min(level.qty / maxQty, 1)))
+                    Rectangle().fill(color.opacity(0.13))
+                        .frame(width: geo.size.width * CGFloat(ratio))
                 }
             }
-            HStack {
-                Text(Fmt.price(level.price))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(isAsk ? Theme.down(redUp: redUp) : Theme.up(redUp: redUp))
+            HStack(spacing: 4) {
+                Text(Fmt.price(level.price)).font(UI.numSmall)
+                    .foregroundStyle(color).noWrap()
                 Spacer()
-                Text(Fmt.qty(level.qty))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                Text(Fmt.qty(level.qty)).font(UI.numSmall)
+                    .foregroundStyle(.secondary).noWrap()
             }
         }
         .frame(height: 18)
+    }
+}
+
+// MARK: - 全屏 K 线页
+
+struct KlineSheetView: View {
+    @EnvironmentObject var appStore: AppStore
+    @EnvironmentObject var market: MarketStore
+    @Environment(\.dismiss) private var dismiss
+    private var ticker: Ticker? { market.tickers[market.detailSymbol] }
+    private var redUp: Bool { appStore.current?.redUp ?? true }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        CoinIconView(symbol: market.detailSymbol, size: 30)
+                        PriceText(value: ticker?.price ?? 0,
+                                  flashDirection: market.flash[market.detailSymbol] ?? 0,
+                                  redUp: redUp,
+                                  font: .system(size: 24, weight: .bold).monospacedDigit())
+                        Text(Fmt.pct(ticker?.changePercent ?? 0))
+                            .font(UI.num)
+                            .foregroundStyle(Theme.changeColor(
+                                ticker?.changePercent ?? 0, redUp: redUp))
+                        Spacer()
+                    }
+                    Picker("周期", selection: Binding(
+                        get: { market.candleInterval },
+                        set: { market.setInterval($0) }
+                    )) {
+                        ForEach(["1m", "15m", "1h", "4h", "1d"], id: \.self) { interval in
+                            Text(interval).tag(interval)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    CandleChartView(candles: market.candles, redUp: redUp)
+                        .frame(height: 430)
+                        .padding(8)
+                        .solidCard(cornerRadius: 14)
+                    if let ticker {
+                        HStack(spacing: 14) {
+                            stat("24h高", Fmt.price(ticker.high))
+                            stat("24h低", Fmt.price(ticker.low))
+                            stat("24h量", Fmt.compact(ticker.quoteVolume))
+                        }
+                    }
+                }
+                .padding(11)
+            }
+            .navigationTitle("\(ticker?.base ?? "")/USDT K线")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    private func stat(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(UI.numSmall).noWrap()
+        }
     }
 }
 
@@ -230,7 +322,7 @@ struct SymbolPickerView: View {
                             Spacer()
                             if let ticker = market.tickers[symbol] {
                                 Text(Fmt.price(ticker.price))
-                                    .font(.subheadline.monospacedDigit())
+                                    .font(UI.numSmall)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -403,10 +495,10 @@ struct TradePanelView: View {
     private var availableQty: Double { account?.holdings[symbol]?.available ?? 0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 8) {
-                CoinIconView(symbol: symbol, size: 26)
-                Text("现货交易").font(.headline)
+                CoinIconView(symbol: symbol, size: 24)
+                Text("现货交易").font(UI.bodyBold)
                 Spacer()
                 Text("手续费 \(String(format: "%.2f", (account?.feeRate ?? 0.001) * 100))%")
                     .font(.caption).foregroundStyle(.secondary)
@@ -433,7 +525,7 @@ struct TradePanelView: View {
                     TextField("价格 USDT", text: $priceText)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
-                        .font(.headline.monospacedDigit())
+                        .font(UI.num)
                     Button("现价") {
                         if let price = ticker?.price { priceText = Fmt.price(price) }
                     }
@@ -450,7 +542,7 @@ struct TradePanelView: View {
                 TextField("0", text: $amountText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
-                    .font(.headline.monospacedDigit())
+                    .font(UI.num)
                     .onChange(of: amountText) { _, _ in }
             }
             .padding(12)
@@ -462,8 +554,7 @@ struct TradePanelView: View {
                     if !editing { applyPercent() }
                 }
                 .onChange(of: percent) { _, _ in applyPercent() }
-                GlassGroup {
-                    HStack {
+                HStack {
                         ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
                             Button("\(Int(value))%") {
                                 percent = value
@@ -472,9 +563,8 @@ struct TradePanelView: View {
                             .font(.caption.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
-                            .glassCard(cornerRadius: 10)
+                            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
                         }
-                    }
                 }
             }
 
@@ -500,7 +590,7 @@ struct TradePanelView: View {
                 place()
             } label: {
                 Text(buttonTitle)
-                    .font(.headline)
+                    .font(UI.bodyBold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
             }
@@ -510,8 +600,8 @@ struct TradePanelView: View {
                         in: RoundedRectangle(cornerRadius: 14))
             .foregroundStyle(.white)
         }
-        .padding(16)
-        .glassCard(cornerRadius: 20)
+        .padding(12)
+        .solidCard(cornerRadius: 14)
         .onAppear { fillPriceIfNeeded() }
         .onChange(of: symbol) { _, _ in
             amountText = ""
@@ -611,7 +701,7 @@ struct CoinIntroView: View {
                         Text("官网").foregroundStyle(.secondary)
                         Spacer()
                         Link(homepage, destination: url)
-                            .font(.subheadline)
+                            .font(UI.body)
                             .lineLimit(1)
                     }
                 } else {
@@ -621,7 +711,7 @@ struct CoinIntroView: View {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text("正在从 CoinGecko 取简介（限流排队中）…")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(UI.body).foregroundStyle(.secondary)
                 }
             } else {
                 Text("暂无").foregroundStyle(.secondary)
@@ -629,9 +719,9 @@ struct CoinIntroView: View {
             Text("数据来自 CoinGecko")
                 .font(.caption).foregroundStyle(.secondary)
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 18)
+        .solidCard(cornerRadius: 14)
         .onAppear { coinInfo.requestInfo(symbol: symbol) }
         .onChange(of: symbol) { _, newSymbol in
             coinInfo.requestInfo(symbol: newSymbol)
@@ -642,7 +732,7 @@ struct CoinIntroView: View {
         HStack {
             Text(title).foregroundStyle(.secondary)
             Spacer()
-            Text(value).font(.subheadline.monospacedDigit())
+            Text(value).font(UI.numSmall)
         }
     }
 }

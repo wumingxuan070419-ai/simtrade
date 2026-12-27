@@ -106,6 +106,8 @@ struct ContractPosition: Codable, Identifiable, Equatable {
     var autoAddMargin: Double? = nil       // 自动加仓保证金 USDT
     var autoAddPercent: Double? = nil      // 或按触发时合约可用百分比
     var autoAddAbove: Bool? = nil          // true 涨到触发，false 跌到触发
+    var takeProfitCloseFraction: Double? = nil // 止盈触发平仓比例 0~1，nil=全部
+    var stopLossCloseFraction: Double? = nil   // 止损触发平仓比例 0~1，nil=全部
     var createdAt: Date = Date()
 }
 
@@ -129,6 +131,8 @@ struct ContractOrder: Codable, Identifiable, Equatable {
     var autoAddMargin: Double? = nil       // 自动加仓保证金 USDT
     var autoAddPercent: Double? = nil      // 或按触发时合约可用百分比
     var autoAddAbove: Bool? = nil          // true 涨到触发，false 跌到触发
+    var takeProfitCloseFraction: Double? = nil
+    var stopLossCloseFraction: Double? = nil
     var status: OrderStatus = .open
     var createdAt: Date = Date()
     var filledAt: Date? = nil

@@ -156,3 +156,41 @@ final class TradingEngineTests: XCTestCase {
             quantity: 500, margin: 1000, percent: 50), 101, accuracy: 0.000001)
     }
 }
+
+// MARK: 登录注册逻辑（注册/退出/登录/切换账号/错误提示）
+
+@MainActor
+final class AuthLogicTests: XCTestCase {
+    func testRegisterLogoutLoginSwitch() {
+        let store = AppStore()
+        let suffix = String(UUID().uuidString.prefix(8)).lowercased()
+        let userA = "testa\(suffix)"
+        let userB = "testb\(suffix)"
+        // 空密码 / 太短 / 用户名太短
+        XCTAssertNotNil(store.register(username: userA, password: ""))
+        XCTAssertNotNil(store.register(username: userA, password: "123"))
+        XCTAssertNotNil(store.register(username: "ab", password: "123456"))
+        // 注册成功自动登录
+        XCTAssertNil(store.register(username: userA, password: "123456"))
+        XCTAssertEqual(store.currentUsername, userA)
+        // 重复注册
+        XCTAssertNotNil(store.register(username: userA, password: "123456"))
+        // 退出后登录：密码错 / 账号不存在 / 空密码
+        store.logout()
+        XCTAssertNil(store.currentUsername)
+        XCTAssertNotNil(store.login(username: userA, password: "wrong1"))
+        XCTAssertNotNil(store.login(username: "nouser\(suffix)", password: "123456"))
+        XCTAssertNotNil(store.login(username: userA, password: ""))
+        XCTAssertNil(store.login(username: userA, password: "123456"))
+        XCTAssertEqual(store.currentUsername, userA)
+        // 切换账号，数据分开不丢
+        store.logout()
+        XCTAssertNil(store.register(username: userB, password: "abcdef"))
+        XCTAssertEqual(store.currentUsername, userB)
+        XCTAssertEqual(store.current?.cash ?? 0, 10_000, accuracy: 0.001)
+        store.logout()
+        XCTAssertNil(store.login(username: userA, password: "123456"))
+        XCTAssertEqual(store.current?.cash ?? 0, 10_000, accuracy: 0.001)
+        store.logout()
+    }
+}
