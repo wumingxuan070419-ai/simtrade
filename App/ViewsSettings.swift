@@ -22,6 +22,7 @@ struct SettingsView: View {
     @State private var message: String? = nil
     @State private var confirmReset = false
     @State private var confirmLogout = false
+    @State private var showAccountSwitch = false
 
     private var account: UserAccount? { appStore.current }
     private var version: String {
@@ -151,7 +152,8 @@ struct SettingsView: View {
             .tint(Theme.cyan)
             .padding(.vertical, 10)
         rowDivider
-        actionRow("切换账号") { confirmLogout = true }
+        actionRow("切换账号（不用退出登录）") { showAccountSwitch = true }
+            .sheet(isPresented: $showAccountSwitch) { AccountSwitchSheet() }
     }
 
     @ViewBuilder private var tradingRows: some View {
@@ -266,7 +268,30 @@ struct SettingsView: View {
             get: { account?.notifyHaptic ?? true },
             set: { value in appStore.updateAccount { $0.notifyHaptic = value } }))
             .tint(Theme.cyan).padding(.vertical, 10)
-        footnote("提醒靠 App 前台行情检查触发，App 在后台时行情连接会断，可能收不到。")
+        rowDivider
+        Toggle("涨跌提醒（自选/最近/持仓）", isOn: Binding(
+            get: { account?.notifyMove ?? true },
+            set: { value in
+                appStore.updateAccount { $0.notifyMove = value }
+                if value { Notifier.requestPermission() }
+            }))
+            .tint(Theme.cyan).padding(.vertical, 10)
+        rowDivider
+        HStack {
+            Text("涨跌提醒阈值").font(UI.body)
+            Spacer()
+            Picker("", selection: Binding(
+                get: { account?.moveAlertPercent ?? 5 },
+                set: { value in appStore.updateAccount { $0.moveAlertPercent = value } }
+            )) {
+                ForEach([3.0, 5, 10, 20], id: \.self) { value in
+                    Text("\(Int(value))%").tag(value)
+                }
+            }
+            .labelsHidden().tint(.cyan)
+        }
+        .padding(.vertical, 8)
+        footnote("提醒靠 App 前台行情检查触发，App 在后台时行情连接会断，可能收不到。涨跌提醒按 24h 涨跌幅，同一币一天只提醒一次。")
     }
 
     @ViewBuilder private var networkRows: some View {

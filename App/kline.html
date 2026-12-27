@@ -174,13 +174,38 @@
     },
     draw: function (name) {
       if (!chart) return;
-      var id = chart.createOverlay(name);
+      var id = chart.createOverlay({
+        name: name,
+        onDrawEnd: function (event) {
+          var overlay = event && event.overlay;
+          if (!overlay) return;
+          var points = (overlay.points || []).map(function (p) {
+            return { timestamp: p.timestamp || 0, value: p.value || 0 };
+          });
+          post('drawing', { name: overlay.name || name, points: points });
+        }
+      });
       if (id) { drawingIds.push(id); }
+    },
+    // v2.0 画线保存：原生侧按币种存坐标，换周期/重开大图恢复
+    restoreDrawings: function (items) {
+      if (!chart) return;
+      drawingIds.forEach(function (id) { chart.removeOverlay({ id: id }); });
+      drawingIds = [];
+      (items || []).forEach(function (item) {
+        var id = chart.createOverlay({
+          name: item.name,
+          lock: true,
+          points: item.points
+        });
+        if (id) { drawingIds.push(id); }
+      });
     },
     clearDrawings: function () {
       if (!chart) return;
       drawingIds.forEach(function (id) { chart.removeOverlay({ id: id }); });
       drawingIds = [];
+      post('drawingsCleared');
     },
     setPositionLines: function (lines) {
       if (!chart) return;

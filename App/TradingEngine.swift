@@ -531,3 +531,90 @@ extension TradingEngine {
         return metrics
     }
 }
+
+// MARK: - v2.0 纯计算（风险率/保证金率/订单进度/资产占比/置顶最近/涨跌提醒/分享图收益率）
+
+extension TradingEngine {
+    /// 保证金余额 = 保证金 + 浮动盈亏（逐仓）；全仓传账户权益。
+    /// 风险率 = 维持保证金 ÷ 保证金余额（>=100% 即触及强平线）。
+    nonisolated static func riskRate(maintenance: Double, marginBalance: Double) -> Double {
+        guard marginBalance > 0 else { return maintenance > 0 ? 9.99 : 0 }
+        return maintenance / marginBalance
+    }
+    /// 保证金率 = 保证金余额 ÷ 仓位价值（按标记价）。
+    nonisolated static func marginRate(marginBalance: Double, positionValue: Double) -> Double {
+        guard positionValue > 0 else { return 0 }
+        return marginBalance / positionValue
+    }
+    /// 单仓风险三件套：(维持保证金, 风险率, 保证金率)。
+    nonisolated static func positionRisk(quantity: Double, markPrice: Double,
+                                         marginBalance: Double)
+        -> (maintenance: Double, risk: Double, marginRate: Double) {
+        let value: Double = quantity * markPrice
+        let maint: Double = maintenanceMargin(positionValue: value)
+        return (maint, riskRate(maintenance: maint, marginBalance: marginBalance),
+                marginRate(marginBalance: marginBalance, positionValue: value))
+    }
+    /// 订单成交进度 0~1：已成交 1，撤单 0，部分按已成交/总量，未成交 0。
+    nonisolated static func orderProgress(status: OrderStatus,
+                                          filledQuantity: Double?,
+                                          totalQuantity: Double) -> Double {
+        switch status {
+        case .filled: return 1
+        case .cancelled: return 0
+        case .open, .partialFilled:
+            guard totalQuantity > 0, let filled = filledQuantity else { return 0 }
+            return min(1, max(0, filled / totalQuantity))
+        }
+    }
+    struct AllocationSlice: Equatable {
+        var name: String
+        var value: Double
+        var fraction: Double
+    }
+    /// 资产占比：只算正值，按值降序，fraction 合计 1（总值<=0 返回空）。
+    nonisolated static func allocation(_ items: [(name: String, value: Double)])
+        -> [AllocationSlice] {
+        let positive = items.filter { $0.value > 0.000001 }
+        let total: Double = positive.reduce(0) { $0 + $1.value }
+        guard total > 0 else { return [] }
+        return positive.sorted { $0.value > $1.value }.map {
+            AllocationSlice(name: $0.name, value: $0.value, fraction: $0.value / total)
+        }
+    }
+    /// 自选排序：置顶的按置顶顺序在前，其余按原自选顺序。
+    nonisolated static func sortedFavorites(favorites: [String],
+                                            pinned: [String]) -> [String] {
+        let favSet = Set(favorites)
+        let pinnedValid = pinned.filter { favSet.contains($0) }
+        let pinnedSet = Set(pinnedValid)
+        return pinnedValid + favorites.filter { !pinnedSet.contains($0) }
+    }
+    /// 最近看过：新看的放最前去重，最多留 limit 个。
+    nonisolated static func updatedRecents(_ recents: [String], viewed: String,
+                                           limit: Int = 12) -> [String] {
+        var list = recents.filter { $0 != viewed }
+        list.insert(viewed, at: 0)
+        return Array(list.prefix(max(limit, 0)))
+    }
+    /// 24h 涨跌是否达到提醒阈值（绝对值）。
+    nonisolated static func moveAlertTriggered(changePercent: Double,
+                                               thresholdPercent: Double) -> Bool {
+        thresholdPercent > 0 && abs(changePercent) >= thresholdPercent
+    }
+    /// 分享图收益率%：盈亏 ÷ 保证金 × 100，保证金<=0 返回 0。
+    nonisolated static func shareROEPercent(pnl: Double, margin: Double) -> Double {
+        guard margin > 0 else { return 0 }
+        return pnl / margin * 100
+    }
+    /// 开仓区止盈/止损百分比滑块 -> 触发价（收益率口径，与持仓弹窗一致）。
+    /// 数量按保证金×杠杆÷参考价估算；保证金为 0 时按价格涨跌幅等效换算。
+    nonisolated static func openTPSLPrice(isLong: Bool, isTakeProfit: Bool,
+                                          refPrice: Double, leverage: Double,
+                                          percent: Double) -> Double {
+        guard refPrice > 0, leverage > 0, percent > 0 else { return 0 }
+        let move: Double = percent / 100.0 / leverage
+        let favorable: Bool = isLong == isTakeProfit
+        return favorable ? refPrice * (1 + move) : max(0, refPrice * (1 - move))
+    }
+}

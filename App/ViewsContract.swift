@@ -18,13 +18,13 @@ struct ContractTradeView: View {
     private var redUp: Bool { account?.redUp ?? true }
     private var positions: [ContractPosition] { account?.contractPositions ?? [] }
     private var openOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter { $0.status == .open }
+        (account?.contractOrders ?? []).filter { $0.status.isOpen }
     }
     private var historyOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter { $0.status != .open }
+        (account?.contractOrders ?? []).filter { $0!.status.isOpen }
     }
     private var conditionalOrders: [ConditionalOrder] {
-        (account?.conditionalOrders ?? []).filter { $0.status == .open }
+        (account?.conditionalOrders ?? []).filter { $0.status.isOpen }
     }
 
     var body: some View {
@@ -139,6 +139,7 @@ struct ContractTradeView: View {
 struct ClosedRowView: View {
     @EnvironmentObject var appStore: AppStore
     var closed: ClosedPosition
+    @State private var showShare = false
     var body: some View {
         HStack(spacing: 8) {
             CoinIconView(symbol: closed.symbol, size: 26)
@@ -155,13 +156,39 @@ struct ClosedRowView: View {
                 Text(Fmt.day(closed.closedAt)).font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
-                .font(UI.num)
-                .foregroundStyle(Theme.changeColor(closed.pnl, redUp: appStore.current?.redUp ?? true))
-                .noWrap()
+            VStack(alignment: .trailing, spacing: 4) {
+                Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
+                    .font(UI.num)
+                    .foregroundStyle(Theme.changeColor(closed.pnl, redUp: appStore.current?.redUp ?? true))
+                    .noWrap()
+                Button { showShare = true } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text("分享").font(UI.smallBold)
+                    }
+                    .foregroundStyle(.cyan)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Theme.cyan.opacity(0.14), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(PressableButtonStyle())
+            }
         }
         .padding(10)
         .solidCard()
+        .sheet(isPresented: $showShare) {
+            SharePosterSheet(data: SharePosterData(
+                symbol: closed.symbol, isLong: closed.isLong,
+                leverage: closed.leverage, marginMode: closed.marginMode,
+                roePercent: TradingEngine.shareROEPercent(
+                    pnl: closed.pnl, margin: closed.margin),
+                pnl: closed.pnl, entryPrice: closed.entryPrice,
+                exitPrice: closed.closePrice, exitLabel: "平仓价",
+                quantity: closed.quantity, margin: closed.margin,
+                isClosed: true, date: closed.closedAt,
+                username: appStore.current?.nickname
+                    ?? appStore.current?.username ?? "TIDEX"))
+        }
     }
 }
 
@@ -285,6 +312,8 @@ struct ContractOrderPanel: View {
     @State private var showTPSL = false
     @State private var tpText = ""
     @State private var slText = ""
+    @State private var tpPercent: Double = 0
+    @State private var slPercent: Double = 0
     @State private var message: String? = nil
     @State private var isError = false
     @State private var showLeverage = false
@@ -393,7 +422,9 @@ struct ContractOrderPanel: View {
             .buttonStyle(PressableButtonStyle())
             if showTPSL {
                 fieldRow(title: "止盈价", text: $tpText, placeholder: "可选")
+                tpslPercentRow(isTP: true)
                 fieldRow(title: "止损价", text: $slText, placeholder: "可选")
+                tpslPercentRow(isTP: false)
             }
             Button {
                 showConditional.toggle()
@@ -474,6 +505,49 @@ struct ContractOrderPanel: View {
                 marginMode = (account?.defaultMarginMode == "cross") ? .cross : .isolated
             }
         }
+    }
+
+    /// v2.0 开仓区止盈/止损百分比滑块：拖动按收益率换算触发价填入，
+    /// 快捷按钮 10/25/50/100%（止损 5/10/25/50%），与价格框双向同步。
+    private func tpslPercentRow(isTP: Bool) -> some View {
+        let percent: Binding<Double> = isTP ? $tpPercent : $slPercent
+        let maxPercent: Double = isTP ? 500 : 100
+        let quick: [Double] = isTP ? [10, 25, 50, 100] : [5, 10, 25, 50]
+        let accent: Color = isTP ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(isTP ? "止盈收益率" : "止损亏损率")
+                    .font(.caption2).foregroundStyle(.secondary).noWrap()
+                Spacer()
+                Text("\(String(format: "%.0f", percent.wrappedValue))%")
+                    .font(UI.numSmall).foregroundStyle(accent).noWrap()
+            }
+            Slider(value: percent, in: 0...maxPercent, step: 1)
+                .tint(accent)
+                .onChange(of: percent.wrappedValue) { _, v in
+                    tpslPercentChanged(isTP: isTP, percent: v)
+                }
+            HStack(spacing: 5) {
+                ForEach(quick, id: \.self) { value in
+                    Button("\(Int(value))%") { percent.wrappedValue = value }
+                        .font(.caption.bold()).noWrap()
+                        .frame(maxWidth: .infinity).padding(.vertical, 5)
+                        .background(Color.primary.opacity(0.06),
+                                    in: RoundedRectangle(cornerRadius: 7))
+                        .foregroundStyle(.primary)
+                }
+            }
+        }
+    }
+
+    private func tpslPercentChanged(isTP: Bool, percent: Double) {
+        Haptics.sliderTick()
+        guard percent > 0, refPrice > 0 else { return }
+        let price: Double = TradingEngine.openTPSLPrice(
+            isLong: isLong, isTakeProfit: isTP, refPrice: refPrice,
+            leverage: leverage, percent: percent)
+        guard price > 0 else { return }
+        if isTP { tpText = Fmt.price(price) } else { slText = Fmt.price(price) }
     }
 
     private var confirmDetail: String {
@@ -575,6 +649,8 @@ struct ContractOrderPanel: View {
             limitPrice: isLimit ? (Double(limitText) ?? 0) : nil,
             takeProfit: showTPSL ? Double(tpText) : nil,
             stopLoss: showTPSL ? Double(slText) : nil,
+            takeProfitPercent: showTPSL && tpPercent > 0 ? tpPercent : nil,
+            stopLossPercent: showTPSL && slPercent > 0 ? slPercent : nil,
             book: isLong ? market.asks : market.bids,
             filter: market.spotFilters[symbol])
         if let error {
@@ -729,6 +805,7 @@ struct PositionCardView: View {
     @State private var showMore = false
     @State private var showReverseConfirm = false
     @State private var showAdd = false
+    @State private var showShare = false
     @State private var addMarginText = ""
     @State private var cardMessage: String? = nil
     @ObservedObject private var futures = FuturesStore.shared
@@ -755,6 +832,19 @@ struct PositionCardView: View {
             prices: futures.mergedPrices(spot: market.prices))
     }
     private var redUp: Bool { appStore.current?.redUp ?? true }
+    /// v2.0 风险率/保证金率：逐仓保证金余额=保证金+浮盈，全仓=合约权益。
+    private var riskInfo: (maintenance: Double, risk: Double, marginRate: Double) {
+        let balance: Double
+        if live.marginMode == .cross, let account = appStore.current {
+            balance = account.contractEquity(
+                prices: futures.mergedPrices(spot: market.prices))
+        } else {
+            balance = live.margin + pnl
+        }
+        return TradingEngine.positionRisk(quantity: live.quantity,
+                                          markPrice: mark,
+                                          marginBalance: balance)
+    }
     private var sideColor: Color {
         live.isLong ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
     }
@@ -806,6 +896,16 @@ struct PositionCardView: View {
                 } ?? "--")
                 cell("追踪止损", trailingText)
             }
+            HStack(spacing: 8) {
+                cell("风险率", String(format: "%.2f%%", riskInfo.risk * 100))
+                cell("保证金率", String(format: "%.2f%%", riskInfo.marginRate * 100))
+                cell("维持保证金", Fmt.money(riskInfo.maintenance))
+            }
+            if riskInfo.risk >= 0.8 {
+                Text("风险率已达 \(String(format: "%.0f", riskInfo.risk * 100))%，接近强平（100% 强平），注意追加保证金或减仓")
+                    .font(UI.smallBold).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if live.marginMode == .cross, let account = appStore.current {
                 HStack(spacing: 8) {
                     cell("全仓权益", Fmt.money(account.contractEquity(
@@ -842,11 +942,24 @@ struct PositionCardView: View {
                 cardButton("平仓") { showClose = true }
                 cardButton("加仓") { showAdd = true }
                 cardButton("反手") { showReverseConfirm = true }
+                cardButton("分享") { showShare = true }
                 cardButton("更多") { showMore = true }
             }
         }
         .padding(14)
         .solidCard(cornerRadius: 16)
+        .sheet(isPresented: $showShare) {
+            SharePosterSheet(data: SharePosterData(
+                symbol: live.symbol, isLong: live.isLong,
+                leverage: live.leverage, marginMode: live.marginMode,
+                roePercent: TradingEngine.shareROEPercent(
+                    pnl: pnl, margin: live.displayMargin),
+                pnl: pnl, entryPrice: live.entryPrice, exitPrice: mark,
+                exitLabel: "标记价", quantity: live.quantity,
+                margin: live.displayMargin, isClosed: false, date: Date(),
+                username: appStore.current?.nickname
+                    ?? appStore.current?.username ?? "TIDEX"))
+        }
         .sheet(isPresented: $showTPSL) { TPSLSheet(position: live) }
         .sheet(isPresented: $showClose) { CloseSheet(position: live) }
         .sheet(isPresented: $showMore) { PositionMoreSheet(position: live) }
@@ -1253,10 +1366,13 @@ struct ContractOrderRow: View {
                 }
                 Text("限价 \(Fmt.price(order.limitPrice)) · 保证金 \(Fmt.money(order.margin)) · 冻结 \(Fmt.money(order.frozen))")
                     .font(UI.numSmall).foregroundStyle(.secondary).noWrap()
+                OrderProgressView(status: order.status,
+                                  filledQuantity: order.filledQuantity,
+                                  totalQuantity: order.quantity ?? 0)
                 Text(Fmt.day(order.createdAt)).font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
-            if order.status == .open {
+            if order.status.isOpen {
                 Button("撤单") {
                     appStore.cancelContractOrder(order.id)
                     Haptics.tap()
@@ -1267,7 +1383,7 @@ struct ContractOrderRow: View {
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(Color.red.opacity(0.12), in: Capsule())
             } else {
-                Text(order.status == .filled ? "已成交" : "已撤单")
+                Text(order.status.label)
                     .font(UI.small).foregroundStyle(.secondary).noWrap()
             }
         }

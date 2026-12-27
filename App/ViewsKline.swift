@@ -88,6 +88,8 @@ struct KlineWebView: UIViewRepresentable {
         private var lastMarkersKey = "\u{1}"
         private var lastStyleKey = ""
         private var pending: (() -> Void)? = nil
+        private var currentSymbol = ""
+        private var restoredKey = ""
 
         func attach(webView: WKWebView) {
             guard self.webView !== webView else { return }
@@ -134,6 +136,8 @@ struct KlineWebView: UIViewRepresentable {
             let body = message.body as? [String: Any]
             let type = body?["type"] as? String
             let crosshairText = body?["text"] as? String
+            let drawingName = body?["name"] as? String
+            let drawingPoints = body?["points"] as? [[String: Any]]
             Task { @MainActor in
                 if type == "crosshair" {
                     self.onCrosshair?(crosshairText ?? "")
@@ -143,6 +147,10 @@ struct KlineWebView: UIViewRepresentable {
                     self.pending = nil
                 } else if type == "needMore" {
                     self.loadMore()
+                } else if type == "drawing", let drawingName, let drawingPoints {
+                    self.saveDrawing(name: drawingName, points: drawingPoints)
+                } else if type == "drawingsCleared" {
+                    self.clearSavedDrawings()
                 }
             }
         }
@@ -173,6 +181,14 @@ struct KlineWebView: UIViewRepresentable {
                     self.run("window.tidex.init(\(redUp), \(dark), \(compact))")
                 }
                 let key = "\(symbol)|\(interval)"
+                if symbol != self.currentSymbol {
+                    self.currentSymbol = symbol
+                    self.restoredKey = ""
+                }
+                if self.poolID == "full", self.restoredKey != key {
+                    self.restoredKey = key
+                    self.restoreDrawings(symbol: symbol)
+                }
                 let last = candles.last
                 let intervalSeconds: Double = [
                     "1m": 60, "5m": 300, "15m": 900, "30m": 1800,
@@ -245,6 +261,37 @@ struct KlineWebView: UIViewRepresentable {
                 work()
             } else {
                 pending = work
+            }
+        }
+
+        // MARK: v2.0 画线保存（按币种存 UserDefaults，换周期还在）
+        private func drawingsKey(_ symbol: String) -> String {
+            "tidex.kline.drawings.\(symbol)"
+        }
+        private func saveDrawing(name: String, points: [[String: Any]]) {
+            guard !currentSymbol.isEmpty, !points.isEmpty else { return }
+            let key = drawingsKey(currentSymbol)
+            var items = UserDefaults.standard.array(forKey: key)
+                as? [[String: Any]] ?? []
+            let cleanPoints: [[String: Any]] = points.map {
+                ["timestamp": ($0["timestamp"] as? NSNumber)?.doubleValue ?? 0,
+                 "value": ($0["value"] as? NSNumber)?.doubleValue ?? 0]
+            }
+            items.append(["name": name, "points": cleanPoints])
+            UserDefaults.standard.set(Array(items.suffix(30)), forKey: key)
+        }
+        private func clearSavedDrawings() {
+            guard !currentSymbol.isEmpty else { return }
+            UserDefaults.standard.removeObject(forKey: drawingsKey(currentSymbol))
+        }
+        private func restoreDrawings(symbol: String) {
+            let items = UserDefaults.standard.array(forKey: drawingsKey(symbol))
+                as? [[String: Any]] ?? []
+            guard let data = try? JSONSerialization.data(withJSONObject: items),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            // 延迟一帧等 setData 生效，坐标按时间戳对齐与周期无关
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+                self?.run("window.tidex.restoreDrawings(\(json))")
             }
         }
 
@@ -553,7 +600,7 @@ struct KlineFullView: View {
             chip("斐波那契", selected: false) { sendDraw("fibonacciLine") }
             chip("清除画线", selected: false) { sendDraw("clear") }
             Spacer()
-            Text("左滑到头加载更早数据")
+            Text("画线自动保存，换周期还在")
                 .font(.caption2).foregroundStyle(.secondary).noWrap()
         }
     }

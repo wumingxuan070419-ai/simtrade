@@ -122,7 +122,7 @@ extension AppStore {
     func cancelConditionalOrder(_ id: UUID) {
         guard var account = current,
               let i = account.conditionalOrders.firstIndex(where: { $0.id == id }),
-              account.conditionalOrders[i].status == .open else { return }
+              account.conditionalOrders[i].status.isOpen else { return }
         let order = account.conditionalOrders[i]
         if !order.isClose {
             let rate: Double = order.limitPrice != nil
@@ -141,9 +141,9 @@ extension AppStore {
                                 markPrices: [String: Double],
                                 at time: Date) -> Bool {
         var changed = false
-        for id in account.conditionalOrders.filter({ $0.status == .open }).map({ $0.id }) {
+        for id in account.conditionalOrders.filter({ $0.status.isOpen }).map({ $0.id }) {
             guard let order = account.conditionalOrders.first(where: { $0.id == id }),
-                  order.status == .open else { continue }
+                  order.status.isOpen else { continue }
             let price: Double = markPrices[order.symbol] ?? prices[order.symbol] ?? 0
             guard price > 0 else { continue }
             if order.triggered {
@@ -171,9 +171,9 @@ extension AppStore {
     func catchUpConditionalOffline(_ account: inout UserAccount,
                                    candlesBySymbol: [String: [Candle]]) -> Bool {
         var changed = false
-        for id in account.conditionalOrders.filter({ $0.status == .open }).map({ $0.id }) {
+        for id in account.conditionalOrders.filter({ $0.status.isOpen }).map({ $0.id }) {
             guard let order = account.conditionalOrders.first(where: { $0.id == id }),
-                  order.status == .open,
+                  order.status.isOpen,
                   let candles = candlesBySymbol[order.symbol] else { continue }
             for candle in candles where candle.time >= order.createdAt {
                 if order.triggered {

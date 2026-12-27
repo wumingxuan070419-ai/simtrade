@@ -75,7 +75,11 @@ struct RootView: View {
                 if appStore.current?.faceIDEnabled == true { unlocked = false }
             }
         }
+        .onChange(of: market.detailSymbol) { _, symbol in
+            appStore.recordRecent(symbol)
+        }
         .onChange(of: market.tickers) { _, _ in
+            appStore.checkMoveAlerts(tickers: market.tickers)
             appStore.onTick(
                 prices: market.prices,
                 markPrices: FuturesStore.shared.marks.mapValues { $0.markPrice })
@@ -113,19 +117,19 @@ struct RootView: View {
             return
         }
         var symbols = Set(account.contractPositions.map { $0.symbol })
-        symbols.formUnion(account.contractOrders.filter { $0.status == .open }.map { $0.symbol })
+        symbols.formUnion(account.contractOrders.filter { $0.status.isOpen }.map { $0.symbol })
         market.setPositionSymbols(symbols)
     }
 
     /// 回到前台/登录时，按离线期间 K 线补算挂单。
     private func catchUp() {
         guard let account = appStore.current else { return }
-        var symbolSet = Set(account.orders.filter { $0.status == .open }.map { $0.symbol })
-        symbolSet.formUnion(account.contractOrders.filter { $0.status == .open }.map { $0.symbol })
+        var symbolSet = Set(account.orders.filter { $0.status.isOpen }.map { $0.symbol })
+        symbolSet.formUnion(account.contractOrders.filter { $0.status.isOpen }.map { $0.symbol })
         symbolSet.formUnion(account.contractPositions.map { $0.symbol })
         symbolSet.formUnion(account.holdings.filter { $0.value.quantity > 0 }.keys)
         symbolSet.formUnion(account.conditionalOrders
-            .filter { $0.status == .open }.map { $0.symbol })
+            .filter { $0.status.isOpen }.map { $0.symbol })
         let openSymbols = Array(symbolSet)
         guard !openSymbols.isEmpty else { return }
         let offline = Date().timeIntervalSince(account.lastActive)

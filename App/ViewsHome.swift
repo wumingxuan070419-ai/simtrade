@@ -304,6 +304,7 @@ struct HomeView: View {
     @State private var equityRange: EquityRange = .day
     @State private var hideAmounts = false
     @State private var showTransfer = false
+    @AppStorage("tidex.announcementDismissedDay") private var announcementDay = ""
 
     private var account: UserAccount? { appStore.current }
     private var equity: Double { account?.equity(prices: FuturesStore.shared.mergedPrices(spot: market.prices)) ?? 0 }
@@ -328,8 +329,14 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                    if let announcement {
+                        AnnouncementBar(text: announcement) {
+                            announcementDay = AppStore.todayKey()
+                        }
+                    }
                     assetCard
                     quickEntries
+                    recentSection
                     coinSection(title: "涨幅榜", subtitle: "24h涨幅",
                                 tickers: Array(gainers.prefix(5)),
                                 rankTab: .gainers)
@@ -345,6 +352,68 @@ struct HomeView: View {
             .appBackground()
             .navigationBarHidden(true)
             .sheet(isPresented: $showTransfer) { TransferView() }
+        }
+    }
+
+    /// v2.0 公告：用真实行情生成（涨幅第一/连接状态），不编造消息；
+    /// 当天关掉后不再显示。
+    private var announcement: String? {
+        guard announcementDay != AppStore.todayKey() else { return nil }
+        if !market.isConnected {
+            return "行情连接中，全部线路连不上时会明确提示，不会用假数据代替。"
+        }
+        guard let top = gainers.first else { return nil }
+        let pinned = account?.pinnedFavorites ?? []
+        if !pinned.isEmpty {
+            return "自选置顶 \(pinned.count) 个币在行情页最前；24h 涨幅第一 \(top.symbol) \(Fmt.pct(top.changePercent))，涨跌提醒已\((account?.notifyMove ?? true) ? "开" : "关")。"
+        }
+        return "24h 涨幅第一 \(top.symbol) \(Fmt.pct(top.changePercent))；在行情页长按自选可置顶，涨跌达到 \(String(format: "%.0f", account?.moveAlertPercent ?? 5))% 会提醒你。"
+    }
+
+    /// v2.0 最近看过：横向滑动，点进交易页。
+    @ViewBuilder private var recentSection: some View {
+        let recents = (account?.recentSymbols ?? [])
+            .compactMap { market.tickers[$0] }
+        if !recents.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionHeader(title: "最近看过", subtitle: "点币种进交易")
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(recents) { ticker in
+                            Button {
+                                market.setDetailSymbol(ticker.symbol)
+                                tab = 2
+                                Haptics.tap()
+                            } label: {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack(spacing: 6) {
+                                        CoinIconView(symbol: ticker.symbol, size: 24)
+                                        Text(CoinInfoStore.base(of: ticker.symbol))
+                                            .font(UI.bodyBold).noWrap()
+                                        if (account?.pinnedFavorites ?? [])
+                                            .contains(ticker.symbol) {
+                                            Image(systemName: "pin.fill")
+                                                .font(.caption2)
+                                                .foregroundStyle(Theme.gold)
+                                        }
+                                    }
+                                    Text(Fmt.price(ticker.price))
+                                        .font(UI.numSmall).noWrap()
+                                    Text(Fmt.pct(ticker.changePercent))
+                                        .font(UI.numSmall)
+                                        .foregroundStyle(Theme.changeColor(
+                                            ticker.changePercent, redUp: redUp))
+                                }
+                                .padding(12)
+                                .frame(width: 128, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressableButtonStyle())
+                            .solidCard(cornerRadius: 15)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -596,14 +665,21 @@ struct MarketView: View {
     @Binding var tab: Int
     @AppStorage("tidexTradeContract") private var tradeContract = false
     @State private var search = ""
-    @State private var mode = 0 // 0 自选 1 现货 2 合约 3 涨幅
+    @State private var mode = 0 // 0 自选 1 最近 2 现货 3 合约 4 涨幅
     @State private var sortMode = "成交额"
 
     private var rows: [Ticker] {
         var list = Array(market.tickers.values)
         let custom = appStore.current?.customNames ?? [:]
         if mode == 0 && search.isEmpty {
-            let order = appStore.current?.favorites ?? []
+            let order = TradingEngine.sortedFavorites(
+                favorites: appStore.current?.favorites ?? [],
+                pinned: appStore.current?.pinnedFavorites ?? [])
+            let bySymbol = Dictionary(uniqueKeysWithValues: list.map { ($0.symbol, $0) })
+            return order.compactMap { bySymbol[$0] }
+        }
+        if mode == 1 && search.isEmpty {
+            let order = appStore.current?.recentSymbols ?? []
             let bySymbol = Dictionary(uniqueKeysWithValues: list.map { ($0.symbol, $0) })
             return order.compactMap { bySymbol[$0] }
         }
@@ -617,9 +693,13 @@ struct MarketView: View {
             }
             return CoinAlias.sortForSearch(list, query: search, custom: custom)
         }
-        if mode == 3 {
+        if mode == 4 {
             list.sort { $0.changePercent > $1.changePercent }
             return list
+        }
+        if mode == 1 {
+            let recentSet = Set(appStore.current?.recentSymbols ?? [])
+            list = list.filter { recentSet.contains($0.symbol) }
         }
         switch sortMode {
         case "涨幅": list.sort { $0.changePercent > $1.changePercent }
@@ -674,7 +754,7 @@ struct MarketView: View {
 
     private var tabRow: some View {
         HStack(spacing: 8) {
-            UnderlineTabs(titles: ["自选", "现货", "合约", "涨幅"],
+            UnderlineTabs(titles: ["自选", "最近", "现货", "合约", "涨幅"],
                           selected: $mode)
             Menu {
                 ForEach(["成交额", "涨幅", "跌幅", "价格"], id: \.self) { item in
@@ -691,8 +771,8 @@ struct MarketView: View {
         }
         .padding(.horizontal, 16)
         .onChange(of: mode) { _, newMode in
-            if newMode == 1 { tradeContract = false }
-            if newMode == 2 { tradeContract = true }
+            if newMode == 2 { tradeContract = false }
+            if newMode == 3 { tradeContract = true }
         }
     }
 
@@ -762,6 +842,28 @@ struct MarketView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 16,
                                           bottom: 0, trailing: 16))
+                .swipeActions(edge: .leading) {
+                    let pinned = (appStore.current?.pinnedFavorites ?? [])
+                        .contains(ticker.symbol)
+                    Button {
+                        appStore.togglePin(ticker.symbol)
+                        Haptics.tap()
+                    } label: {
+                        Label(pinned ? "取消置顶" : "置顶",
+                              systemImage: pinned ? "pin.slash" : "pin.fill")
+                    }
+                    .tint(Theme.gold)
+                }
+                .contextMenu {
+                    let pinned = (appStore.current?.pinnedFavorites ?? [])
+                        .contains(ticker.symbol)
+                    Button {
+                        appStore.togglePin(ticker.symbol)
+                    } label: {
+                        Label(pinned ? "取消置顶" : "置顶自选",
+                              systemImage: pinned ? "pin.slash" : "pin.fill")
+                    }
+                }
             }
             .onMove { from, to in
                 appStore.moveFavorites(from: from, to: to)
@@ -769,7 +871,7 @@ struct MarketView: View {
             if rows.isEmpty {
                 EmptyStateView(systemName: "star",
                                title: "还没有自选",
-                               subtitle: "在现货列表点星星添加，长按拖动排序")
+                               subtitle: "在现货列表点星星添加，右滑置顶，长按拖动排序")
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 16,
@@ -781,8 +883,8 @@ struct MarketView: View {
     }
 
     private func pick(_ symbol: String) {
-        if mode == 1 { tradeContract = false }
-        if mode == 2 { tradeContract = true }
+        if mode == 2 { tradeContract = false }
+        if mode == 3 { tradeContract = true }
         market.setDetailSymbol(symbol)
         tab = 2
     }

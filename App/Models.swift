@@ -42,7 +42,18 @@ struct AggTrade: Identifiable, Equatable {
 
 enum OrderSide: String, Codable { case buy, sell }
 enum OrderType: String, Codable { case market, limit, takeProfit, stopLoss }
-enum OrderStatus: String, Codable { case open, filled, cancelled }
+enum OrderStatus: String, Codable {
+    case open, partialFilled, filled, cancelled
+    var isOpen: Bool { self == .open || self == .partialFilled }
+    var label: String {
+        switch self {
+        case .open: return "待成交"
+        case .partialFilled: return "部分成交"
+        case .filled: return "已成交"
+        case .cancelled: return "已撤单"
+        }
+    }
+}
 
 struct SpotOrder: Codable, Identifiable, Equatable {
     var id: UUID = UUID()
@@ -58,6 +69,7 @@ struct SpotOrder: Codable, Identifiable, Equatable {
     var filledAt: Date? = nil
     var avgPrice: Double? = nil
     var note: String? = nil // v1.9 笔记（老数据没有）
+    var filledQuantity: Double? = nil // v2.0 已成交数量（老数据没有）
 }
 
 struct Holding: Codable, Equatable {
@@ -167,6 +179,7 @@ struct ContractOrder: Codable, Identifiable, Equatable {
     var filledAt: Date? = nil
     var note: String? = nil // v1.9 笔记
     var quantity: Double? = nil // v1.9.1 按步进取整后的数量，老挂单 nil 时按保证金反算
+    var filledQuantity: Double? = nil // v2.0 已成交数量（老数据没有）
 }
 
 struct ClosedPosition: Codable, Identifiable, Equatable {
@@ -232,7 +245,7 @@ struct FundingRateRecord: Codable, Equatable {
 }
 
 /// 币安 exchangeInfo 过滤器（价格/数量精度、最小下单额）。
-struct SymbolFilter: Equatable {
+struct SymbolFilter: Codable, Equatable {
     var tickSize: Double = 0
     var stepSize: Double = 0
     var minQty: Double = 0
@@ -283,6 +296,11 @@ struct UserAccount: Codable, Equatable {
     var conditionalOrders: [ConditionalOrder] = []
     var fundingRecords: [FundingRecord] = []
     var fundingRateLog: [FundingRateRecord] = []
+    // v2.0 自选置顶 / 最近看过 / 涨跌提醒（老数据没有，解码给默认值）
+    var pinnedFavorites: [String] = []
+    var recentSymbols: [String] = []
+    var notifyMove: Bool = true
+    var moveAlertPercent: Double = 5
 
     var spotMakerRate: Double { spotMakerFeeRate ?? feeRate }
     var spotTakerRate: Double { spotTakerFeeRate ?? feeRate }
@@ -300,7 +318,8 @@ struct UserAccount: Codable, Equatable {
              notifyTrade, notifySound, notifyHaptic, faceIDEnabled,
              spotMakerFeeRate, spotTakerFeeRate,
              contractMakerFeeRate, contractTakerFeeRate,
-             conditionalOrders, fundingRecords, fundingRateLog
+             conditionalOrders, fundingRecords, fundingRateLog,
+             pinnedFavorites, recentSymbols, notifyMove, moveAlertPercent
     }
 
     init(username: String, salt: String, passwordHash: String) {
@@ -351,6 +370,10 @@ struct UserAccount: Codable, Equatable {
         conditionalOrders = try c.decodeIfPresent([ConditionalOrder].self, forKey: .conditionalOrders) ?? []
         fundingRecords = try c.decodeIfPresent([FundingRecord].self, forKey: .fundingRecords) ?? []
         fundingRateLog = try c.decodeIfPresent([FundingRateRecord].self, forKey: .fundingRateLog) ?? []
+        pinnedFavorites = try c.decodeIfPresent([String].self, forKey: .pinnedFavorites) ?? []
+        recentSymbols = try c.decodeIfPresent([String].self, forKey: .recentSymbols) ?? []
+        notifyMove = try c.decodeIfPresent(Bool.self, forKey: .notifyMove) ?? true
+        moveAlertPercent = try c.decodeIfPresent(Double.self, forKey: .moveAlertPercent) ?? 5
     }
 
     func encode(to encoder: Encoder) throws {
@@ -395,13 +418,17 @@ struct UserAccount: Codable, Equatable {
         try c.encode(conditionalOrders, forKey: .conditionalOrders)
         try c.encode(fundingRecords, forKey: .fundingRecords)
         try c.encode(fundingRateLog, forKey: .fundingRateLog)
+        try c.encode(pinnedFavorites, forKey: .pinnedFavorites)
+        try c.encode(recentSymbols, forKey: .recentSymbols)
+        try c.encode(notifyMove, forKey: .notifyMove)
+        try c.encode(moveAlertPercent, forKey: .moveAlertPercent)
     }
 
     var frozenUSDT: Double {
-        orders.filter { $0.status == .open }.reduce(0) { $0 + $1.frozenUSDT }
+        orders.filter { $0.status.isOpen }.reduce(0) { $0 + $1.frozenUSDT }
     }
     var contractFrozen: Double {
-        contractOrders.filter { $0.status == .open }.reduce(0) { $0 + $1.frozen }
+        contractOrders.filter { $0.status.isOpen }.reduce(0) { $0 + $1.frozen }
     }
     func contractEquity(prices: [String: Double]) -> Double {
         var total = contractCash + contractFrozen

@@ -63,6 +63,7 @@ final class MarketStore: ObservableObject {
     func start() {
         guard !started else { return }
         started = true
+        loadCachedFilters()
         // 线路切换（测速选线/手动选线）后三条 WS 一起重连到新线路。
         EndpointManager.shared.onEndpointChanged = { [weak self] in
             guard let self, self.started else { return }
@@ -80,6 +81,7 @@ final class MarketStore: ObservableObject {
 
     /// 回到前台立即重连，并重新测速（网络可能已从 Wi-Fi 切到蜂窝等）。
     func reconnectNow() {
+        if !filtersLoaded { Task { await loadTradingSymbols() } }
         EndpointManager.shared.remeasure()
         connectMarket()
         connectDetail()
@@ -88,6 +90,7 @@ final class MarketStore: ObservableObject {
     }
 
     func setDetailSymbol(_ symbol: String) {
+        ensureFilter(symbol)
         guard symbol != detailSymbol else { return }
         detailSymbol = symbol
         bids = []
@@ -488,37 +491,96 @@ final class MarketStore: ObservableObject {
         }
     }
 
+    // MARK: - exchangeInfo 精度过滤器（v2.0 修未加载）
+    // 根因：全量 exchangeInfo 几 MB，旧版用 3 秒超时拉，大陆网络经常拉不完，
+    // 且失败后不再重试、没缓存，所以界面一直显示校验未加载。
+    // 修法：20 秒长超时 + 线路轮换（data-api.binance.vision 排第一）+
+    // 成功后缓存到沙盒（下次启动先用缓存）+ 失败退避重试 + 单币兜底拉取。
+
+    private var loadingSymbols = false
+
+    private func filtersCacheURL() -> URL? {
+        guard let base = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask).first
+        else { return nil }
+        let dir = base.appendingPathComponent("SimTrade", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("spot-filters.json")
+    }
+
+    private func loadCachedFilters() {
+        guard spotFilters.isEmpty, let url = filtersCacheURL(),
+              let data = try? Data(contentsOf: url),
+              let decoded = try? JSONDecoder().decode(
+                [String: SymbolFilter].self, from: data),
+              !decoded.isEmpty else { return }
+        spotFilters = decoded
+        filtersLoaded = true
+    }
+
+    private func saveCachedFilters() {
+        guard let url = filtersCacheURL(),
+              let data = try? JSONEncoder().encode(spotFilters) else { return }
+        try? data.write(to: url, options: .atomic)
+        var fileURL = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? fileURL.setResourceValues(values)
+    }
+
+    /// 单币兜底：全量没拉到时，下单币种单独拉 exchangeInfo?symbol=（响应小得多）。
+    func ensureFilter(_ symbol: String) {
+        guard spotFilters[symbol] == nil else { return }
+        Task {
+            guard let data = await EndpointManager.shared.restData(
+                "/api/v3/exchangeInfo?symbol=\(symbol)", timeout: 10),
+                  let root = try? JSONSerialization.jsonObject(with: data)
+                    as? [String: Any],
+                  let rows = root["symbols"] as? [[String: Any]],
+                  let row = rows.first else { return }
+            spotFilters[symbol] = FuturesStore.parseFilter(row["filters"])
+            filtersLoaded = true
+            saveCachedFilters()
+        }
+    }
+
     /// 拉全部 TRADING 状态的 USDT 现货交易对（含杠杆代币，保留不滤，
     /// 它们在币安现货确实可交易；用户要的「全部」优先）。
-    func loadTradingSymbols() async {
-        guard let data = await EndpointManager.shared.restData("/api/v3/exchangeInfo") else {
+    func loadTradingSymbols(attempt: Int = 0) async {
+        if loadingSymbols && attempt == 0 { return }
+        loadingSymbols = true
+        defer { loadingSymbols = false }
+        guard let data = await EndpointManager.shared.restData(
+            "/api/v3/exchangeInfo", timeout: 20) else {
+            // 失败退避重试（5/15/30 秒），回前台 reconnectNow 也会再拉
+            if attempt < 3 {
+                let delay: Double = [5, 15, 30][attempt]
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                await loadTradingSymbols(attempt: attempt + 1)
+            }
             return
         }
-        do {
-            guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let rows = root["symbols"] as? [[String: Any]] else { return }
-            var result: [String] = []
-            var filters: [String: SymbolFilter] = [:]
-            for row in rows {
-                guard let symbol = row["symbol"] as? String,
-                      row["status"] as? String == "TRADING",
-                      row["quoteAsset"] as? String == "USDT" else { continue }
-                if let spot = row["isSpotTradingAllowed"] as? Bool, !spot { continue }
-                result.append(symbol)
-                filters[symbol] = FuturesStore.parseFilter(row["filters"])
-            }
-            if !filters.isEmpty {
-                spotFilters = filters
-                filtersLoaded = true
-            }
-            if !result.isEmpty {
-                tradingSymbols = result.sorted()
-                tradingSet = Set(result)
-                // 清掉不在交易列表里的旧 ticker
-                tickers = tickers.filter { tradingSet.contains($0.key) }
-            }
-        } catch {
-            // 拉不到就继续用 miniTicker 的全部 USDT 对，不阻塞
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["symbols"] as? [[String: Any]] else { return }
+        var result: [String] = []
+        var filters: [String: SymbolFilter] = [:]
+        for row in rows {
+            guard let symbol = row["symbol"] as? String,
+                  row["status"] as? String == "TRADING",
+                  row["quoteAsset"] as? String == "USDT" else { continue }
+            if let spot = row["isSpotTradingAllowed"] as? Bool, !spot { continue }
+            result.append(symbol)
+            filters[symbol] = FuturesStore.parseFilter(row["filters"])
+        }
+        if !filters.isEmpty {
+            spotFilters = filters
+            filtersLoaded = true
+            saveCachedFilters()
+        }
+        if !result.isEmpty {
+            tradingSymbols = result.sorted()
+            tradingSet = Set(result)
+            tickers = tickers.filter { tradingSet.contains($0.key) }
         }
     }
 

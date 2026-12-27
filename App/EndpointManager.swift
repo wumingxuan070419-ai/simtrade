@@ -189,8 +189,21 @@ final class EndpointManager: ObservableObject {
     /// pathAndQuery 形如 "/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=300"。
     /// 成功更新 restName/restLatencyMs 并清掉 REST 侧全挂标记；
     /// 全部失败返回 nil 并置 allDown（REST 侧）。
-    func restData(_ pathAndQuery: String) async -> Data? {
+    /// timeoutSeconds 给大响应（如全量 exchangeInfo 几 MB）用：
+    /// 默认 3 秒在大陆网络下经常拉不完，导致精度校验一直未加载。
+    func restData(_ pathAndQuery: String, timeout: Double = 3) async -> Data? {
         let path = pathAndQuery.hasPrefix("/") ? pathAndQuery : "/" + pathAndQuery
+        let session: URLSession
+        if timeout == Self.timeoutSeconds {
+            session = Self.restSession
+        } else {
+            let config = URLSessionConfiguration.ephemeral
+            config.timeoutIntervalForRequest = timeout
+            config.timeoutIntervalForResource = timeout
+            config.waitsForConnectivity = false
+            config.requestCachePolicy = .reloadIgnoringLocalCacheData
+            session = URLSession(configuration: config)
+        }
         // 当前线路排第一，其余按候选顺序跟上。
         var ordered = Self.restCandidates.filter { $0.name == restName }
         ordered += Self.restCandidates.filter { $0.name != restName }
@@ -198,7 +211,7 @@ final class EndpointManager: ObservableObject {
             guard let url = URL(string: candidate.base + path) else { continue }
             let start = Date()
             do {
-                let (data, response) = try await Self.restSession.data(from: url)
+                let (data, response) = try await session.data(from: url)
                 guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                     continue
                 }

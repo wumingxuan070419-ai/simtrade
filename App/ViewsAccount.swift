@@ -32,14 +32,14 @@ struct OrdersView: View {
     }
     private var openOrders: [SpotOrder] {
         (account?.orders ?? []).filter { order in
-            order.status == .open && symbolOK(order.symbol)
+            order.status.isOpen && symbolOK(order.symbol)
                 && timeOK(order.createdAt)
                 && typeOK(typeName(order) + (order.side == .buy ? "买入" : "卖出"))
         }
     }
     private var historyOrders: [SpotOrder] {
         (account?.orders ?? []).filter { order in
-            order.status != .open && symbolOK(order.symbol)
+            order!.status.isOpen && symbolOK(order.symbol)
                 && timeOK(order.createdAt)
                 && typeOK(typeName(order) + (order.side == .buy ? "买入" : "卖出"))
         }
@@ -52,14 +52,14 @@ struct OrdersView: View {
     }
     private var openContractOrders: [ContractOrder] {
         (account?.contractOrders ?? []).filter { order in
-            order.status == .open && symbolOK(order.symbol)
+            order.status.isOpen && symbolOK(order.symbol)
                 && timeOK(order.createdAt)
                 && typeOK("限价" + (order.isLong ? "多" : "空"))
         }
     }
     private var historyContractOrders: [ContractOrder] {
         (account?.contractOrders ?? []).filter { order in
-            order.status != .open && symbolOK(order.symbol)
+            order!.status.isOpen && symbolOK(order.symbol)
                 && timeOK(order.createdAt)
                 && typeOK("限价" + (order.isLong ? "多" : "空"))
         }
@@ -370,14 +370,17 @@ struct OrdersView: View {
                         .foregroundStyle(order.side == .buy ? .green : .red)
                     Text(typeName(order)).font(.caption)
                         .foregroundStyle(.secondary)
-                    if order.status == .filled {
-                        Text("已成交").font(.caption).foregroundStyle(.green)
-                    } else if order.status == .cancelled {
-                        Text("已撤单").font(.caption).foregroundStyle(.secondary)
-                    }
+                    Text(order.status.label).font(.caption.bold())
+                        .foregroundStyle(order.status == .filled ? .green
+                                         : order.status == .partialFilled ? .orange
+                                         : order.status == .open ? Theme.cyan
+                                         : .secondary)
                 }
                 Text("价格 \(Fmt.price(order.avgPrice ?? order.price)) · 数量 \(Fmt.qty(order.quantity))")
                     .font(UI.numSmall).foregroundStyle(.secondary)
+                OrderProgressView(status: order.status,
+                                  filledQuantity: order.filledQuantity,
+                                  totalQuantity: order.quantity)
                 if order.frozenUSDT > 0 {
                     Text("冻结 \(Fmt.money(order.frozenUSDT)) USDT")
                         .font(.caption).foregroundStyle(.orange)
@@ -458,6 +461,21 @@ struct AssetsView: View {
             .filter { $0.quantity > 0.00000001 }
             .sorted { $0.symbol < $1.symbol }
     }
+    /// v2.0 资产占比：现货 USDT（含冻结）+ 各现货持仓市值 + 合约权益。
+    private var allocationSlices: [TradingEngine.AllocationSlice] {
+        guard let account else { return [] }
+        var items: [(name: String, value: Double)] = [
+            ("现货 USDT", account.cash + account.frozenUSDT),
+            ("合约账户", account.contractEquity(
+                prices: FuturesStore.shared.mergedPrices(spot: market.prices)))
+        ]
+        for holding in holdingsList {
+            let price = market.prices[holding.symbol] ?? holding.avgCost
+            items.append((CoinInfoStore.base(of: holding.symbol),
+                          holding.quantity * price))
+        }
+        return TradingEngine.allocation(items)
+    }
 
     var body: some View {
         NavigationStack {
@@ -465,6 +483,8 @@ struct AssetsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     header
                     summaryCard
+                    AllocationPieView(slices: allocationSlices,
+                                      hideAmounts: hideAmounts)
                     actionRow
                     UnderlineTabs(titles: ["现货", "合约"], selected: $scope)
                     if scope == 0 {

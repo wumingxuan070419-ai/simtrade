@@ -158,7 +158,7 @@ extension AppStore {
     func cancelContractOrder(_ id: UUID) {
         guard var account = current,
               let i = account.contractOrders.firstIndex(where: { $0.id == id }),
-              account.contractOrders[i].status == .open else { return }
+              account.contractOrders[i].status.isOpen else { return }
         account.contractCash += account.contractOrders[i].frozen
         account.contractOrders[i].frozen = 0
         account.contractOrders[i].status = .cancelled
@@ -470,7 +470,7 @@ extension AppStore {
         }
         var changed = false
         // 限价开仓单触价成交（按限价成交）
-        for i in account.contractOrders.indices where account.contractOrders[i].status == .open {
+        for i in account.contractOrders.indices where account.contractOrders[i].status.isOpen {
             let order = account.contractOrders[i]
             guard let price = prices[order.symbol], price > 0 else { continue }
             let hit = order.isLong ? price <= order.limitPrice : price >= order.limitPrice
@@ -509,6 +509,7 @@ extension AppStore {
                                 total: order.margin + fee, time: time,
                                 isMaker: true), at: 0)
                 account.contractOrders[i].status = .filled
+                account.contractOrders[i].filledQuantity = account.contractOrders[i].quantity
                 account.contractOrders[i].filledAt = time
                 account.contractOrders[i].frozen = 0
                 changed = true
@@ -629,7 +630,7 @@ extension AppStore {
             changed = true
         }
         // 限价单
-        for i in account.contractOrders.indices where account.contractOrders[i].status == .open {
+        for i in account.contractOrders.indices where account.contractOrders[i].status.isOpen {
             let order = account.contractOrders[i]
             guard let candles = candlesBySymbol[order.symbol] else { continue }
             for candle in candles where candle.time >= order.createdAt {

@@ -595,3 +595,99 @@ final class ReviewMetricsTests: XCTestCase {
         XCTAssertEqual(account.spotMakerRate, 0.001, accuracy: 0.0000001)
     }
 }
+
+// MARK: v2.0 风险率/进度/占比/置顶最近/提醒/分享/止盈止损滑块
+
+final class V20Tests: XCTestCase {
+    func testRiskAndMarginRate() {
+        // 数量 2、标记 100 -> 仓位价值 200，维持保证金 0.8
+        // 保证金余额 20 -> 风险率 4%，保证金率 10%
+        let risk = TradingEngine.positionRisk(quantity: 2, markPrice: 100,
+                                              marginBalance: 20)
+        XCTAssertEqual(risk.maintenance, 0.8, accuracy: 0.000001)
+        XCTAssertEqual(risk.risk, 0.04, accuracy: 0.000001)
+        XCTAssertEqual(risk.marginRate, 0.10, accuracy: 0.000001)
+        // 余额跌到维持保证金 -> 风险率 100%（强平线）
+        XCTAssertEqual(TradingEngine.riskRate(maintenance: 0.8, marginBalance: 0.8),
+                       1.0, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.marginRate(marginBalance: 20, positionValue: 0), 0)
+    }
+    func testOrderProgress() {
+        XCTAssertEqual(TradingEngine.orderProgress(
+            status: .filled, filledQuantity: nil, totalQuantity: 10), 1)
+        XCTAssertEqual(TradingEngine.orderProgress(
+            status: .cancelled, filledQuantity: 5, totalQuantity: 10), 0)
+        XCTAssertEqual(TradingEngine.orderProgress(
+            status: .partialFilled, filledQuantity: 2.5, totalQuantity: 10),
+                       0.25, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.orderProgress(
+            status: .open, filledQuantity: nil, totalQuantity: 10), 0)
+        XCTAssertTrue(OrderStatus.partialFilled.isOpen)
+        XCTAssertFalse(OrderStatus.filled.isOpen)
+    }
+    func testAllocation() {
+        let slices = TradingEngine.allocation([
+            ("现货 USDT", 6000), ("合约账户", 3000), ("BTC", 1000), ("空", 0)])
+        XCTAssertEqual(slices.count, 3)
+        XCTAssertEqual(slices[0].fraction, 0.6, accuracy: 0.000001)
+        XCTAssertEqual(slices.reduce(0) { $0 + $1.fraction }, 1, accuracy: 0.000001)
+        XCTAssertTrue(TradingEngine.allocation([("x", -5)]).isEmpty)
+    }
+    func testPinnedAndRecents() {
+        XCTAssertEqual(
+            TradingEngine.sortedFavorites(
+                favorites: ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+                pinned: ["SOLUSDT", "DOGEUSDT"]),
+            ["SOLUSDT", "BTCUSDT", "ETHUSDT"])
+        XCTAssertEqual(
+            TradingEngine.updatedRecents(["ETHUSDT", "BTCUSDT"], viewed: "BTCUSDT"),
+            ["BTCUSDT", "ETHUSDT"])
+        let many = TradingEngine.updatedRecents(
+            (0..<20).map { "S\($0)USDT" }, viewed: "NEWUSDT")
+        XCTAssertEqual(many.count, 12)
+        XCTAssertEqual(many.first, "NEWUSDT")
+    }
+    func testMoveAlertAndShareROE() {
+        XCTAssertTrue(TradingEngine.moveAlertTriggered(
+            changePercent: -5.2, thresholdPercent: 5))
+        XCTAssertFalse(TradingEngine.moveAlertTriggered(
+            changePercent: 4.9, thresholdPercent: 5))
+        XCTAssertEqual(TradingEngine.shareROEPercent(pnl: 250, margin: 1000),
+                       25, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.shareROEPercent(pnl: 250, margin: 0), 0)
+    }
+    func testOpenTPSLPercentPrice() {
+        // 多单 10x 止盈 50% -> 价格涨 5%：100 -> 105；止损 20% -> 跌 2% -> 98
+        XCTAssertEqual(TradingEngine.openTPSLPrice(
+            isLong: true, isTakeProfit: true, refPrice: 100,
+            leverage: 10, percent: 50), 105, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.openTPSLPrice(
+            isLong: true, isTakeProfit: false, refPrice: 100,
+            leverage: 10, percent: 20), 98, accuracy: 0.000001)
+        // 空单止盈 50% -> 价格跌 5% -> 95；止损 20% -> 涨 2% -> 102
+        XCTAssertEqual(TradingEngine.openTPSLPrice(
+            isLong: false, isTakeProfit: true, refPrice: 100,
+            leverage: 10, percent: 50), 95, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.openTPSLPrice(
+            isLong: false, isTakeProfit: false, refPrice: 100,
+            leverage: 10, percent: 20), 102, accuracy: 0.000001)
+        // 与持仓弹窗 roeTriggerPrice 一致：保证金 1000、10x、价 100、量 100
+        let viaROE: Double = TradingEngine.roeTriggerPrice(
+            isLong: true, isTakeProfit: true, entryPrice: 100,
+            quantity: 100, margin: 1000, percent: 50)
+        XCTAssertEqual(viaROE, 105, accuracy: 0.000001)
+    }
+    func testOldAccountJSONDecodesV20() throws {
+        let json = """
+        {"username":"old","salt":"s","passwordHash":"h","cash":123.0,
+         "favorites":["BTCUSDT"]}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let account = try decoder.decode(UserAccount.self, from: Data(json.utf8))
+        XCTAssertTrue(account.pinnedFavorites.isEmpty)
+        XCTAssertTrue(account.recentSymbols.isEmpty)
+        XCTAssertTrue(account.notifyMove)
+        XCTAssertEqual(account.moveAlertPercent, 5, accuracy: 0.000001)
+    }
+}

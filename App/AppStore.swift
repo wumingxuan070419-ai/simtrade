@@ -190,11 +190,84 @@ final class AppStore: ObservableObject {
 
     func moveFavorites(from: IndexSet, to: Int) {
         updateAccount { account in
-            let moving = from.sorted().map { account.favorites[$0] }
-            for index in from.sorted(by: >) { account.favorites.remove(at: index) }
-            let insertAt = min(max(to - from.filter { $0 < to }.count, 0),
-                               account.favorites.count)
-            account.favorites.insert(contentsOf: moving, at: insertAt)
+            var list = TradingEngine.sortedFavorites(
+                favorites: account.favorites, pinned: account.pinnedFavorites)
+            let moving = from.sorted().compactMap { list.indices.contains($0) ? list[$0] : nil }
+            for index in from.sorted(by: >) where list.indices.contains(index) {
+                list.remove(at: index)
+            }
+            let insertAt = min(max(to - from.filter { $0 < to }.count, 0), list.count)
+            list.insert(contentsOf: moving, at: insertAt)
+            account.favorites = list
+            // 拖动后置顶组仍保持在最前：按新顺序重排置顶名单
+            let pinnedSet = Set(account.pinnedFavorites)
+            account.pinnedFavorites = list.filter { pinnedSet.contains($0) }
+        }
+    }
+
+    /// v2.0 自选置顶/取消置顶（置顶自动加入自选）。
+    func togglePin(_ symbol: String) {
+        updateAccount { account in
+            if account.pinnedFavorites.contains(symbol) {
+                account.pinnedFavorites.removeAll { $0 == symbol }
+            } else {
+                if !account.favorites.contains(symbol) {
+                    account.favorites.append(symbol)
+                }
+                account.pinnedFavorites.insert(symbol, at: 0)
+            }
+        }
+    }
+
+    /// v2.0 最近看过（去重、最新在前、最多 12 个）。
+    func recordRecent(_ symbol: String) {
+        guard current != nil, !symbol.isEmpty else { return }
+        if current?.recentSymbols.first == symbol { return }
+        updateAccount {
+            $0.recentSymbols = TradingEngine.updatedRecents($0.recentSymbols, viewed: symbol)
+        }
+    }
+
+    /// v2.0 多账号切换：不退出当前账号，直接切到本机另一个账号（要验密码）。
+    func switchAccount(username: String, password: String) -> String? {
+        let name = username.trimmingCharacters(in: .whitespaces)
+        guard let account = accounts[name] else { return "账号不存在" }
+        if name == currentUsername { return "已经是这个账号" }
+        guard hash(password: password, salt: account.salt) == account.passwordHash else {
+            return "密码不对"
+        }
+        touchLastActive()
+        currentUsername = name
+        save()
+        return nil
+    }
+
+    var knownUsernames: [String] { accounts.keys.sorted() }
+
+    private var lastMoveCheck: Date = .distantPast
+    /// v2.0 涨跌提醒：自选+最近看过的币 24h 涨跌达到阈值发本地通知，
+    /// 同一币同一天只提醒一次（UserDefaults 记日期），60 秒检查一次。
+    func checkMoveAlerts(tickers: [String: Ticker]) {
+        guard let account = current, account.notifyMove else { return }
+        guard Date().timeIntervalSince(lastMoveCheck) >= 60 else { return }
+        lastMoveCheck = Date()
+        let watched = Set(account.favorites + account.recentSymbols
+            + account.contractPositions.map { $0.symbol })
+        let today = Self.todayKey()
+        for symbol in watched {
+            guard let ticker = tickers[symbol],
+                  TradingEngine.moveAlertTriggered(
+                    changePercent: ticker.changePercent,
+                    thresholdPercent: account.moveAlertPercent) else { continue }
+            let key = "tidex.moveAlert.\(account.username).\(symbol)"
+            if UserDefaults.standard.string(forKey: key) == today { continue }
+            UserDefaults.standard.set(today, forKey: key)
+            let direction = ticker.changePercent >= 0 ? "涨" : "跌"
+            Notifier.send(
+                title: "\(symbol) 24h\(direction) \(Fmt.pct(ticker.changePercent))",
+                body: "最新价 \(Fmt.price(ticker.price)) USDT，已达到你设的 \(String(format: "%.0f", account.moveAlertPercent))% 涨跌提醒。App 在后台时可能收不到。",
+                sound: account.notifySound, haptic: account.notifyHaptic)
+            toast = "\(symbol) 24h\(direction) \(Fmt.pct(ticker.changePercent))"
         }
     }
 
@@ -202,6 +275,7 @@ final class AppStore: ObservableObject {
         guard var account = current else { return }
         if let i = account.favorites.firstIndex(of: symbol) {
             account.favorites.remove(at: i)
+            account.pinnedFavorites.removeAll { $0 == symbol }
         } else {
             account.favorites.append(symbol)
         }
@@ -335,7 +409,7 @@ final class AppStore: ObservableObject {
     func cancelOrder(_ id: UUID) {
         guard var account = current,
               let i = account.orders.firstIndex(where: { $0.id == id }),
-              account.orders[i].status == .open else { return }
+              account.orders[i].status.isOpen else { return }
         let order = account.orders[i]
         unfreeze(&account, order: order)
         account.orders[i].status = .cancelled
@@ -435,6 +509,7 @@ final class AppStore: ObservableObject {
                             body: "\(order.symbol) \(kind)\(order.side == .buy ? "买入" : "卖出") @ \(Fmt.price(fillPrice))",
                             at: time)
         order.status = .filled
+        order.filledQuantity = order.quantity
         order.filledAt = time
         order.avgPrice = fillPrice
         order.frozenUSDT = 0
@@ -446,7 +521,7 @@ final class AppStore: ObservableObject {
     func onTick(prices: [String: Double], markPrices: [String: Double] = [:]) {
         guard var account = current, !prices.isEmpty else { return }
         var changed = false
-        for i in account.orders.indices where account.orders[i].status == .open {
+        for i in account.orders.indices where account.orders[i].status.isOpen {
             let order = account.orders[i]
             if let price = prices[order.symbol], price > 0, shouldFill(order: order, price: price) {
                 // 限价单按挂单价或更优价成交；止盈止损按触发后现价成交
@@ -515,7 +590,7 @@ final class AppStore: ObservableObject {
     func catchUpOffline(candlesBySymbol: [String: [Candle]]) {
         guard var account = current else { return }
         var changed = false
-        for i in account.orders.indices where account.orders[i].status == .open {
+        for i in account.orders.indices where account.orders[i].status.isOpen {
             let order = account.orders[i]
             guard let candles = candlesBySymbol[order.symbol] else { continue }
             for candle in candles where candle.time >= order.createdAt {
