@@ -24,8 +24,8 @@ struct SharePosterData: Equatable {
 struct SharePosterView: View {
     var data: SharePosterData
     private var directionColor: Color {
-        data.isLong ? Color(red: 0.13, green: 0.77, blue: 0.37)
-                    : Color(red: 0.93, green: 0.26, blue: 0.32)
+        data.isLong ? Color(red: 0.10, green: 0.72, blue: 0.38)
+                    : Color(red: 0.92, green: 0.20, blue: 0.28)
     }
     private var dateText: String {
         let f = DateFormatter()
@@ -39,135 +39,155 @@ struct SharePosterView: View {
         return (v < 0 ? "-" : "") + String(format: "%.2f%%", abs(v))
     }
 
+    // 参考图 558x437 比例逐项缩放：390x306
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Color.black
+            Color(red: 0.015, green: 0.02, blue: 0.02)
             bigArrow
-                .frame(width: 150, height: 150)
-                .padding(.trailing, 18).padding(.bottom, 14)
+                .frame(width: 132, height: 118)
+                .padding(.trailing, 16).padding(.bottom, 12)
             VStack(alignment: .leading, spacing: 0) {
-                // 顶行：左头像+名字+时间，右品牌
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 8) {
                     defaultAvatar
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 1) {
                         Text(data.username)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.system(size: 14.5, weight: .bold))
                             .foregroundStyle(.white).lineLimit(1)
                         Text(dateText)
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Color.white.opacity(0.55))
+                            .font(.system(size: 11))
+                            .foregroundStyle(Color.white.opacity(0.62))
                     }
                     Spacer()
-                    HStack(spacing: 3) {
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 17, weight: .heavy))
+                    HStack(spacing: 2) {
+                        // 参考图品牌位箭头标
+                        Canvas { c, sz in
+                            var path = Path()
+                            path.move(to: CGPoint(x: 1, y: sz.height * 0.55))
+                            path.addLine(to: CGPoint(x: sz.width * 0.55, y: sz.height * 0.55))
+                            path.addLine(to: CGPoint(x: sz.width * 0.55, y: sz.height * 0.18))
+                            path.addLine(to: CGPoint(x: sz.width, y: sz.height * 0.18))
+                            path.addLine(to: CGPoint(x: sz.width, y: sz.height))
+                            path.addLine(to: CGPoint(x: sz.width * 0.72, y: sz.height))
+                            path.addLine(to: CGPoint(x: sz.width * 0.72, y: sz.height * 0.48))
+                            path.addLine(to: CGPoint(x: sz.width * 0.30, y: sz.height * 0.88))
+                            path.addLine(to: CGPoint(x: 1, y: sz.height * 0.88))
+                            path.closeSubpath()
+                            c.fill(path, with: .color(.white))
+                        }
+                        .frame(width: 15, height: 15)
                         Text("TIDEX")
-                            .font(.system(size: 21, weight: .heavy))
+                            .font(.system(size: 19, weight: .heavy))
+                            .italic()
                     }
                     .foregroundStyle(.white)
+                    .padding(.top, 1)
                 }
-                // 币种行
-                HStack(spacing: 10) {
-                    CoinIconView(symbol: data.symbol, size: 34)
-                    VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 9) {
+                    CoinIconView(symbol: data.symbol, size: 27)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(data.symbol)
-                            .font(.system(size: 21, weight: .bold))
+                            .font(.system(size: 17.5, weight: .bold))
                             .foregroundStyle(.white).lineLimit(1)
-                        HStack(spacing: 7) {
-                            Text("永续").foregroundStyle(Color.white.opacity(0.65))
-                            Text("|").foregroundStyle(Color.white.opacity(0.35))
+                        HStack(spacing: 6) {
+                            Text("永續").foregroundStyle(Color.white.opacity(0.72))
+                            Text("|").foregroundStyle(Color.white.opacity(0.4))
                             Text(data.isLong ? "做多" : "做空")
                                 .foregroundStyle(directionColor)
-                            Text("|").foregroundStyle(Color.white.opacity(0.35))
+                            Text("|").foregroundStyle(Color.white.opacity(0.4))
                             Text("\(Int(data.leverage))x")
-                                .foregroundStyle(directionColor.opacity(0.85))
+                                .foregroundStyle(directionColor)
                         }
-                        .font(.system(size: 13.5, weight: .medium))
+                        .font(.system(size: 11.5, weight: .medium))
                     }
                 }
-                .padding(.top, 30)
-                // 收益率大字
+                .padding(.top, 24)
                 Text(roeText)
-                    .font(.system(size: 56, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 43, weight: .heavy).monospacedDigit())
                     .foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.55)
-                    .padding(.top, 20)
-                Spacer(minLength: 18)
-                // 底部开仓/平仓均价
+                    .padding(.top, 13)
+                Spacer(minLength: 10)
                 HStack(alignment: .bottom, spacing: 0) {
-                    priceCell("开仓均价", data.entryPrice)
-                    priceCell(data.isClosed ? "平仓均价" : "标记价", data.exitPrice)
+                    priceCell("開倉均價", data.entryPrice)
+                    priceCell(data.isClosed ? "平倉均價" : "標記價", data.exitPrice)
                     Spacer()
                 }
-                .frame(width: 225)
+                .frame(width: 205)
             }
-            .padding(22)
+            .padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 18)
         }
-        .frame(width: 390, height: 335)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(width: 390, height: 306)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func priceCell(_ title: String, _ value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 12.5))
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.system(size: 11))
                 .foregroundStyle(Color.white.opacity(0.55))
             Text(Fmt.price(value))
-                .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                .font(.system(size: 14, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 参考图默认头像：白底圆角方块 + 青色菱形 + 底部灰色弧形。
     private var defaultAvatar: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 9).fill(Color.white)
+            RoundedRectangle(cornerRadius: 6).fill(Color.white)
             VStack(spacing: 0) {
-                Rectangle().fill(Color.clear).frame(height: 7)
+                Rectangle().fill(Color.clear).frame(height: 4)
                 Image(systemName: "diamond.fill")
-                    .font(.system(size: 15))
+                    .font(.system(size: 10))
                     .foregroundStyle(Color(red: 0.05, green: 0.72, blue: 0.80))
                 Spacer()
                 Ellipse()
                     .fill(Color(red: 0.42, green: 0.45, blue: 0.50))
-                    .frame(width: 30, height: 16)
-                    .offset(y: 8)
+                    .frame(width: 22, height: 12)
+                    .offset(y: 6)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 9))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
         }
-        .frame(width: 42, height: 42)
+        .frame(width: 30, height: 30)
     }
 
-    /// 右下金属质感大箭头（↗），渐变填充模拟参考图立体箭头。
+    /// 右下金属立体大箭头：多面分色 + 青色反光边，照参考图形状
     private var bigArrow: some View {
         Canvas { context, size in
             let w = size.width, h = size.height
-            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-                CGPoint(x: x * w, y: y * h)
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            func poly(_ pts: [(CGFloat, CGFloat)], _ colors: [Color]) {
+                var path = Path()
+                path.move(to: p(pts[0].0, pts[0].1))
+                for pt in pts.dropFirst() { path.addLine(to: p(pt.0, pt.1)) }
+                path.closeSubpath()
+                context.fill(path, with: .linearGradient(
+                    Gradient(colors: colors), startPoint: p(0, 0), endPoint: p(1, 1)))
             }
-            var arrow = Path()
-            arrow.move(to: p(0.08, 0.92))
-            arrow.addLine(to: p(0.52, 0.48))
-            arrow.addLine(to: p(0.52, 0.78))
-            arrow.addLine(to: p(0.78, 0.78))
-            arrow.addLine(to: p(0.78, 0.22))
-            arrow.addLine(to: p(0.22, 0.22))
-            arrow.addLine(to: p(0.22, 0.48))
-            arrow.addLine(to: p(0.48, 0.48))
-            arrow.addLine(to: p(0.30, 0.66))
-            arrow.addLine(to: p(0.30, 0.92))
-            arrow.closeSubpath()
-            context.fill(arrow, with: .linearGradient(
-                Gradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.68),
-                                  Color(red: 0.16, green: 0.20, blue: 0.24),
-                                  Color(red: 0.35, green: 0.55, blue: 0.60)]),
-                startPoint: p(0, 0), endPoint: p(1, 1)))
+            // 箭头主体轮廓（斜杆+箭头）
+            // 顶部横面
+            poly([(0.34,0.18),(0.96,0.18),(0.96,0.34),(0.58,0.34),(0.34,0.42)],
+                 [Color(red:0.62,green:0.70,blue:0.74), Color(red:0.20,green:0.26,blue:0.30)])
+            // 右侧竖面
+            poly([(0.78,0.34),(0.96,0.34),(0.96,0.94),(0.78,0.94)],
+                 [Color(red:0.30,green:0.42,blue:0.46), Color(red:0.08,green:0.12,blue:0.14)])
+            // 斜杆正面
+            poly([(0.06,0.94),(0.58,0.34),(0.78,0.34),(0.78,0.58),(0.34,0.94)],
+                 [Color(red:0.48,green:0.58,blue:0.62), Color(red:0.14,green:0.20,blue:0.23)])
+            // 斜杆侧面（深色）
+            poly([(0.06,0.94),(0.34,0.94),(0.24,1.0),(0.02,1.0)],
+                 [Color(red:0.16,green:0.24,blue:0.27), Color(red:0.05,green:0.08,blue:0.10)])
+            // 内凹阴影
+            poly([(0.34,0.42),(0.58,0.34),(0.42,0.58),(0.34,0.58)],
+                 [Color(red:0.10,green:0.14,blue:0.16), Color(red:0.04,green:0.06,blue:0.07)])
+            // 青色反光边
             var edge = Path()
-            edge.move(to: p(0.22, 0.22))
-            edge.addLine(to: p(0.78, 0.22))
-            edge.addLine(to: p(0.78, 0.78))
-            context.stroke(edge, with: .color(Color.white.opacity(0.35)),
-                           style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+            edge.move(to: p(0.34,0.18)); edge.addLine(to: p(0.96,0.18)); edge.addLine(to: p(0.96,0.94))
+            context.stroke(edge, with: .color(Color(red:0.55,green:0.85,blue:0.88).opacity(0.75)),
+                           style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+            var edge2 = Path()
+            edge2.move(to: p(0.06,0.94)); edge2.addLine(to: p(0.58,0.34))
+            context.stroke(edge2, with: .color(Color.white.opacity(0.45)),
+                           style: StrokeStyle(lineWidth: 1.4, lineJoin: .round))
         }
     }
 }
