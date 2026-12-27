@@ -21,7 +21,7 @@ struct ContractTradeView: View {
         (account?.contractOrders ?? []).filter { $0.status.isOpen }
     }
     private var historyOrders: [ContractOrder] {
-        (account?.contractOrders ?? []).filter { $0!.status.isOpen }
+        (account?.contractOrders ?? []).filter { !$0.status.isOpen }
     }
     private var conditionalOrders: [ConditionalOrder] {
         (account?.conditionalOrders ?? []).filter { $0.status.isOpen }

@@ -175,6 +175,7 @@ struct SharePosterView: View {
 /// 分享图预览 + 系统分享（渲染成图片再调分享面板）。
 struct SharePosterSheet: View {
     var data: SharePosterData
+    @EnvironmentObject var coinInfo: CoinInfoStore
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage? = nil
     @State private var showShare = false
@@ -196,7 +197,7 @@ struct SharePosterSheet: View {
                     .padding(.vertical, 4)
             }
             Button {
-                renderAndShare()
+                Task { @MainActor in renderAndShare() }
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "square.and.arrow.up")
@@ -221,7 +222,10 @@ struct SharePosterSheet: View {
     }
 
     @MainActor private func renderAndShare() {
-        let renderer = ImageRenderer(content: SharePosterView(data: data))
+        // CoinIconView 要 coinInfo 环境对象，渲染时必须手动注入，
+        // 不然 ImageRenderer 里取不到会崩。
+        let renderer = ImageRenderer(
+            content: SharePosterView(data: data).environmentObject(coinInfo))
         renderer.scale = 3
         image = renderer.uiImage
         if image != nil {
@@ -257,7 +261,7 @@ struct OrderProgressView: View {
         case .filled: return .green
         case .partialFilled: return .orange
         case .open: return Theme.cyan
-        case .cancelled: return .secondary
+        case .cancelled: return Color.gray
         }
     }
     var body: some View {
@@ -335,30 +339,25 @@ struct AllocationPieView: View {
     }
 
     private var pie: some View {
+        // 环形图：粗描边圆弧拼占比，不用 blendMode 挖空
         Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
                 .insetBy(dx: 4, dy: 4)
+            let radius: CGFloat = rect.width / 2
             var start: Double = -90
             for (index, slice) in slices.enumerated() {
                 let sweep: Double = slice.fraction * 360
                 var path = Path()
-                path.move(to: CGPoint(x: rect.midX, y: rect.midY))
                 path.addArc(center: CGPoint(x: rect.midX, y: rect.midY),
-                            radius: rect.width / 2,
+                            radius: radius * 0.72,
                             startAngle: .degrees(start),
                             endAngle: .degrees(start + sweep),
                             clockwise: false)
-                path.closeSubpath()
-                context.fill(path, with: .color(
-                    Self.palette[index % Self.palette.count]))
+                context.stroke(path, with: .color(
+                    Self.palette[index % Self.palette.count]),
+                    style: StrokeStyle(lineWidth: radius * 0.56))
                 start += sweep
             }
-            // 挖空成环形图
-            let hole = rect.insetBy(dx: rect.width * 0.30,
-                                    dy: rect.height * 0.30)
-            context.blendMode = .destinationOut
-            context.fill(Path(ellipseIn: hole), with: .color(.black))
-            context.blendMode = .normal
         }
     }
 }

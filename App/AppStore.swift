@@ -283,7 +283,7 @@ final class AppStore: ObservableObject {
         save()
     }
 
-    static func todayKey() -> String {
+    nonisolated static func todayKey() -> String {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: Date())

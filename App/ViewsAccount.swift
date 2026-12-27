@@ -39,7 +39,7 @@ struct OrdersView: View {
     }
     private var historyOrders: [SpotOrder] {
         (account?.orders ?? []).filter { order in
-            order!.status.isOpen && symbolOK(order.symbol)
+            !order.status.isOpen && symbolOK(order.symbol)
                 && timeOK(order.createdAt)
                 && typeOK(typeName(order) + (order.side == .buy ? "买入" : "卖出"))
         }
@@ -59,7 +59,7 @@ struct OrdersView: View {
     }
     private var historyContractOrders: [ContractOrder] {
         (account?.contractOrders ?? []).filter { order in
-            order!.status.isOpen && symbolOK(order.symbol)
+            !order.status.isOpen && symbolOK(order.symbol)
                 && timeOK(order.createdAt)
                 && typeOK("限价" + (order.isLong ? "多" : "空"))
         }

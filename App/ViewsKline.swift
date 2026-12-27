@@ -137,7 +137,12 @@ struct KlineWebView: UIViewRepresentable {
             let type = body?["type"] as? String
             let crosshairText = body?["text"] as? String
             let drawingName = body?["name"] as? String
-            let drawingPoints = body?["points"] as? [[String: Any]]
+            // 先转成 Sendable 的 [[String: Double]] 再进 MainActor 任务
+            let drawingPoints: [[String: Double]]? =
+                (body?["points"] as? [[String: Any]])?.map {
+                    ["timestamp": ($0["timestamp"] as? NSNumber)?.doubleValue ?? 0,
+                     "value": ($0["value"] as? NSNumber)?.doubleValue ?? 0]
+                }
             Task { @MainActor in
                 if type == "crosshair" {
                     self.onCrosshair?(crosshairText ?? "")
@@ -268,16 +273,12 @@ struct KlineWebView: UIViewRepresentable {
         private func drawingsKey(_ symbol: String) -> String {
             "tidex.kline.drawings.\(symbol)"
         }
-        private func saveDrawing(name: String, points: [[String: Any]]) {
+        private func saveDrawing(name: String, points: [[String: Double]]) {
             guard !currentSymbol.isEmpty, !points.isEmpty else { return }
             let key = drawingsKey(currentSymbol)
             var items = UserDefaults.standard.array(forKey: key)
                 as? [[String: Any]] ?? []
-            let cleanPoints: [[String: Any]] = points.map {
-                ["timestamp": ($0["timestamp"] as? NSNumber)?.doubleValue ?? 0,
-                 "value": ($0["value"] as? NSNumber)?.doubleValue ?? 0]
-            }
-            items.append(["name": name, "points": cleanPoints])
+            items.append(["name": name, "points": points])
             UserDefaults.standard.set(Array(items.suffix(30)), forKey: key)
         }
         private func clearSavedDrawings() {
@@ -290,7 +291,8 @@ struct KlineWebView: UIViewRepresentable {
             guard let data = try? JSONSerialization.data(withJSONObject: items),
                   let json = String(data: data, encoding: .utf8) else { return }
             // 延迟一帧等 setData 生效，坐标按时间戳对齐与周期无关
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 350_000_000)
                 self?.run("window.tidex.restoreDrawings(\(json))")
             }
         }
