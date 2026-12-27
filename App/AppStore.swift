@@ -264,14 +264,14 @@ final class AppStore: ObservableObject {
         if quantity <= 0 { return "数量要大于 0" }
         if quantity > available + 0.00000001 { return "可用持仓不足" }
         // 数量自动按步进向下取整，不拦截能卖的单
-        let quantity: Double = TradingEngine.floorToStep(
+        let sellQuantity: Double = TradingEngine.floorToStep(
             quantity, step: filter?.stepSize ?? 0)
         if let error = TradingEngine.validateOrder(
-            price: nil, quantity: quantity, notional: nil, filter: filter) {
+            price: nil, quantity: sellQuantity, notional: nil, filter: filter) {
             return error
         }
         guard let fill = TradingEngine.marketSellPartial(
-            quantity: quantity, bids: bids, feeRate: account.spotTakerRate) else {
+            quantity: sellQuantity, bids: bids, feeRate: account.spotTakerRate) else {
             return bids.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小数量"
         }
         let avgCost: Double = account.holdings[symbol]?.avgCost ?? fill.avgPrice
@@ -300,11 +300,11 @@ final class AppStore: ObservableObject {
                           filter: SymbolFilter? = nil) -> String? {
         guard var account = current else { return "未登录" }
         if price <= 0 { return "价格要大于 0" }
-        let quantity: Double = side == .sell
+        let orderQuantity: Double = side == .sell
             ? TradingEngine.floorToStep(quantity, step: filter?.stepSize ?? 0)
             : quantity
         let checkQty: Double = side == .buy
-            ? amountUSDT * (1 - account.spotMakerRate) / price : quantity
+            ? amountUSDT * (1 - account.spotMakerRate) / price : orderQuantity
         let checkNotional: Double = side == .buy ? amountUSDT : quantity * price
         if let error = TradingEngine.validateOrder(
             price: price, quantity: checkQty > 0 ? checkQty : nil,
@@ -320,11 +320,11 @@ final class AppStore: ObservableObject {
             order.quantity = amountUSDT * (1 - account.spotMakerRate) / price
         } else {
             let available = account.holdings[symbol]?.available ?? 0
-            if quantity <= 0 { return "数量要大于 0" }
-            if quantity > available + 0.00000001 { return "可用持仓不足" }
-            account.holdings[symbol]?.frozenQuantity += quantity
-            order.frozenQty = quantity
-            order.quantity = quantity
+            if orderQuantity <= 0 { return "数量要大于 0" }
+            if orderQuantity > available + 0.00000001 { return "可用持仓不足" }
+            account.holdings[symbol]?.frozenQuantity += orderQuantity
+            order.frozenQty = orderQuantity
+            order.quantity = orderQuantity
         }
         account.orders.insert(order, at: 0)
         accounts[account.username] = account

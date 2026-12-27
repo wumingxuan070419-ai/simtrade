@@ -279,28 +279,28 @@ extension AppStore {
     func estimatedLiquidationPrice(position: ContractPosition,
                                    prices: [String: Double]) -> Double {
         // 永远用账户里的最新仓位重算，避免追加保证金后卡片/K线拿旧快照。
-        let position: ContractPosition = current?.contractPositions
+        let livePosition: ContractPosition = current?.contractPositions
             .first(where: { $0.id == position.id }) ?? position
-        if position.marginMode == .isolated {
+        if livePosition.marginMode == .isolated {
             return TradingEngine.isolatedLiquidationPrice(
-                isLong: position.isLong, entryPrice: position.entryPrice,
-                quantity: position.quantity, margin: position.margin)
+                isLong: livePosition.isLong, entryPrice: livePosition.entryPrice,
+                quantity: livePosition.quantity, margin: livePosition.margin)
         }
         guard let account = current else { return 0 }
-        let mark: Double = prices[position.symbol] ?? position.entryPrice
+        let mark: Double = prices[livePosition.symbol] ?? livePosition.entryPrice
         let pnl: Double = TradingEngine.contractPnL(
-            isLong: position.isLong, entryPrice: position.entryPrice,
-            markPrice: mark, quantity: position.quantity)
+            isLong: livePosition.isLong, entryPrice: livePosition.entryPrice,
+            markPrice: mark, quantity: livePosition.quantity)
         let equityBase: Double = account.contractEquity(prices: prices) - pnl
         var otherValue: Double = 0
         for other in account.contractPositions
-        where other.marginMode == .cross && other.id != position.id {
+        where other.marginMode == .cross && other.id != livePosition.id {
             let otherPrice: Double = prices[other.symbol] ?? other.entryPrice
             otherValue += other.quantity * otherPrice
         }
         return TradingEngine.crossLiquidationPrice(
-            isLong: position.isLong, entryPrice: position.entryPrice,
-            quantity: position.quantity, equityBase: equityBase,
+            isLong: livePosition.isLong, entryPrice: livePosition.entryPrice,
+            quantity: livePosition.quantity, equityBase: equityBase,
             otherCrossPositionValue: otherValue)
     }
 

@@ -891,6 +891,10 @@ struct CloseSheet: View {
     @State private var showConfirm = false
     @State private var noteText = ""
     @ObservedObject private var futures = FuturesStore.shared
+    private var live: ContractPosition {
+        appStore.current?.contractPositions.first(where: { $0.id == position.id })
+            ?? position
+    }
     private var mark: Double {
         futures.markInfo(for: live.symbol)?.markPrice
             ?? market.prices[live.symbol] ?? live.entryPrice
