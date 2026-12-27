@@ -35,6 +35,7 @@ struct EquityChartView: View {
     var points: [EquityPoint]
     var redUp: Bool
     var height: CGFloat = 110
+    var signedAxis: Bool = false // 盈亏曲线数值带正负号，总资产不带
     @State private var selected: Int? = nil
 
     private var pnl: Double {
@@ -85,21 +86,40 @@ struct EquityChartView: View {
         }
     }
 
-    private func coordinates(size: CGSize) -> [CGPoint] {
+    // 绘图区给右侧数值轴和底部时间轴留位置
+    private var axisRightInset: CGFloat { 52 }
+    private var axisBottomInset: CGFloat { 18 }
+
+    private func valueRange() -> (lo: Double, hi: Double) {
         let values = points.map { $0.equity }
-        guard let minV = values.min(), let maxV = values.max() else { return [] }
+        let minV = values.min() ?? 0
+        let maxV = values.max() ?? 0
         let span: Double = max(maxV - minV, max(abs(maxV) * 0.001, 0.01))
         let pad: Double = span * 0.12
-        let lo: Double = minV - pad
-        let hi: Double = maxV + pad
+        return (minV - pad, maxV + pad)
+    }
+
+    private func coordinates(size: CGSize) -> [CGPoint] {
+        guard points.count > 1 else { return [] }
+        let range = valueRange()
+        let plotW = max(size.width - axisRightInset, 10)
+        let plotH = max(size.height - axisBottomInset, 10)
         let t0 = points.first?.time.timeIntervalSince1970 ?? 0
         let t1 = points.last?.time.timeIntervalSince1970 ?? t0
         let tSpan: Double = max(t1 - t0, 1)
         return points.map { point in
-            let x = size.width * CGFloat((point.time.timeIntervalSince1970 - t0) / tSpan)
-            let y = size.height * CGFloat(1.0 - (point.equity - lo) / (hi - lo))
+            let x = plotW * CGFloat((point.time.timeIntervalSince1970 - t0) / tSpan)
+            let y = plotH * CGFloat(1.0 - (point.equity - range.lo) / (range.hi - range.lo))
             return CGPoint(x: x, y: y)
         }
+    }
+
+    private func axisTimeLabel(_ date: Date) -> String {
+        let f = DateFormatter()
+        let span = (points.last?.time.timeIntervalSince1970 ?? 0)
+            - (points.first?.time.timeIntervalSince1970 ?? 0)
+        f.dateFormat = span > 2 * 24 * 3600 ? "M/d" : "M/d HH:mm"
+        return f.string(from: date)
     }
 
     private func smoothPath(_ pts: [CGPoint]) -> Path {
@@ -129,21 +149,55 @@ struct EquityChartView: View {
     private func draw(context: GraphicsContext, size: CGSize) {
         let pts = coordinates(size: size)
         guard pts.count > 1, let first = pts.first, let last = pts.last else { return }
+        let plotW = max(size.width - axisRightInset, 10)
+        let plotH = max(size.height - axisBottomInset, 10)
+        // 数值轴：网格线 + 右侧刻度值
+        let range = valueRange()
+        for i in 0...3 {
+            let gy = plotH * CGFloat(i) / 3
+            var grid = Path()
+            grid.move(to: CGPoint(x: 0, y: gy))
+            grid.addLine(to: CGPoint(x: plotW, y: gy))
+            context.stroke(grid, with: .color(.primary.opacity(0.08)), lineWidth: 0.5)
+            let value = range.hi - (range.hi - range.lo) * Double(i) / 3
+            context.draw(
+                Text(signedAxis && value >= 0 ? "+\(Fmt.money(value))" : Fmt.money(value))
+                    .font(.system(size: 9).monospacedDigit())
+                    .foregroundColor(.secondary),
+                at: CGPoint(x: plotW + axisRightInset / 2, y: gy))
+        }
+        // 时间轴：起 / 中 / 止
+        if let firstPoint = points.first, let lastPoint = points.last {
+            let midTime = Date(timeIntervalSince1970:
+                (firstPoint.time.timeIntervalSince1970
+                 + lastPoint.time.timeIntervalSince1970) / 2)
+            let labels: [(String, CGFloat)] = [
+                (axisTimeLabel(firstPoint.time), 26),
+                (axisTimeLabel(midTime), plotW / 2),
+                (axisTimeLabel(lastPoint.time), max(plotW - 26, 26))
+            ]
+            for (text, x) in labels {
+                context.draw(
+                    Text(text).font(.system(size: 9).monospacedDigit())
+                        .foregroundColor(.secondary),
+                    at: CGPoint(x: x, y: plotH + axisBottomInset / 2 + 1))
+            }
+        }
         let line = smoothPath(pts)
         var fill = line
-        fill.addLine(to: CGPoint(x: last.x, y: size.height))
-        fill.addLine(to: CGPoint(x: first.x, y: size.height))
+        fill.addLine(to: CGPoint(x: last.x, y: plotH))
+        fill.addLine(to: CGPoint(x: first.x, y: plotH))
         fill.closeSubpath()
         context.fill(fill, with: .linearGradient(
             Gradient(colors: [color.opacity(0.32), color.opacity(0.02)]),
             startPoint: CGPoint(x: 0, y: 0),
-            endPoint: CGPoint(x: 0, y: size.height)))
+            endPoint: CGPoint(x: 0, y: plotH)))
         context.stroke(line, with: .color(color), lineWidth: 2)
         if let selected, pts.indices.contains(selected) {
             let p = pts[selected]
             var guide = Path()
             guide.move(to: CGPoint(x: p.x, y: 0))
-            guide.addLine(to: CGPoint(x: p.x, y: size.height))
+            guide.addLine(to: CGPoint(x: p.x, y: plotH))
             context.stroke(guide, with: .color(.secondary.opacity(0.5)),
                            style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)),
@@ -236,7 +290,7 @@ struct PnLAnalysisView: View {
                         .font(.system(size: 26, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(totalPnL, redUp: redUp))
                     EquityRangePicker(range: $range)
-                    EquityChartView(points: cumulativePoints, redUp: redUp, height: 150)
+                    EquityChartView(points: cumulativePoints, redUp: redUp, height: 150, signedAxis: true)
                     Text("数据来自本账号真实成交与行情记录；App 没打开的时段按持仓币种历史K线补算，补不了的留空，不编造。")
                         .font(.caption2).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

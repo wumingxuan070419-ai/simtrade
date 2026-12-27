@@ -11,16 +11,16 @@ struct DetailView: View {
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
 
-    var positionLines: [(price: Double, label: String, color: Color)] {
+    var positionLines: [(price: Double, label: String, color: String)] {
         guard let account = appStore.current else { return [] }
-        var lines: [(Double, String, Color)] = []
+        var lines: [(Double, String, String)] = []
         for position in account.contractPositions where position.symbol == market.detailSymbol {
-            lines.append((position.entryPrice, "开仓", .cyan))
+            lines.append((position.entryPrice, "开仓", "#22d3ee"))
             let liq = appStore.estimatedLiquidationPrice(position: position,
                                                          prices: market.prices)
-            if liq > 0 { lines.append((liq, "强平", .orange)) }
-            if let tp = position.takeProfit { lines.append((tp, "止盈", .green)) }
-            if let sl = position.stopLoss { lines.append((sl, "止损", .red)) }
+            if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
+            if let tp = position.takeProfit { lines.append((tp, "止盈", "#2ebd85")) }
+            if let sl = position.stopLoss { lines.append((sl, "止损", "#f6465d")) }
         }
         return lines
     }
@@ -45,9 +45,18 @@ struct DetailView: View {
                     } else {
                         priceHeader
                         intervalPicker
-                        CandleChartView(candles: market.candles, redUp: redUp, positionLines: positionLines)
-                            .frame(height: 260)
-                            .padding(8)
+                        KlineWebView(poolID: "detail",
+                                     symbol: market.detailSymbol,
+                                     interval: market.candleInterval,
+                                     candles: market.candles,
+                                     redUp: redUp,
+                                     dark: (appStore.current?.appearance ?? "dark") != "light",
+                                     mainIndicator: "MA",
+                                     subIndicators: ["VOL"],
+                                     positionLines: positionLines,
+                                     onNeedMore: { await market.loadMoreCandlesForChart() })
+                            .frame(height: 280)
+                            .padding(4)
                             .solidCard(cornerRadius: 14)
                         TradePanelView()
                         depthAndTrades
@@ -84,8 +93,8 @@ struct DetailView: View {
                     showSymbolPicker = false
                 }
             }
-            .sheet(isPresented: $showKline) {
-                KlineSheetView()
+            .fullScreenCover(isPresented: $showKline) {
+                KlineFullView()
             }
         }
     }
@@ -160,15 +169,28 @@ struct DetailView: View {
     }
 
     private var intervalPicker: some View {
-        Picker("周期", selection: Binding(
-            get: { market.candleInterval },
-            set: { market.setInterval($0) }
-        )) {
-            ForEach(["1m", "15m", "1h", "4h", "1d"], id: \.self) { interval in
-                Text(interval).tag(interval)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"], id: \.self) { interval in
+                    Button {
+                        market.setInterval(interval)
+                        Haptics.tap()
+                    } label: {
+                        Text(interval)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(market.candleInterval == interval
+                                        ? Color.cyan.opacity(0.22)
+                                        : Color.primary.opacity(0.06),
+                                        in: Capsule())
+                            .foregroundStyle(market.candleInterval == interval
+                                             ? Color.cyan : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
-        .pickerStyle(.segmented)
     }
 
     private var depthAndTrades: some View {
@@ -237,245 +259,6 @@ struct DetailView: View {
             }
         }
         .frame(height: 18)
-    }
-}
-
-// MARK: - 全屏 K 线页
-
-struct KlineSheetView: View {
-    @EnvironmentObject var appStore: AppStore
-    @EnvironmentObject var market: MarketStore
-    @Environment(\.dismiss) private var dismiss
-    private var ticker: Ticker? { market.tickers[market.detailSymbol] }
-    private var redUp: Bool { appStore.current?.redUp ?? true }
-
-    private var positionLines: [(price: Double, label: String, color: Color)] {
-        guard let account = appStore.current else { return [] }
-        var lines: [(Double, String, Color)] = []
-        for position in account.contractPositions where position.symbol == market.detailSymbol {
-            lines.append((position.entryPrice, "开仓", .cyan))
-            let liq = appStore.estimatedLiquidationPrice(position: position,
-                                                         prices: market.prices)
-            if liq > 0 { lines.append((liq, "强平", .orange)) }
-            if let tp = position.takeProfit { lines.append((tp, "止盈", .green)) }
-            if let sl = position.stopLoss { lines.append((sl, "止损", .red)) }
-        }
-        return lines
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 10) {
-                        CoinIconView(symbol: market.detailSymbol, size: 30)
-                        PriceText(value: ticker?.price ?? 0,
-                                  flashDirection: market.flash[market.detailSymbol] ?? 0,
-                                  redUp: redUp,
-                                  font: .system(size: 24, weight: .bold).monospacedDigit())
-                        Text(Fmt.pct(ticker?.changePercent ?? 0))
-                            .font(UI.num)
-                            .foregroundStyle(Theme.changeColor(
-                                ticker?.changePercent ?? 0, redUp: redUp))
-                        Spacer()
-                    }
-                    Picker("周期", selection: Binding(
-                        get: { market.candleInterval },
-                        set: { market.setInterval($0) }
-                    )) {
-                        ForEach(["1m", "15m", "1h", "4h", "1d"], id: \.self) { interval in
-                            Text(interval).tag(interval)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    CandleChartView(candles: market.candles, redUp: redUp, positionLines: positionLines)
-                        .frame(height: 430)
-                        .padding(8)
-                        .solidCard(cornerRadius: 14)
-                    if let ticker {
-                        HStack(spacing: 14) {
-                            stat("24h高", Fmt.price(ticker.high))
-                            stat("24h低", Fmt.price(ticker.low))
-                            stat("24h量", Fmt.compact(ticker.quoteVolume))
-                        }
-                    }
-                }
-                .padding(11)
-            }
-            .navigationTitle("\(ticker?.base ?? "")/USDT K线")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关闭") { dismiss() }
-                }
-            }
-        }
-        .presentationDetents([.large])
-    }
-
-    private func stat(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(UI.numSmall).noWrap()
-        }
-    }
-}
-
-// MARK: - K 线图：缩放 + 十字光标 + MA + 成交量
-
-struct CandleChartView: View {
-    var candles: [Candle]
-    var redUp: Bool
-    var positionLines: [(price: Double, label: String, color: Color)] = []
-    @State private var visibleCount: Double = 90
-    @State private var crosshairIndex: Int? = nil
-    @State private var lastScale: Double = 1
-
-    private var visible: [Candle] {
-        Array(candles.suffix(max(10, min(Int(visibleCount), candles.count))))
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let index = crosshairIndex, visible.indices.contains(index) {
-                let c = visible[index]
-                Text("\(Fmt.day(c.time))  开 \(Fmt.price(c.open))  高 \(Fmt.price(c.high))  低 \(Fmt.price(c.low))  收 \(Fmt.price(c.close))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            } else {
-                Text("双指缩放 · 长按拖动看十字光标 · 黄线 MA7 紫线 MA25")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            GeometryReader { geo in
-                Canvas { context, size in
-                    draw(context: context, size: size)
-                }
-                .gesture(
-                    // 长按 0.35 秒才出十字光标；普通上下滑动交给页面滚动
-                    LongPressGesture(minimumDuration: 0.35)
-                        .sequenced(before: DragGesture(minimumDistance: 0))
-                        .onChanged { value in
-                            guard case .second(true, let drag?) = value, !visible.isEmpty else { return }
-                            let ratio = drag.location.x / max(geo.size.width, 1)
-                            let index = Int(ratio * CGFloat(visible.count))
-                            crosshairIndex = min(max(index, 0), visible.count - 1)
-                        }
-                        .onEnded { _ in crosshairIndex = nil }
-                )
-                .simultaneousGesture(
-                    MagnificationGesture()
-                        .onChanged { scale in
-                            let delta = scale / lastScale
-                            lastScale = scale
-                            visibleCount = min(max(visibleCount / delta, 20), 500)
-                        }
-                        .onEnded { _ in lastScale = 1 }
-                )
-            }
-        }
-    }
-
-    private func movingAverage(_ period: Int) -> [Double?] {
-        candles.indices.map { i in
-            guard i >= period - 1 else { return nil }
-            let slice = candles[(i - period + 1)...i]
-            return slice.reduce(0) { $0 + $1.close } / Double(period)
-        }
-    }
-
-    private func draw(context: GraphicsContext, size: CGSize) {
-        let data = visible
-        guard data.count > 1 else {
-            context.draw(Text("K线加载中…").font(.caption).foregroundColor(.secondary),
-                         at: CGPoint(x: size.width / 2, y: size.height / 2))
-            return
-        }
-        let priceHeight = size.height * 0.80
-        let volumeTop = size.height * 0.84
-        let volumeHeight = size.height * 0.16
-        var minPrice = data.map { $0.low }.min() ?? 0
-        var maxPrice = data.map { $0.high }.max() ?? 1
-        for line in positionLines where line.price > 0 {
-            minPrice = min(minPrice, line.price)
-            maxPrice = max(maxPrice, line.price)
-        }
-        let range = max(maxPrice - minPrice, 0.00000001)
-        let maxVolume = max(data.map { $0.volume }.max() ?? 1, 0.00000001)
-        let step = size.width / CGFloat(data.count)
-        let bodyWidth = max(step * 0.65, 1)
-
-        func y(_ price: Double) -> CGFloat {
-            priceHeight - CGFloat((price - minPrice) / range) * priceHeight
-        }
-        // 网格
-        for i in 0...4 {
-            let gy = priceHeight * CGFloat(i) / 4
-            var line = Path()
-            line.move(to: CGPoint(x: 0, y: gy))
-            line.addLine(to: CGPoint(x: size.width, y: gy))
-            context.stroke(line, with: .color(.primary.opacity(0.08)), lineWidth: 0.5)
-            let price = maxPrice - range * Double(i) / 4
-            context.draw(Text(Fmt.price(price)).font(.caption2).foregroundColor(.secondary),
-                         at: CGPoint(x: size.width - 34, y: gy + 7))
-        }
-        // 蜡烛 + 成交量
-        for (i, candle) in data.enumerated() {
-            let x = step * CGFloat(i) + step / 2
-            let isUp = candle.close >= candle.open
-            let color = isUp ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
-            var wick = Path()
-            wick.move(to: CGPoint(x: x, y: y(candle.high)))
-            wick.addLine(to: CGPoint(x: x, y: y(candle.low)))
-            context.stroke(wick, with: .color(color), lineWidth: 1)
-            let top = y(max(candle.open, candle.close))
-            let bottom = y(min(candle.open, candle.close))
-            let rect = CGRect(x: x - bodyWidth / 2, y: top,
-                              width: bodyWidth, height: max(bottom - top, 1))
-            context.fill(Path(rect), with: .color(color))
-            let vh = CGFloat(candle.volume / maxVolume) * volumeHeight
-            let vRect = CGRect(x: x - bodyWidth / 2, y: volumeTop + volumeHeight - vh,
-                               width: bodyWidth, height: vh)
-            context.fill(Path(vRect), with: .color(color.opacity(0.45)))
-        }
-        // MA7 / MA25
-        let offset = candles.count - data.count
-        for (period, color) in [(7, Color.yellow), (25, Color.purple)] {
-            let ma = movingAverage(period)
-            var path = Path()
-            var started = false
-            for i in data.indices {
-                guard let value = ma[offset + i] else { continue }
-                let point = CGPoint(x: step * CGFloat(i) + step / 2, y: y(value))
-                if started { path.addLine(to: point) }
-                else { path.move(to: point); started = true }
-            }
-            context.stroke(path, with: .color(color.opacity(0.9)), lineWidth: 1.2)
-        }
-        // 持仓线：开仓/强平/止盈/止损
-        for item in positionLines where item.price > 0 {
-            let ly = y(item.price)
-            guard ly >= 0, ly <= priceHeight else { continue }
-            var line = Path()
-            line.move(to: CGPoint(x: 0, y: ly))
-            line.addLine(to: CGPoint(x: size.width, y: ly))
-            context.stroke(line, with: .color(item.color.opacity(0.9)),
-                           style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
-            context.draw(Text("\(item.label) \(Fmt.price(item.price))")
-                            .font(.caption2.bold()).foregroundColor(item.color),
-                         at: CGPoint(x: 42, y: ly - 7))
-        }
-        // 十字光标
-        if let index = crosshairIndex, data.indices.contains(index) {
-            let x = step * CGFloat(index) + step / 2
-            var line = Path()
-            line.move(to: CGPoint(x: x, y: 0))
-            line.addLine(to: CGPoint(x: x, y: size.height))
-            context.stroke(line, with: .color(.primary.opacity(0.5)),
-                           style: StrokeStyle(lineWidth: 0.8, dash: [4, 3]))
-        }
     }
 }
 

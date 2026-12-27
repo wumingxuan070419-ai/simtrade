@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct SimTradeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appStore = AppStore()
     @StateObject private var market = MarketStore()
     @StateObject private var coinInfo = CoinInfoStore()
@@ -44,6 +45,7 @@ struct RootView: View {
         }
         .preferredColorScheme(colorScheme)
         .onAppear {
+            KlineWebViewPool.prewarm()
             market.start()
             coinInfo.start()
             let store = appStore

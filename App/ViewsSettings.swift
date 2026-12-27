@@ -6,6 +6,7 @@ import LocalAuthentication
 struct SettingsView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var coinInfo: CoinInfoStore
+    @ObservedObject var endpoints = EndpointManager.shared
     @Environment(\.dismiss) private var dismiss
     @State private var feeText = ""
     @State private var oldPassword = ""
@@ -29,6 +30,7 @@ struct SettingsView: View {
             securitySection
             tradingSection
             notifySection
+            networkSection
             appearanceSection
             otherSection
             logoutSection
@@ -192,6 +194,49 @@ struct SettingsView: View {
             Text("提醒靠 App 前台行情检查触发，App 在后台时行情连接会断，可能收不到。")
                 .font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    @ViewBuilder private var networkSection: some View {
+        Section("网络线路") {
+            LabeledContent("WebSocket", value: latencyText(
+                name: endpoints.wsName, latencyMs: endpoints.wsLatencyMs))
+            LabeledContent("REST", value: latencyText(
+                name: endpoints.restName, latencyMs: endpoints.restLatencyMs))
+            Picker("WebSocket 线路", selection: Binding(
+                get: { endpoints.wsManual },
+                set: { endpoints.setManualWS($0) }
+            )) {
+                Text("自动（测速选最快）").tag("auto")
+                ForEach(EndpointManager.wsCandidates.map { $0.name }, id: \.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            Picker("REST 线路", selection: Binding(
+                get: { endpoints.restManual },
+                set: { endpoints.setManualREST($0) }
+            )) {
+                Text("自动（测速选最快）").tag("auto")
+                ForEach(EndpointManager.restCandidates.map { $0.name }, id: \.self) { name in
+                    Text(name).tag(name)
+                }
+            }
+            Button(endpoints.measuring ? "测速中…" : "重新测速") {
+                endpoints.remeasure()
+            }
+            .disabled(endpoints.measuring)
+            if endpoints.allDown {
+                Text("全部线路连不上，请检查网络")
+                    .font(.caption.bold())
+                    .foregroundStyle(.red)
+            }
+            Text("只用币安官方公开地址。启动时自动测速选最快线路，3 秒超时自动切换；手动选定后不自动切换（REST 请求失败仍会试其他线路兜底）。")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func latencyText(name: String, latencyMs: Double?) -> String {
+        guard let latencyMs else { return "\(name) · 未测" }
+        return "\(name) · \(Int(latencyMs.rounded()))ms"
     }
 
     @ViewBuilder private var appearanceSection: some View {

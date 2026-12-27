@@ -266,6 +266,7 @@ struct OrdersView: View {
 struct AssetsView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
+    @State private var equityRange: EquityRange = .week
 
     private var account: UserAccount? { appStore.current }
     private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
@@ -296,11 +297,15 @@ struct AssetsView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 14)
-                .padding(.top, 8)
+                .padding(.top, 4)
                 .padding(.bottom, 120)
             }
-            .navigationTitle("资产")
+            .background(Color(.systemBackground).ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("资产").font(.system(size: 20, weight: .bold))
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         SettingsView()
@@ -378,17 +383,21 @@ struct AssetsView: View {
 
     private var equityChart: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("盈亏曲线").font(UI.bodyBold)
-            let points = account?.equityHistory ?? []
-            if points.count > 1 {
-                Sparkline(values: points.map { $0.equity },
-                          color: Theme.changeColor(totalPnL, redUp: account?.redUp ?? true))
-                    .frame(height: 90)
-            } else {
-                Text("交易一段时间后这里会画出资产变化")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .frame(height: 40)
+            HStack {
+                Text("盈亏曲线").font(UI.bodyBold)
+                Spacer()
+                Text("\(totalPnL >= 0 ? "+" : "")\(Fmt.money(totalPnL))")
+                    .font(UI.num)
+                    .foregroundStyle(Theme.changeColor(totalPnL,
+                                                       redUp: account?.redUp ?? true))
             }
+            EquityRangePicker(range: $equityRange)
+            EquityChartView(
+                points: equityPoints(in: account?.equityHistory ?? [],
+                                     range: equityRange)
+                    .map { EquityPoint(time: $0.time, equity: $0.equity - 10_000.0) },
+                redUp: account?.redUp ?? true,
+                height: 140, signedAxis: true)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

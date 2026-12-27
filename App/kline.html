@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TIDEX K线</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #chart { width: 100%; height: 100%; }
+</style>
+<script src="klinecharts.min.js"></script>
+</head>
+<body>
+<div id="chart"></div>
+<script>
+(function () {
+  var chart = null;
+  var mainIndicator = '';
+  var subPanes = {};       // name -> paneId
+  var drawingIds = [];
+  var positionLineIds = [];
+  var needMoreSent = false;
+
+  function post(type, payload) {
+    try {
+      window.webkit.messageHandlers.tidex.postMessage(
+        Object.assign({ type: type }, payload || {}));
+    } catch (e) { /* 原生侧未就绪时忽略 */ }
+  }
+
+  function styles(redUp, dark) {
+    var up = redUp ? '#f6465d' : '#2ebd85';
+    var down = redUp ? '#2ebd85' : '#f6465d';
+    var text = dark ? '#9aa4b2' : '#5e6673';
+    var grid = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    return {
+      grid: {
+        horizontal: { color: grid },
+        vertical: { color: grid }
+      },
+      candle: {
+        bar: {
+          upColor: up, downColor: down, noChangeColor: '#888888',
+          upBorderColor: up, downBorderColor: down, noChangeBorderColor: '#888888',
+          upWickColor: up, downWickColor: down, noChangeWickColor: '#888888'
+        },
+        priceMark: {
+          last: { upColor: up, downColor: down, noChangeColor: '#888888' }
+        },
+        tooltip: {
+          text: { color: text }
+        }
+      },
+      indicator: {
+        tooltip: { text: { color: text } }
+      },
+      xAxis: {
+        axisLine: { color: grid },
+        tickText: { color: text },
+        tickLine: { color: grid }
+      },
+      yAxis: {
+        axisLine: { color: grid },
+        tickText: { color: text },
+        tickLine: { color: grid }
+      },
+      separator: { color: grid },
+      crosshair: {
+        horizontal: { line: { color: text }, text: { backgroundColor: '#363c4e' } },
+        vertical: { line: { color: text }, text: { backgroundColor: '#363c4e' } }
+      }
+    };
+  }
+
+  window.tidex = {
+    init: function (redUp, dark) {
+      if (chart) { chart.setStyles(styles(redUp, dark)); return; }
+      chart = klinecharts.init('chart', {
+        locale: 'zh-CN',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        styles: styles(redUp, dark)
+      });
+      chart.setOffsetRightDistance(12);
+      chart.subscribeAction('onVisibleRangeChange', function (range) {
+        if (range && range.from <= 3 && !needMoreSent) {
+          needMoreSent = true;
+          post('needMore');
+        }
+      });
+      post('ready');
+    },
+    setData: function (data) {
+      if (!chart) return;
+      needMoreSent = false;
+      chart.applyNewData(data);
+    },
+    update: function (candle) {
+      if (!chart) return;
+      chart.updateData(candle);
+    },
+    moreData: function (data, more) {
+      if (!chart) return;
+      chart.applyMoreData(data, more);
+      if (more) { needMoreSent = false; }
+    },
+    setPrecision: function (pricePrecision) {
+      if (!chart) return;
+      chart.setPriceVolumePrecision(pricePrecision, 2);
+    },
+    setMainIndicator: function (name) {
+      if (!chart || name === mainIndicator) return;
+      if (mainIndicator) {
+        chart.removeIndicator('candle_pane', mainIndicator);
+      }
+      mainIndicator = name || '';
+      if (mainIndicator) {
+        chart.createIndicator(mainIndicator, false, { id: 'candle_pane' });
+      }
+    },
+    setSubIndicators: function (names) {
+      if (!chart) return;
+      var wanted = {};
+      names.forEach(function (name) { wanted[name] = true; });
+      Object.keys(subPanes).forEach(function (name) {
+        if (!wanted[name]) {
+          chart.removeIndicator(subPanes[name], name);
+          delete subPanes[name];
+        }
+      });
+      names.forEach(function (name) {
+        if (!subPanes[name]) {
+          var paneId = chart.createIndicator(name, false, { height: 72 });
+          if (paneId) { subPanes[name] = paneId; }
+        }
+      });
+    },
+    draw: function (name) {
+      if (!chart) return;
+      var id = chart.createOverlay(name);
+      if (id) { drawingIds.push(id); }
+    },
+    clearDrawings: function () {
+      if (!chart) return;
+      drawingIds.forEach(function (id) { chart.removeOverlay({ id: id }); });
+      drawingIds = [];
+    },
+    setPositionLines: function (lines) {
+      if (!chart) return;
+      positionLineIds.forEach(function (id) { chart.removeOverlay({ id: id }); });
+      positionLineIds = [];
+      lines.forEach(function (line) {
+        var id = chart.createOverlay({
+          name: 'priceLine',
+          lock: true,
+          points: [{ value: line.price }],
+          extendData: line.label,
+          styles: {
+            line: { color: line.color, style: 'dashed', dashedValue: [5, 3], size: 1 },
+            text: { color: '#ffffff', backgroundColor: line.color, size: 10 }
+          }
+        });
+        if (id) { positionLineIds.push(id); }
+      });
+    },
+    resize: function () {
+      if (chart) { chart.resize(); }
+    }
+  };
+
+  window.addEventListener('resize', function () {
+    if (chart) { chart.resize(); }
+  });
+})();
+</script>
+</body>
+</html>
