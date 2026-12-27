@@ -67,6 +67,7 @@ struct DetailView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 120)
             }
+            .appBackground()
             .navigationTitle(isContract ? "合约" : "\(ticker?.base ?? "")/USDT 现货")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

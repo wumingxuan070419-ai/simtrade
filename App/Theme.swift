@@ -18,10 +18,13 @@ extension View {
     func glassCard(cornerRadius: CGFloat = 16) -> some View {
         modifier(GlassModifier(cornerRadius: cornerRadius))
     }
-    /// 列表/交易面板用纯色，不用液态玻璃（玻璃只留底栏/顶栏/弹窗）。
+    /// 深蓝黑卡片：海军蓝渐变 + 青金细描边（设计稿方向）。
     func solidCard(cornerRadius: CGFloat = 12) -> some View {
-        background(Color.primary.opacity(0.05),
-                   in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        modifier(SolidCardModifier(cornerRadius: cornerRadius))
+    }
+    /// 深蓝黑全屏背景，顶部青色/金色微光。
+    func appBackground() -> some View {
+        modifier(AppBackgroundModifier())
     }
     func noWrap() -> some View {
         lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
@@ -50,9 +53,68 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
+struct SolidCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    var cornerRadius: CGFloat = 12
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if colorScheme == .dark {
+            content
+                .background(
+                    LinearGradient(
+                        colors: [Color(red: 0.05, green: 0.10, blue: 0.20),
+                                 Color(red: 0.02, green: 0.05, blue: 0.11)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: shape)
+                .overlay(shape.stroke(
+                    LinearGradient(colors: [Theme.cyan.opacity(0.35),
+                                            Theme.gold.opacity(0.18),
+                                            Color.white.opacity(0.05)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 0.8))
+                .shadow(color: Color.black.opacity(0.35), radius: 8, y: 3)
+        } else {
+            content.background(Color.primary.opacity(0.05), in: shape)
+        }
+    }
+}
+
+struct AppBackgroundModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    func body(content: Content) -> some View {
+        ZStack {
+            if colorScheme == .dark {
+                LinearGradient(
+                    colors: [Color(red: 0.01, green: 0.03, blue: 0.08),
+                             Color(red: 0.02, green: 0.06, blue: 0.14),
+                             Color(red: 0.01, green: 0.02, blue: 0.05)],
+                    startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                RadialGradient(colors: [Theme.cyan.opacity(0.16), .clear],
+                               center: .topLeading, startRadius: 0, endRadius: 420)
+                    .ignoresSafeArea()
+                RadialGradient(colors: [Theme.gold.opacity(0.10), .clear],
+                               center: .topTrailing, startRadius: 0, endRadius: 360)
+                    .ignoresSafeArea()
+            } else {
+                Color(.systemBackground).ignoresSafeArea()
+            }
+            content
+        }
+    }
+}
+
 enum Theme {
-    static func up(redUp: Bool) -> Color { redUp ? .red : .green }
-    static func down(redUp: Bool) -> Color { redUp ? .green : .red }
+    static let cyan = Color(red: 0.13, green: 0.83, blue: 0.93)
+    static let gold = Color(red: 0.91, green: 0.77, blue: 0.42)
+    static func up(redUp: Bool) -> Color {
+        redUp ? Color(red: 0.96, green: 0.27, blue: 0.36)
+              : Color(red: 0.18, green: 0.74, blue: 0.52)
+    }
+    static func down(redUp: Bool) -> Color {
+        redUp ? Color(red: 0.18, green: 0.74, blue: 0.52)
+              : Color(red: 0.96, green: 0.27, blue: 0.36)
+    }
     static func changeColor(_ value: Double, redUp: Bool) -> Color {
         if value > 0 { return up(redUp: redUp) }
         if value < 0 { return down(redUp: redUp) }
@@ -107,6 +169,15 @@ struct Sparkline: View {
                 if i == 0 { path.move(to: CGPoint(x: x, y: y)) }
                 else { path.addLine(to: CGPoint(x: x, y: y)) }
             }
+            var fill = path
+            fill.addLine(to: CGPoint(x: size.width, y: size.height))
+            fill.addLine(to: CGPoint(x: 0, y: size.height))
+            fill.closeSubpath()
+            context.fill(fill, with: .linearGradient(
+                Gradient(colors: [color.opacity(0.30), color.opacity(0.02)]),
+                startPoint: CGPoint(x: 0, y: 0),
+                endPoint: CGPoint(x: 0, y: size.height)))
+            context.stroke(path, with: .color(color.opacity(0.35)), lineWidth: 3.5)
             context.stroke(path, with: .color(color), lineWidth: 1.5)
         }
     }
@@ -137,7 +208,9 @@ struct PercentSlider: View {
                     Capsule().fill(Color.primary.opacity(0.15))
                         .frame(width: width, height: 4)
                         .offset(y: 27)
-                    Capsule().fill(Color.cyan)
+                    Capsule().fill(LinearGradient(
+                        colors: [Theme.cyan, Theme.gold],
+                        startPoint: .leading, endPoint: .trailing))
                         .frame(width: thumbX, height: 4)
                         .offset(y: 27)
                     // 节点 0/25/50/75/100

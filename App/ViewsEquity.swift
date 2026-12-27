@@ -192,7 +192,14 @@ struct EquityChartView: View {
             Gradient(colors: [color.opacity(0.32), color.opacity(0.02)]),
             startPoint: CGPoint(x: 0, y: 0),
             endPoint: CGPoint(x: 0, y: plotH)))
+        context.stroke(line, with: .color(color.opacity(0.35)), lineWidth: 5)
         context.stroke(line, with: .color(color), lineWidth: 2)
+        context.fill(Path(ellipseIn: CGRect(x: last.x - 3.5, y: last.y - 3.5,
+                                            width: 7, height: 7)),
+                     with: .color(color))
+        context.fill(Path(ellipseIn: CGRect(x: last.x - 1.5, y: last.y - 1.5,
+                                            width: 3, height: 3)),
+                     with: .color(.white))
         if let selected, pts.indices.contains(selected) {
             let p = pts[selected]
             var guide = Path()

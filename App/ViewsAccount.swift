@@ -109,6 +109,7 @@ struct OrdersView: View {
                     .padding(.bottom, 120)
                 }
             }
+            .appBackground()
             .navigationTitle("订单")
         }
     }
@@ -300,7 +301,7 @@ struct AssetsView: View {
                 .padding(.top, 4)
                 .padding(.bottom, 120)
             }
-            .background(Color(.systemBackground).ignoresSafeArea())
+            .appBackground()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

@@ -146,5 +146,6 @@ struct MainTabView: View {
                 .tabItem { Label("资产", systemImage: "wallet.pass.fill") }
                 .tag(4)
         }
+        .tint(Theme.cyan)
     }
 }

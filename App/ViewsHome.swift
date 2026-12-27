@@ -191,6 +191,7 @@ struct HomeView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 120)
             }
+            .appBackground()
             .navigationTitle("TIDEX")
         }
     }
@@ -235,7 +236,7 @@ struct HomeView: View {
                             .foregroundStyle(.cyan)
                     }
                     Text(Fmt.money(equity))
-                        .font(.system(size: 28, weight: .bold).monospacedDigit())
+                        .font(.system(size: 34, weight: .bold).monospacedDigit())
                         .foregroundStyle(.primary)
                         .contentTransition(.numericText())
                         .animation(.easeOut(duration: 0.25), value: equity)
@@ -477,6 +478,7 @@ struct MarketView: View {
                     }
                 }
             }
+            .appBackground()
             .navigationTitle("行情")
             .searchable(text: $search, prompt: "搜中文/拼音/代码，如 比特币、btc、大饼")
         }
