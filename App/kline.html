@@ -22,6 +22,7 @@
   var tradeMarkerIds = [];
   var needMoreSent = false;
   var pricePrecision = 2;
+  var compactMode = false;
 
   function post(type, payload) {
     try {
@@ -30,7 +31,7 @@
     } catch (e) { /* 原生侧未就绪时忽略 */ }
   }
 
-  function styles(redUp, dark) {
+  function styles(redUp, dark, compact) {
     var up = redUp ? '#f6465d' : '#2ebd85';
     var down = redUp ? '#2ebd85' : '#f6465d';
     var text = dark ? '#9aa4b2' : '#5e6673';
@@ -47,6 +48,8 @@
           upWickColor: up, downWickColor: down, noChangeWickColor: '#888888'
         },
         priceMark: {
+          high: { show: !compact },
+          low: { show: !compact },
           last: { upColor: up, downColor: down, noChangeColor: '#888888' }
         },
         tooltip: {
@@ -58,19 +61,21 @@
       },
       indicator: {
         tooltip: {
-          showRule: 'always',
-          offsetLeft: 6, offsetTop: 4, offsetRight: 4, offsetBottom: 2,
-          text: { color: text, size: 10 }
+          // 小图隐藏指标数值只留线，文字不再重叠盖蜡烛；
+          // 大图小字显示，配合蜡烛区顶部留白不重叠
+          showRule: compact ? 'none' : 'always',
+          offsetLeft: 6, offsetTop: 2, offsetRight: 4, offsetBottom: 2,
+          text: { color: text, size: 9 }
         }
       },
       xAxis: {
         axisLine: { color: grid },
-        tickText: { color: text },
+        tickText: { color: text, size: compact ? 10 : 11 },
         tickLine: { color: grid }
       },
       yAxis: {
         axisLine: { color: grid },
-        tickText: { color: text },
+        tickText: { color: text, size: compact ? 10 : 11 },
         tickLine: { color: grid }
       },
       separator: { color: grid },
@@ -82,13 +87,22 @@
   }
 
   window.tidex = {
-    init: function (redUp, dark) {
-      if (chart) { chart.setStyles(styles(redUp, dark)); return; }
+    init: function (redUp, dark, compact) {
+      compactMode = !!compact;
+      if (chart) {
+        chart.setStyles(styles(redUp, dark, compactMode));
+        chart.setPaneOptions({ id: 'candle_pane',
+          gap: { top: compactMode ? 0.10 : 0.22, bottom: 0.08 } });
+        return;
+      }
       chart = klinecharts.init('chart', {
         locale: 'zh-CN',
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        styles: styles(redUp, dark)
+        styles: styles(redUp, dark, compactMode)
       });
+      // 蜡烛区上下留白：大图顶部给指标数值行让位，小图数值已隐藏少留
+      chart.setPaneOptions({ id: 'candle_pane',
+        gap: { top: compactMode ? 0.10 : 0.22, bottom: 0.08 } });
       chart.setOffsetRightDistance(12);
       chart.subscribeAction('onVisibleRangeChange', function (range) {
         if (range && range.from <= 3 && !needMoreSent) {
@@ -152,7 +166,8 @@
       });
       names.forEach(function (name) {
         if (!subPanes[name]) {
-          var paneId = chart.createIndicator(name, false, { height: 64 });
+          var paneId = chart.createIndicator(name, false,
+            { height: compactMode ? 46 : 64 });
           if (paneId) { subPanes[name] = paneId; }
         }
       });

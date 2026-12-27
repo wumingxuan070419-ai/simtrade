@@ -36,6 +36,7 @@ struct EquityChartView: View {
     var redUp: Bool
     var height: CGFloat = 110
     var signedAxis: Bool = false // 盈亏曲线数值带正负号，总资产不带
+    var hideAmounts: Bool = false // 隐私隐藏：数值轴/长按提示打码，防推算金额
     @State private var selected: Int? = nil
 
     private var pnl: Double {
@@ -51,7 +52,9 @@ struct EquityChartView: View {
                     let point = points[selected]
                     let base: Double = points.first?.equity ?? point.equity
                     let diff: Double = point.equity - base
-                    Text("\(Fmt.day(point.time))  总资产 \(Fmt.money(point.equity))  盈亏 \(diff >= 0 ? "+" : "")\(Fmt.money(diff))")
+                    Text(hideAmounts
+                         ? "\(Fmt.day(point.time))  总资产 ••••  盈亏 ••••"
+                         : "\(Fmt.day(point.time))  总资产 \(Fmt.money(point.equity))  盈亏 \(diff >= 0 ? "+" : "")\(Fmt.money(diff))")
                         .font(UI.numSmall).foregroundStyle(.secondary)
                         .lineLimit(1).minimumScaleFactor(0.75)
                 } else if points.count > 1 {
@@ -207,7 +210,8 @@ struct EquityChartView: View {
             context.stroke(grid, with: .color(.primary.opacity(0.08)), lineWidth: 0.5)
             let value = range.hi - (range.hi - range.lo) * Double(i) / 3
             context.draw(
-                Text(signedAxis && value >= 0 ? "+\(Fmt.money(value))" : Fmt.money(value))
+                Text(hideAmounts ? "••••"
+                     : (signedAxis && value >= 0 ? "+\(Fmt.money(value))" : Fmt.money(value)))
                     .font(.system(size: 9).monospacedDigit())
                     .foregroundColor(.secondary),
                 at: CGPoint(x: plotW + axisRightInset / 2, y: gy))

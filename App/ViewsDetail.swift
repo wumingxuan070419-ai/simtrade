@@ -78,26 +78,6 @@ struct DetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text("K线").font(UI.bodyBold)
-                ForEach([("1m", "1分"), ("5m", "5分"), ("15m", "15分"),
-                         ("30m", "30分"), ("1h", "1时"), ("4h", "4时"),
-                         ("1d", "1日"), ("1w", "1周")], id: \.0) { pair in
-                    Button {
-                        market.setInterval(pair.0)
-                        Haptics.tap()
-                    } label: {
-                        Text(pair.1)
-                            .font(.system(size: 11, weight: .semibold)).noWrap()
-                            .padding(.horizontal, 7).padding(.vertical, 4)
-                            .background(market.candleInterval == pair.0
-                                        ? Color.cyan.opacity(0.22)
-                                        : Color.primary.opacity(0.06),
-                                        in: Capsule())
-                            .foregroundStyle(market.candleInterval == pair.0
-                                             ? Color.cyan : Color.secondary)
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(PressableButtonStyle())
-                }
                 Spacer()
                 Button { showKline = true; Haptics.tap() } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -119,8 +99,35 @@ struct DetailView: View {
                 }
                 .buttonStyle(PressableButtonStyle())
             }
+            // 周期单独一行等宽排开，完整显示不截断成省略号
+            HStack(spacing: 4) {
+                ForEach([("1m", "1分"), ("5m", "5分"), ("15m", "15分"),
+                         ("30m", "30分"), ("1h", "1时"), ("4h", "4时"),
+                         ("1d", "1日"), ("1w", "1周")], id: \.0) { pair in
+                    Button {
+                        market.setInterval(pair.0)
+                        Haptics.tap()
+                    } label: {
+                        Text(pair.1)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                            .background(market.candleInterval == pair.0
+                                        ? Color.cyan.opacity(0.22)
+                                        : Color.primary.opacity(0.06),
+                                        in: Capsule())
+                            .foregroundStyle(market.candleInterval == pair.0
+                                             ? Color.cyan : Color.secondary)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                }
+            }
             if showMiniKline {
                 KlineWebView(poolID: "mini",
+                             compact: true,
                              symbol: market.detailSymbol,
                              interval: market.candleInterval,
                              candles: market.candles,

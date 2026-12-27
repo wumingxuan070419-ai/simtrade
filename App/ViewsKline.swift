@@ -33,6 +33,8 @@ enum KlineWebViewPool {
 
 struct KlineWebView: UIViewRepresentable {
     var poolID: String
+    /// 内嵌小图：隐藏指标数值文字只留线，避免小图里文字重叠盖蜡烛。
+    var compact: Bool = false
     var symbol: String
     var interval: String
     var candles: [Candle]
@@ -57,7 +59,8 @@ struct KlineWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.onNeedMore = onNeedMore
         context.coordinator.onCrosshair = onCrosshair
-        context.coordinator.apply(symbol: symbol, interval: interval, candles: candles,
+        context.coordinator.apply(compact: compact,
+                                  symbol: symbol, interval: interval, candles: candles,
                                   redUp: redUp, dark: dark,
                                   mainIndicator: mainIndicator,
                                   subIndicators: subIndicators,
@@ -157,17 +160,17 @@ struct KlineWebView: UIViewRepresentable {
             }
         }
 
-        func apply(symbol: String, interval: String, candles: [Candle],
+        func apply(compact: Bool, symbol: String, interval: String, candles: [Candle],
                    redUp: Bool, dark: Bool, mainIndicator: String,
                    subIndicators: [String],
                    positionLines: [(price: Double, label: String, color: String)],
                    tradeMarkers: [(time: Date, price: Double, label: String, color: String)] = []) {
             let work = { [weak self] in
                 guard let self else { return }
-                let styleKey = "\(redUp)-\(dark)"
+                let styleKey = "\(redUp)-\(dark)-\(compact)"
                 if styleKey != self.lastStyleKey {
                     self.lastStyleKey = styleKey
-                    self.run("window.tidex.init(\(redUp), \(dark))")
+                    self.run("window.tidex.init(\(redUp), \(dark), \(compact))")
                 }
                 let key = "\(symbol)|\(interval)"
                 let last = candles.last

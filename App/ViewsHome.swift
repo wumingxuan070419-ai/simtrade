@@ -410,7 +410,7 @@ struct HomeView: View {
                     .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
-                ChangeBadge(text: Fmt.pct(todayPct), value: todayPnL,
+                ChangeBadge(text: hideAmounts ? "•••%" : Fmt.pct(todayPct), value: todayPnL,
                             redUp: redUp)
             }
             Text("今日盈亏 \(hideAmounts ? "••••" : ((todayPnL >= 0 ? "+" : "") + Fmt.money(todayPnL))) USDT")
@@ -419,7 +419,7 @@ struct HomeView: View {
             EquityChartView(
                 points: equityPoints(in: account?.equityHistory ?? [],
                                      range: equityRange),
-                redUp: redUp, height: 104)
+                redUp: redUp, height: 104, hideAmounts: hideAmounts)
             EquityRangePicker(range: $equityRange)
             Divider().opacity(0.5)
             HStack(spacing: 0) {

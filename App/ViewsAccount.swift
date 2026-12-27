@@ -517,7 +517,7 @@ struct AssetsView: View {
                     .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
-                ChangeBadge(text: Fmt.pct(totalPct), value: totalPnL,
+                ChangeBadge(text: hideAmounts ? "•••%" : Fmt.pct(totalPct), value: totalPnL,
                             redUp: redUp)
             }
             Text("总盈亏 \(hideAmounts ? "••••" : ((totalPnL >= 0 ? "+" : "") + Fmt.money(totalPnL))) USDT")
@@ -526,7 +526,7 @@ struct AssetsView: View {
             EquityChartView(
                 points: equityPoints(in: account?.equityHistory ?? [],
                                      range: equityRange),
-                redUp: redUp, height: 128)
+                redUp: redUp, height: 128, hideAmounts: hideAmounts)
             EquityRangePicker(range: $equityRange)
         }
         .padding(16)
@@ -625,7 +625,7 @@ struct AssetsView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(base).font(.system(size: 15, weight: .semibold)).noWrap()
                 Text(holding.frozenQuantity > 0
-                     ? "可用 · 冻结 \(Fmt.qty(holding.frozenQuantity))"
+                     ? "可用 · 冻结 \(hideAmounts ? "••••" : Fmt.qty(holding.frozenQuantity))"
                      : "可用")
                     .font(.caption).foregroundStyle(.secondary).noWrap()
             }
@@ -633,7 +633,7 @@ struct AssetsView: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text("\(hideAmounts ? "••••" : Fmt.qty(holding.quantity)) \(base)")
                     .font(UI.num).noWrap()
-                Text("≈ \(hideAmounts ? "••••" : Fmt.money(value)) USDT · \(Fmt.pct(pnlPct))")
+                Text("≈ \(hideAmounts ? "••••" : Fmt.money(value)) USDT · \(hideAmounts ? "•••%" : Fmt.pct(pnlPct))")
                     .font(UI.numSmall)
                     .foregroundStyle(Theme.changeColor(pnl, redUp: redUp))
                     .noWrap()

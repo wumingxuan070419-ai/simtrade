@@ -657,6 +657,67 @@ struct LeverageSheet: View {
     }
 }
 
+// MARK: - 保证金百分比输入（加仓 / 追加保证金共用）
+
+/// 保证金输入框 + 百分比滑块 + 快捷按钮，与下单区一致：
+/// 滑块/快捷按合约可用百分比填金额，手动输入金额滑块同步。
+struct MarginPercentField: View {
+    var title: String
+    var placeholder: String
+    @Binding var text: String
+    var available: Double
+    @State private var percent: Double = 0
+    @State private var syncing = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text(title).font(UI.small).foregroundStyle(.secondary).noWrap()
+                TextField(placeholder, text: $text)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .font(UI.num)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 10)
+            .background(Color.primary.opacity(0.05),
+                        in: RoundedRectangle(cornerRadius: 9))
+            .onChange(of: text) { _, v in syncPercent(fromText: v) }
+            PercentSlider(value: $percent, disabled: available <= 0)
+                .onChange(of: percent) { _, _ in applyPercent() }
+            PercentQuickButtons(value: $percent, disabled: available <= 0) {
+                applyPercent()
+            }
+        }
+    }
+
+    private func applyPercent() {
+        if syncing { syncing = false; return }
+        guard available > 0 else { return }
+        let amount: Double = available * percent / 100.0
+        let formatted: String = String(format: "%.2f", amount)
+        if text != formatted {
+            syncing = true
+            text = formatted
+        }
+    }
+
+    private func syncPercent(fromText value: String) {
+        if syncing { syncing = false; return }
+        guard available > 0, let amount: Double = Double(value) else {
+            if value.isEmpty, percent != 0 {
+                syncing = true
+                percent = 0
+            }
+            return
+        }
+        let pct: Double = min(100.0, max(0.0, amount / available * 100.0))
+        if abs(pct - percent) > 0.5 {
+            syncing = true
+            percent = pct.rounded()
+        }
+    }
+}
+
 // MARK: - 持仓卡片
 
 struct PositionCardView: View {
@@ -807,16 +868,9 @@ struct PositionCardView: View {
                     .font(.system(size: 16, weight: .bold))
                 Text("标记价 \(Fmt.price(mark)) · 合约可用 \(Fmt.money(appStore.current?.contractCash ?? 0)) USDT")
                     .font(UI.small).foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    Text("保证金").font(UI.small).foregroundStyle(.secondary)
-                    TextField("USDT", text: $addMarginText)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .font(UI.num)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 10)
-                .background(Color.primary.opacity(0.05),
-                            in: RoundedRectangle(cornerRadius: 9))
+                MarginPercentField(title: "保证金", placeholder: "USDT",
+                                   text: $addMarginText,
+                                   available: appStore.current?.contractCash ?? 0)
                 if let cardMessage {
                     Text(cardMessage).font(UI.smallBold).foregroundStyle(.red)
                 }
@@ -844,7 +898,7 @@ struct PositionCardView: View {
             }
             .padding(18)
             .presentationBackground(.thinMaterial)
-            .presentationDetents([.fraction(0.4)])
+            .presentationDetents([.fraction(0.55)])
             .presentationDragIndicator(.visible)
         }
     }
@@ -981,7 +1035,6 @@ struct PositionMoreSheet: View {
     @Environment(\.dismiss) private var dismiss
     var position: ContractPosition
     @State private var addText = ""
-    @State private var addPercent: Double = 0
     @State private var autoPriceText = ""
     @State private var autoMarginText = ""
     @State private var autoPercentText = ""
@@ -1012,15 +1065,8 @@ struct PositionMoreSheet: View {
                         .font(UI.small).foregroundStyle(.secondary)
                     Text("\(live.marginMode == .cross ? "强平价(预估)" : "强平价") \(Fmt.price(appStore.estimatedLiquidationPrice(position: live, prices: futures.mergedPrices(spot: market.prices)))) · 当前保证金 \(Fmt.money(live.displayMargin)) USDT")
                         .font(UI.small).foregroundStyle(.secondary)
-                    field("金额 USDT", text: $addText)
-                    PercentSlider(value: $addPercent, disabled: available <= 0)
-                        .onChange(of: addPercent) { _, _ in
-                            if available > 0 {
-                                let amount: Double = available * addPercent / 100.0
-                                addText = String(format: "%.2f", amount)
-                            }
-                        }
-                    PercentQuickButtons(value: $addPercent, disabled: available <= 0)
+                    MarginPercentField(title: "金额 USDT", placeholder: "",
+                                       text: $addText, available: available)
                     Button("确定追加") {
                         if let amount: Double = Double(addText), amount > 0 {
                             if let error = appStore.addMargin(id: position.id, amount: amount) {
@@ -1032,7 +1078,7 @@ struct PositionMoreSheet: View {
                                     position: updated,
                                     prices: futures.mergedPrices(spot: market.prices))
                                 message = "已追加保证金，新强平价 \(Fmt.price(liq))"
-                                addText = ""; addPercent = 0
+                                addText = ""
                             }
                         } else { message = "先填追加金额" }
                     }
