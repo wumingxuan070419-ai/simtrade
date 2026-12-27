@@ -72,6 +72,7 @@ struct RootView: View {
             appStore.onTick(prices: market.prices)
         }
         .onChange(of: appStore.currentUsername) { _, _ in
+            unlocked = false
             catchUp()
         }
         .alert("提示", isPresented: Binding(

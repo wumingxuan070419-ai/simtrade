@@ -8,7 +8,11 @@ targets:
     type: application
     platform: iOS
     sources:
-      - App
+      - path: App
+        excludes:
+          - coin_aliases.json
+      - path: App/coin_aliases.json
+        buildPhase: resources
     info:
       path: App/Info.plist
       properties:

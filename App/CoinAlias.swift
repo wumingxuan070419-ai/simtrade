@@ -16,7 +16,9 @@ struct CoinAliasEntry: Codable {
 /// TRADING+USDT 交易对；有通用中文名的收录，没有的 zh 为空不编造）。
 enum CoinAlias {
     static let entries: [CoinAliasEntry] = {
-        guard let url = Bundle.main.url(forResource: "coin_aliases", withExtension: "json"),
+        let bundle = Bundle.main.url(forResource: "coin_aliases", withExtension: "json") != nil
+            ? Bundle.main : Bundle(for: CoinAliasBundleMarker.self)
+        guard let url = bundle.url(forResource: "coin_aliases", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let decoded = try? JSONDecoder().decode([CoinAliasEntry].self, from: data)
         else { return [] }
@@ -102,3 +104,5 @@ struct CoinNameLabel: View {
         }
     }
 }
+
+final class CoinAliasBundleMarker {}
