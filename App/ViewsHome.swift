@@ -162,6 +162,7 @@ struct HomeView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
     @Binding var tab: Int
+    @State private var equityRange: EquityRange = .day
 
     private var account: UserAccount? { appStore.current }
     private var equity: Double { account?.equity(prices: market.prices) ?? 0 }
@@ -179,9 +180,12 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     header
                     assetCard
-                    section(title: "热门币", tickers: Array(sortedByVolume.prefix(5)))
-                    section(title: "涨幅榜", tickers: Array(gainers.prefix(5)))
-                    section(title: "跌幅榜", tickers: Array(gainers.suffix(5).reversed()))
+                    section(title: "热门币", tickers: Array(sortedByVolume.prefix(5)),
+                            rankTab: .volume)
+                    section(title: "涨幅榜", tickers: Array(gainers.prefix(10)),
+                            rankTab: .gainers)
+                    section(title: "跌幅榜", tickers: Array(gainers.suffix(10).reversed()),
+                            rankTab: .losers)
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
@@ -213,38 +217,50 @@ struct HomeView: View {
     }
 
     private var assetCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("总资产（USDT）")
-                    .font(UI.body)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(account?.username ?? "")
-                    .font(UI.body)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            NavigationLink {
+                PnLAnalysisView()
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text("总资产（USDT）")
+                            .font(UI.body)
+                            .foregroundStyle(.secondary)
+                        Text("模拟盘")
+                            .font(.caption2.bold())
+                            .foregroundStyle(.orange)
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(Color.orange.opacity(0.15), in: Capsule())
+                        Spacer()
+                        Text(account?.username ?? "")
+                            .font(UI.body)
+                            .foregroundStyle(.secondary)
+                        Text("盈亏分析 >")
+                            .font(UI.smallBold)
+                            .foregroundStyle(.cyan)
+                    }
+                    Text(Fmt.money(equity))
+                        .font(.system(size: 28, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.primary)
+                        .contentTransition(.numericText())
+                        .animation(.easeOut(duration: 0.25), value: equity)
+                    HStack(spacing: 14) {
+                        balanceCell("今日盈亏",
+                                    "\(todayPnL >= 0 ? "+" : "")\(Fmt.money(todayPnL))",
+                                    color: Theme.changeColor(todayPnL,
+                                                             redUp: account?.redUp ?? true))
+                        balanceCell("现货可用", Fmt.money(account?.cash ?? 0))
+                        balanceCell("合约可用", Fmt.money(account?.contractCash ?? 0))
+                        balanceCell("挂单冻结", Fmt.money(account?.frozenUSDT ?? 0))
+                    }
+                }
+                .contentShape(Rectangle())
             }
-            Text(Fmt.money(equity))
-                .font(.system(size: 28, weight: .bold).monospacedDigit())
-                .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.25), value: equity)
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("今日盈亏").font(.caption).foregroundStyle(.secondary)
-                    Text("\(todayPnL >= 0 ? "+" : "")\(Fmt.money(todayPnL))")
-                        .font(UI.num)
-                        .foregroundStyle(Theme.changeColor(todayPnL, redUp: account?.redUp ?? true))
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("可用").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.cash ?? 0))
-                        .font(UI.num)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("挂单冻结").font(.caption).foregroundStyle(.secondary)
-                    Text(Fmt.money(account?.frozenUSDT ?? 0))
-                        .font(UI.num)
-                }
-            }
+            .buttonStyle(.plain)
+            EquityRangePicker(range: $equityRange)
+            EquityChartView(
+                points: equityPoints(in: account?.equityHistory ?? [], range: equityRange),
+                redUp: account?.redUp ?? true, height: 100)
             if market.tickers.isEmpty {
                 Text("行情连接中，资产按成本价暂估，连上后自动变实时。")
                     .font(.caption)
@@ -256,9 +272,25 @@ struct HomeView: View {
         .solidCard(cornerRadius: 14)
     }
 
-    private func section(title: String, tickers: [Ticker]) -> some View {
+    private func balanceCell(_ title: String, _ value: String,
+                             color: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary).noWrap()
+            Text(value).font(UI.num).foregroundStyle(color).noWrap()
+        }
+    }
+
+    private func section(title: String, tickers: [Ticker], rankTab: RankTab) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(UI.bodyBold)
+            HStack {
+                Text(title).font(UI.bodyBold)
+                Spacer()
+                NavigationLink {
+                    RankingView(tab: $tab, initial: rankTab)
+                } label: {
+                    Text("更多 >").font(UI.smallBold).foregroundStyle(.cyan)
+                }
+            }
             if tickers.isEmpty {
                 Text("等行情连接…").font(UI.body).foregroundStyle(.secondary)
             }

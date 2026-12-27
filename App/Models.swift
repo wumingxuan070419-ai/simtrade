@@ -82,6 +82,7 @@ struct TradeRecord: Codable, Identifiable, Equatable {
 struct EquityPoint: Codable, Equatable {
     var time: Date
     var equity: Double
+    var backfilled: Bool? = nil // true = 离线时段按K线补算（老数据没有）
 }
 
 enum MarginMode: String, Codable { case isolated, cross }

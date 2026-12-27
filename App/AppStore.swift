@@ -372,8 +372,8 @@ final class AppStore: ObservableObject {
         if let last = account.equityHistory.last {
             if Date().timeIntervalSince(last.time) >= 300 {
                 account.equityHistory.append(EquityPoint(time: Date(), equity: equity))
-                if account.equityHistory.count > 500 {
-                    account.equityHistory.removeFirst(account.equityHistory.count - 500)
+                if account.equityHistory.count > 10_000 {
+                    account.equityHistory.removeFirst(account.equityHistory.count - 10_000)
                 }
                 changed = true
             }
@@ -411,5 +411,69 @@ final class AppStore: ObservableObject {
             save()
             toast = "已按离线期间行情补算挂单"
         }
+    }
+
+    /// 离线时段权益补算：以缺口前最后一个真实记录点为基准，
+    /// 按当前现货持仓和合约持仓在缺口内各币种K线收盘价的变化推算。
+    /// 持仓币种缺K线就不补（留空），不编造。补算点标 backfilled。
+    func backfillEquity(candlesBySymbol: [String: [Candle]]) {
+        guard var account = current else { return }
+        let sorted = account.equityHistory.sorted { $0.time < $1.time }
+        guard let last = sorted.last else { return }
+        let gap: TimeInterval = Date().timeIntervalSince(last.time)
+        guard gap > 15 * 60 else { return }
+        let heldSymbols = Set(account.holdings.filter { $0.value.quantity > 0 }.keys)
+        let positionSymbols = Set(account.contractPositions.map { $0.symbol })
+        let needed = heldSymbols.union(positionSymbols)
+        // 有持仓但缺任一币种K线：补不了，留空
+        for symbol in needed where (candlesBySymbol[symbol] ?? []).isEmpty { return }
+        // 时间轴取任一持仓币种K线；无持仓则资产不变，只补一个当前点由 onTick 记录
+        guard let timelineSymbol = needed.sorted().first,
+              let timeline = candlesBySymbol[timelineSymbol] else { return }
+        func closePrice(_ symbol: String, at time: Date) -> Double? {
+            let candles = candlesBySymbol[symbol] ?? []
+            return candles.last(where: { $0.time <= time })?.close
+        }
+        // 基准价：缺口开始时刻各币种收盘价，缺了就放弃补算
+        var basePrices: [String: Double] = [:]
+        for symbol in needed {
+            guard let price = closePrice(symbol, at: last.time) else { return }
+            basePrices[symbol] = price
+        }
+        var points: [EquityPoint] = []
+        let gapCandles = timeline.filter { $0.time > last.time && $0.time < Date() }
+        let strideCount: Int = max(1, gapCandles.count / 200)
+        for (index, candle) in gapCandles.enumerated() where index % strideCount == 0 {
+            var delta: Double = 0
+            var ok = true
+            for (symbol, holding) in account.holdings where holding.quantity > 0 {
+                guard let price = closePrice(symbol, at: candle.time),
+                      let base = basePrices[symbol] else { ok = false; break }
+                delta += holding.quantity * (price - base)
+            }
+            if !ok { continue }
+            for position in account.contractPositions {
+                guard let price = closePrice(position.symbol, at: candle.time),
+                      let base = basePrices[position.symbol] else { ok = false; break }
+                let nowPnL: Double = TradingEngine.contractPnL(
+                    isLong: position.isLong, entryPrice: position.entryPrice,
+                    markPrice: price, quantity: position.quantity)
+                let basePnL: Double = TradingEngine.contractPnL(
+                    isLong: position.isLong, entryPrice: position.entryPrice,
+                    markPrice: base, quantity: position.quantity)
+                delta += nowPnL - basePnL
+            }
+            if !ok { continue }
+            points.append(EquityPoint(time: candle.time,
+                                      equity: last.equity + delta,
+                                      backfilled: true))
+        }
+        guard !points.isEmpty else { return }
+        account.equityHistory = (sorted + points).sorted { $0.time < $1.time }
+        if account.equityHistory.count > 10_000 {
+            account.equityHistory.removeFirst(account.equityHistory.count - 10_000)
+        }
+        accounts[account.username] = account
+        save()
     }
 }

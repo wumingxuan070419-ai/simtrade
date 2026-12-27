@@ -293,48 +293,6 @@ struct KlineSheetView: View {
     }
 }
 
-struct SymbolPickerView: View {
-    @EnvironmentObject var market: MarketStore
-    @State private var search = ""
-    var onPick: (String) -> Void
-
-    private var pickerSymbols: [String] {
-        let all = market.tradingSymbols.isEmpty
-            ? Array(market.tickers.keys)
-            : market.tradingSymbols
-        let filtered = search.isEmpty ? all
-            : all.filter { $0.localizedCaseInsensitiveContains(search) }
-        return filtered.sorted {
-            (market.tickers[$0]?.quoteVolume ?? 0) > (market.tickers[$1]?.quoteVolume ?? 0)
-        }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(pickerSymbols, id: \.self) { symbol in
-                    Button {
-                        onPick(symbol)
-                    } label: {
-                        HStack(spacing: 10) {
-                            CoinIconView(symbol: symbol, size: 28)
-                            Text(symbol).foregroundStyle(.primary)
-                            Spacer()
-                            if let ticker = market.tickers[symbol] {
-                                Text(Fmt.price(ticker.price))
-                                    .font(UI.numSmall)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-            }
-            .navigationTitle("选择交易对")
-            .searchable(text: $search, prompt: "搜索")
-        }
-    }
-}
-
 // MARK: - K 线图：缩放 + 十字光标 + MA + 成交量
 
 struct CandleChartView: View {
@@ -535,6 +493,23 @@ struct TradePanelView: View {
                 .background(Color.primary.opacity(0.05),
                             in: RoundedRectangle(cornerRadius: 12))
             }
+
+            HStack {
+                Text(side == .buy ? "金额 USDT" : "数量 \(ticker?.base ?? "")")
+                    .foregroundStyle(.secondary)
+                TextField("0", text: $amountText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .font(UI.num)
+                    .onChange(of: amountText) { _, _ in }
+            }
+            .padding(12)
+            .background(Color.primary.opacity(0.05),
+                        in: RoundedRectangle(cornerRadius: 12))
+
+            PercentSlider(value: $percent)
+                .onChange(of: percent) { _, _ in applyPercent() }
+            PercentQuickButtons(value: $percent) { applyPercent() }
 
             HStack {
                 Text(side == .buy ? "金额 USDT" : "数量 \(ticker?.base ?? "")")

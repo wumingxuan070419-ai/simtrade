@@ -95,6 +95,7 @@ struct RootView: View {
         var symbolSet = Set(account.orders.filter { $0.status == .open }.map { $0.symbol })
         symbolSet.formUnion(account.contractOrders.filter { $0.status == .open }.map { $0.symbol })
         symbolSet.formUnion(account.contractPositions.map { $0.symbol })
+        symbolSet.formUnion(account.holdings.filter { $0.value.quantity > 0 }.keys)
         let openSymbols = Array(symbolSet)
         guard !openSymbols.isEmpty else { return }
         let offline = Date().timeIntervalSince(account.lastActive)
@@ -111,6 +112,7 @@ struct RootView: View {
             }
             appStore.catchUpOffline(candlesBySymbol: result)
             appStore.catchUpContractOffline(candlesBySymbol: result)
+            appStore.backfillEquity(candlesBySymbol: result)
         }
     }
 }

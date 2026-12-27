@@ -300,23 +300,11 @@ struct ContractOrderPanel: View {
             }
             fieldRow(title: "保证金", text: $marginText, placeholder: "USDT")
                 .onChange(of: marginText) { _, v in syncPercent(fromMarginText: v) }
-            Slider(value: $marginPercent, in: 0...100, step: 1)
-                .disabled(contractAvailable <= 0)
+            PercentSlider(value: $marginPercent, disabled: contractAvailable <= 0)
                 .onChange(of: marginPercent) { _, _ in applyMarginPercent() }
-            HStack(spacing: 5) {
-                ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                    Button("\(Int(value))%") {
-                        marginPercent = value
-                        applyMarginPercent()
-                    }
-                    .font(UI.smallBold).noWrap()
-                    .frame(maxWidth: .infinity).padding(.vertical, 5)
-                    .background(marginPercent == value ? Color.cyan.opacity(0.25)
-                                : Color.primary.opacity(0.05),
-                                in: RoundedRectangle(cornerRadius: 8))
-                    .foregroundStyle(.primary)
-                    .disabled(contractAvailable <= 0)
-                }
+            PercentQuickButtons(value: $marginPercent,
+                                disabled: contractAvailable <= 0) {
+                applyMarginPercent()
             }
             if contractAvailable <= 0 {
                 Button("合约可用为 0，点此划转") { showTransfer = true }
@@ -636,19 +624,8 @@ struct CloseSheet: View {
                 Spacer()
                 Text("\(Int(percent))%").font(UI.num).foregroundStyle(.cyan)
             }
-            Slider(value: $percent, in: 1...100, step: 1)
-                .onChange(of: percent) { _, _ in Haptics.sliderTick() }
-            HStack(spacing: 5) {
-                ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                    Button("\(Int(value))%") { percent = value }
-                        .font(UI.smallBold).noWrap()
-                        .frame(maxWidth: .infinity).padding(.vertical, 7)
-                        .background(percent == value ? Color.cyan.opacity(0.28)
-                                    : Color.primary.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 8))
-                        .foregroundStyle(.primary)
-                }
-            }
+            PercentSlider(value: $percent)
+            PercentQuickButtons(value: $percent)
             Text("平仓数量 \(Fmt.qty(closeQty)) · 预计盈亏 \(estPnl >= 0 ? "+" : "")\(Fmt.money(estPnl)) USDT（扣平仓手续费）")
                 .font(UI.small).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -705,26 +682,14 @@ struct PositionMoreSheet: View {
                     Text("合约可用 \(Fmt.money(available)) USDT")
                         .font(UI.small).foregroundStyle(.secondary)
                     field("金额 USDT", text: $addText)
-                    Slider(value: $addPercent, in: 0...100, step: 1)
-                        .disabled(available <= 0)
+                    PercentSlider(value: $addPercent, disabled: available <= 0)
                         .onChange(of: addPercent) { _, _ in
                             if available > 0 {
                                 let amount: Double = available * addPercent / 100.0
                                 addText = String(format: "%.2f", amount)
                             }
-                            Haptics.sliderTick()
                         }
-                    HStack(spacing: 5) {
-                        ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                            Button("\(Int(value))%") { addPercent = value }
-                                .font(UI.smallBold).noWrap()
-                                .frame(maxWidth: .infinity).padding(.vertical, 6)
-                                .background(Color.primary.opacity(0.06),
-                                            in: RoundedRectangle(cornerRadius: 8))
-                                .foregroundStyle(.primary)
-                                .disabled(available <= 0)
-                        }
-                    }
+                    PercentQuickButtons(value: $addPercent, disabled: available <= 0)
                     Button("确定追加") {
                         if let amount: Double = Double(addText), amount > 0 {
                             message = appStore.addMargin(id: position.id, amount: amount)

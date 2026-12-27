@@ -111,3 +111,104 @@ struct Sparkline: View {
         }
     }
 }
+
+/// 百分比滑块：气泡实时显示百分比、右侧固定百分比、0/25/50/75/100 节点、1% 步进。
+struct PercentSlider: View {
+    @Binding var value: Double
+    var disabled: Bool = false
+    @State private var lastTick: Int = -1
+
+    var body: some View {
+        HStack(spacing: 8) {
+            GeometryReader { geo in
+                let width: CGFloat = max(geo.size.width, 1)
+                let ratio: CGFloat = CGFloat(min(max(value, 0.0), 100.0) / 100.0)
+                let thumbX: CGFloat = 11 + (width - 22) * ratio
+                ZStack(alignment: .topLeading) {
+                    // 气泡
+                    Text("\(Int(value.rounded()))%")
+                        .font(.system(size: 11, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.cyan, in: Capsule())
+                        .fixedSize()
+                        .offset(x: min(max(thumbX - 17, 0), max(width - 36, 0)), y: 0)
+                    // 轨道
+                    Capsule().fill(Color.primary.opacity(0.15))
+                        .frame(width: width, height: 4)
+                        .offset(y: 27)
+                    Capsule().fill(Color.cyan)
+                        .frame(width: thumbX, height: 4)
+                        .offset(y: 27)
+                    // 节点 0/25/50/75/100
+                    ForEach([0.0, 25.0, 50.0, 75.0, 100.0], id: \.self) { node in
+                        let nx: CGFloat = 11 + (width - 22) * CGFloat(node / 100.0)
+                        Circle()
+                            .fill(value >= node ? Color.cyan : Color.primary.opacity(0.35))
+                            .frame(width: 7, height: 7)
+                            .offset(x: nx - 3.5, y: 25.5)
+                    }
+                    // 滑块
+                    Circle().fill(Color.white)
+                        .frame(width: 22, height: 22)
+                        .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                        .offset(x: thumbX - 11, y: 18)
+                }
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { drag in
+                            guard !disabled else { return }
+                            let r: Double = Double((drag.location.x - 11) / max(width - 22, 1))
+                            let pct: Double = (min(max(r, 0.0), 1.0) * 100.0).rounded()
+                            if pct != value {
+                                value = pct
+                                let tick: Int = Int(pct)
+                                if tick != lastTick {
+                                    lastTick = tick
+                                    Haptics.sliderTick()
+                                }
+                            }
+                        }
+                )
+            }
+            .frame(height: 46)
+            Text("\(Int(value.rounded()))%")
+                .font(UI.num)
+                .foregroundStyle(.cyan)
+                .frame(width: 46, alignment: .trailing)
+                .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        }
+        .opacity(disabled ? 0.4 : 1)
+    }
+}
+
+/// 25/50/75/100 快捷按钮：纯文字、无外层底色、完整单行不截断。
+struct PercentQuickButtons: View {
+    @Binding var value: Double
+    var disabled: Bool = false
+    var onPick: (() -> Void)? = nil
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { pct in
+                Button {
+                    value = pct
+                    onPick?()
+                    Haptics.tap()
+                } label: {
+                    Text("\(Int(pct))%")
+                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(value == pct ? Color.cyan : Color.secondary)
+                .disabled(disabled)
+            }
+        }
+        .opacity(disabled ? 0.4 : 1)
+    }
+}

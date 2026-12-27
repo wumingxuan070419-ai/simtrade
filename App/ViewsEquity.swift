@@ -1,0 +1,366 @@
+import SwiftUI
+
+// MARK: - 资产走势图（数据来自本账号真实权益记录，不编造）
+
+enum EquityRange: String, CaseIterable {
+    case day = "1天"
+    case week = "7天"
+    case month = "30天"
+    case all = "全部"
+    var seconds: TimeInterval? {
+        switch self {
+        case .day: return 24 * 3600
+        case .week: return 7 * 24 * 3600
+        case .month: return 30 * 24 * 3600
+        case .all: return nil
+        }
+    }
+}
+
+func equityPoints(in history: [EquityPoint], range: EquityRange,
+                  now: Date = Date()) -> [EquityPoint] {
+    let sorted = history.sorted { $0.time < $1.time }
+    guard let seconds = range.seconds else { return sorted }
+    let cutoff = now.addingTimeInterval(-seconds)
+    var result = sorted.filter { $0.time >= cutoff }
+    // 带上区间开始前最后一个点，曲线起点不缺
+    if let before = sorted.last(where: { $0.time < cutoff }) {
+        result.insert(before, at: 0)
+    }
+    return result
+}
+
+/// 平滑曲线 + 渐变填充，长按拖动看当时时间/总资产/盈亏，固定显示「模拟盘」。
+struct EquityChartView: View {
+    var points: [EquityPoint]
+    var redUp: Bool
+    var height: CGFloat = 110
+    @State private var selected: Int? = nil
+
+    private var pnl: Double {
+        guard let first = points.first, let last = points.last else { return 0 }
+        return last.equity - first.equity
+    }
+    private var color: Color { Theme.changeColor(pnl, redUp: redUp) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                if let selected, points.indices.contains(selected) {
+                    let point = points[selected]
+                    let base: Double = points.first?.equity ?? point.equity
+                    let diff: Double = point.equity - base
+                    Text("\(Fmt.day(point.time))  总资产 \(Fmt.money(point.equity))  盈亏 \(diff >= 0 ? "+" : "")\(Fmt.money(diff))")
+                        .font(UI.numSmall).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                } else if points.count > 1 {
+                    Text("长按看当时资产")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text("模拟盘")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .background(Color.orange.opacity(0.15), in: Capsule())
+            }
+            if points.count < 2 {
+                Text("记录还不够，打开 App 交易一段时间后这里画真实资产走势，不编数据。")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(height: height * 0.6)
+            } else {
+                GeometryReader { geo in
+                    Canvas { context, size in
+                        draw(context: context, size: size)
+                    }
+                    .gesture(
+                        LongPressGesture(minimumDuration: 0.25)
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .onChanged { value in
+                                guard case .second(true, let drag?) = value else { return }
+                                let ratio = drag.location.x / max(geo.size.width, 1)
+                                let index = Int((ratio * CGFloat(points.count - 1)).rounded())
+                                selected = min(max(index, 0), points.count - 1)
+                            }
+                            .onEnded { _ in selected = nil }
+                    )
+                }
+                .frame(height: height)
+            }
+        }
+    }
+
+    private func coordinates(size: CGSize) -> [CGPoint] {
+        let values = points.map { $0.equity }
+        guard let minV = values.min(), let maxV = values.max() else { return [] }
+        let span: Double = max(maxV - minV, max(abs(maxV) * 0.001, 0.01))
+        let pad: Double = span * 0.12
+        let lo: Double = minV - pad
+        let hi: Double = maxV + pad
+        let t0 = points.first?.time.timeIntervalSince1970 ?? 0
+        let t1 = points.last?.time.timeIntervalSince1970 ?? t0
+        let tSpan: Double = max(t1 - t0, 1)
+        return points.map { point in
+            let x = size.width * CGFloat((point.time.timeIntervalSince1970 - t0) / tSpan)
+            let y = size.height * CGFloat(1.0 - (point.equity - lo) / (hi - lo))
+            return CGPoint(x: x, y: y)
+        }
+    }
+
+    private func smoothPath(_ pts: [CGPoint]) -> Path {
+        var path = Path()
+        guard let first = pts.first else { return path }
+        path.move(to: first)
+        if pts.count == 2 {
+            path.addLine(to: pts[1])
+            return path
+        }
+        for i in 1..<pts.count {
+            let prev = pts[i - 1]
+            let cur = pts[i]
+            let mid = CGPoint(x: (prev.x + cur.x) / 2, y: (prev.y + cur.y) / 2)
+            if i == 1 {
+                path.addLine(to: mid)
+            } else {
+                path.addQuadCurve(to: mid, control: prev)
+            }
+            if i == pts.count - 1 {
+                path.addQuadCurve(to: cur, control: cur)
+            }
+        }
+        return path
+    }
+
+    private func draw(context: GraphicsContext, size: CGSize) {
+        let pts = coordinates(size: size)
+        guard pts.count > 1, let first = pts.first, let last = pts.last else { return }
+        let line = smoothPath(pts)
+        var fill = line
+        fill.addLine(to: CGPoint(x: last.x, y: size.height))
+        fill.addLine(to: CGPoint(x: first.x, y: size.height))
+        fill.closeSubpath()
+        context.fill(fill, with: .linearGradient(
+            Gradient(colors: [color.opacity(0.32), color.opacity(0.02)]),
+            startPoint: CGPoint(x: 0, y: 0),
+            endPoint: CGPoint(x: 0, y: size.height)))
+        context.stroke(line, with: .color(color), lineWidth: 2)
+        if let selected, pts.indices.contains(selected) {
+            let p = pts[selected]
+            var guide = Path()
+            guide.move(to: CGPoint(x: p.x, y: 0))
+            guide.addLine(to: CGPoint(x: p.x, y: size.height))
+            context.stroke(guide, with: .color(.secondary.opacity(0.5)),
+                           style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            context.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)),
+                         with: .color(color))
+        }
+    }
+}
+
+struct EquityRangePicker: View {
+    @Binding var range: EquityRange
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(EquityRange.allCases, id: \.self) { item in
+                Button {
+                    range = item
+                    Haptics.tap()
+                } label: {
+                    Text(item.rawValue)
+                        .font(.system(size: 12, weight: .semibold))
+                        .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(range == item ? Color.primary.opacity(0.10) : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: 7))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(range == item ? Color.primary : Color.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - 盈亏分析页
+
+struct PnLAnalysisView: View {
+    @EnvironmentObject var appStore: AppStore
+    @EnvironmentObject var market: MarketStore
+    @State private var range: EquityRange = .week
+
+    private var account: UserAccount? { appStore.current }
+    private var redUp: Bool { account?.redUp ?? true }
+    private var history: [EquityPoint] {
+        (account?.equityHistory ?? []).sorted { $0.time < $1.time }
+    }
+    /// 累计收益 = 总资产 - 初始 10,000 虚拟资金（真实记录推导，不手动改）。
+    private var cumulativePoints: [EquityPoint] {
+        equityPoints(in: history, range: range)
+            .map { EquityPoint(time: $0.time, equity: $0.equity - 10_000.0) }
+    }
+    private var totalPnL: Double {
+        (account?.equity(prices: market.prices) ?? 10_000) - 10_000.0
+    }
+
+    /// 每日盈亏：当天最后一个记录点 - 前一个有记录日的最后点。
+    /// 没记录的日子不编，柱状图只画有记录的相邻日。
+    private var dailyPnL: [DailyPnL] {
+        let calendar = Calendar.current
+        var lastByDay: [Date: EquityPoint] = [:]
+        for point in history {
+            let day = calendar.startOfDay(for: point.time)
+            if let existing = lastByDay[day], existing.time > point.time { continue }
+            lastByDay[day] = point
+        }
+        let days = lastByDay.keys.sorted()
+        var result: [DailyPnL] = []
+        for i in days.indices {
+            guard let point = lastByDay[days[i]] else { continue }
+            let base: Double
+            if i == 0 {
+                base = 10_000.0
+            } else if let prev = lastByDay[days[i - 1]] {
+                base = prev.equity
+            } else { continue }
+            result.append(DailyPnL(day: days[i], pnl: point.equity - base))
+        }
+        return result
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("累计收益（USDT）").font(UI.body)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    Text("\(totalPnL >= 0 ? "+" : "")\(Fmt.money(totalPnL))")
+                        .font(.system(size: 26, weight: .bold).monospacedDigit())
+                        .foregroundStyle(Theme.changeColor(totalPnL, redUp: redUp))
+                    EquityRangePicker(range: $range)
+                    EquityChartView(points: cumulativePoints, redUp: redUp, height: 150)
+                    Text("数据来自本账号真实模拟成交与行情记录；App 没打开的时段按持仓币种历史K线补算，补不了的留空，不编造。")
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(11)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .solidCard(cornerRadius: 14)
+
+                dailyBars
+                calendarView
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+            .padding(.bottom, 96)
+        }
+        .navigationTitle("盈亏分析")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var dailyBars: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("每日盈亏").font(UI.bodyBold)
+            let rows = Array(dailyPnL.suffix(30))
+            if rows.isEmpty {
+                Text("还没有记录").font(UI.small).foregroundStyle(.secondary)
+            } else {
+                let maxAbs: Double = max(rows.map { abs($0.pnl) }.max() ?? 1.0, 0.01)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .bottom, spacing: 6) {
+                        ForEach(rows) { row in
+                            VStack(spacing: 3) {
+                                Text("\(row.pnl >= 0 ? "+" : "")\(Fmt.money(row.pnl))")
+                                    .font(.system(size: 9).monospacedDigit())
+                                    .foregroundStyle(Theme.changeColor(row.pnl, redUp: redUp))
+                                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                                ZStack(alignment: .bottom) {
+                                    Rectangle().fill(Color.clear)
+                                        .frame(width: 22, height: 90)
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .fill(Theme.changeColor(row.pnl, redUp: redUp))
+                                        .frame(width: 22,
+                                               height: max(3, 90 * CGFloat(abs(row.pnl) / maxAbs)))
+                                }
+                                Text(dayLabel(row.day))
+                                    .font(.system(size: 9).monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCard(cornerRadius: 14)
+    }
+
+    private var calendarView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("盈亏日历（本月）").font(UI.bodyBold)
+            let calendar = Calendar.current
+            let now = Date()
+            let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+            let dayCount = calendar.range(of: .day, in: .month, for: now)?.count ?? 30
+            let firstWeekday = calendar.component(.weekday, from: monthStart) // 1=周日
+            let blanks = firstWeekday - 1
+            let pnlByDay = Dictionary(uniqueKeysWithValues: dailyPnL.map {
+                (calendar.startOfDay(for: $0.day), $0.pnl)
+            })
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7),
+                      spacing: 4) {
+                ForEach(["日", "一", "二", "三", "四", "五", "六"], id: \.self) { label in
+                    Text(label).font(.caption2).foregroundStyle(.secondary)
+                }
+                ForEach(0..<blanks, id: \.self) { _ in
+                    Color.clear.frame(height: 40)
+                }
+                ForEach(1...dayCount, id: \.self) { day in
+                    let date = calendar.date(byAdding: .day, value: day - 1, to: monthStart) ?? monthStart
+                    let pnl = pnlByDay[calendar.startOfDay(for: date)]
+                    VStack(spacing: 1) {
+                        Text("\(day)").font(.system(size: 11, weight: .semibold))
+                        if let pnl {
+                            Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))")
+                                .font(.system(size: 8).monospacedDigit())
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                        } else {
+                            Text("--").font(.system(size: 8)).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .background(
+                        pnl.map { Theme.changeColor($0, redUp: redUp).opacity(0.16) }
+                            ?? Color.primary.opacity(0.04),
+                        in: RoundedRectangle(cornerRadius: 7))
+                    .foregroundStyle(pnl.map { Theme.changeColor($0, redUp: redUp) } ?? Color.primary)
+                }
+            }
+            Text("没记录的日子显示 --，不编造。")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .solidCard(cornerRadius: 14)
+    }
+
+    private func dayLabel(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "M/d"
+        return f.string(from: date)
+    }
+}
+
+
+struct DailyPnL: Identifiable {
+    var day: Date
+    var pnl: Double
+    var id: Date { day }
+}
