@@ -239,3 +239,78 @@ struct SettingsView: View {
 
 }
 
+
+// MARK: - Face ID / 锁屏密码解锁门
+
+struct LockGateView: View {
+    @EnvironmentObject var appStore: AppStore
+    @Binding var unlocked: Bool
+    @State private var message: String? = nil
+    @State private var authenticating = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "lock.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(.cyan)
+            Text("TIDEX 已锁定")
+                .font(.system(size: 22, weight: .bold))
+            Text("用 Face ID 或锁屏密码解锁")
+                .font(UI.body)
+                .foregroundStyle(.secondary)
+            if let message {
+                Text(message)
+                    .font(UI.smallBold)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            }
+            Button {
+                authenticate()
+            } label: {
+                Text(authenticating ? "验证中…" : "解锁")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(maxWidth: 220)
+                    .padding(.vertical, 13)
+            }
+            .buttonStyle(.plain)
+            .background(Color.cyan, in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(.black)
+            .disabled(authenticating)
+            Button("退出登录") {
+                appStore.logout()
+            }
+            .font(UI.smallBold)
+            .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { authenticate() }
+    }
+
+    private func authenticate() {
+        guard !authenticating else { return }
+        authenticating = true
+        message = nil
+        let context = LAContext()
+        context.localizedFallbackTitle = "用锁屏密码"
+        var error: NSError? = nil
+        let policy: LAPolicy = .deviceOwnerAuthentication
+        guard context.canEvaluatePolicy(policy, error: &error) else {
+            authenticating = false
+            message = "这台设备没设置 Face ID / 锁屏密码，点退出登录后在设置里关掉解锁"
+            return
+        }
+        context.evaluatePolicy(policy, localizedReason: "解锁 TIDEX") { success, _ in
+            DispatchQueue.main.async {
+                authenticating = false
+                if success {
+                    unlocked = true
+                } else {
+                    message = "没通过验证，再试一次"
+                }
+            }
+        }
+    }
+}
