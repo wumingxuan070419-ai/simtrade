@@ -1175,7 +1175,9 @@ struct CloseSheet: View {
     private func doClose() {
         let error = appStore.closePosition(
             id: live.id, fraction: percent / 100.0, markPrice: mark,
-            book: live.isLong ? market.bids : market.asks,
+            // 盘口只在详情页正是这个币时才传，别的币的盘口会把平仓价算错位
+            book: market.detailSymbol == live.symbol
+                ? (live.isLong ? market.bids : market.asks) : [],
             note: noteText.trimmingCharacters(in: .whitespaces).isEmpty
                 ? nil : noteText)
         if let error { message = error; Haptics.error() }

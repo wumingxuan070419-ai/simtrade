@@ -219,6 +219,18 @@ extension TradingEngine {
                          filledFraction: min(1.0, filled / quantity))
     }
 
+    /// 盘口最优价与标记价差太多 = 不是这个币的盘口（详情页停在别的币），
+    /// 这种盘口不能拿来成交，否则平仓价错位、盈亏算爆。
+    nonisolated static func bookMatchesMark(levels: [BookLevel], isBuy: Bool,
+                                            markPrice: Double) -> Bool {
+        guard markPrice > 0 else { return false }
+        let valid = levels.filter { $0.price > 0 && $0.qty > 0 }
+        guard let best = isBuy ? valid.min(by: { $0.price < $1.price })
+                               : valid.max(by: { $0.price < $1.price })
+        else { return false }
+        return abs(best.price - markPrice) / markPrice <= 0.10
+    }
+
     /// 按数量吃盘口（合约市价开/平）：isBuy=true 吃卖盘，false 吃买盘。
     /// 深度不够部分成交，filledFraction<1。
     nonisolated static func walkBookByQuantity(quantity: Double, levels: [BookLevel],

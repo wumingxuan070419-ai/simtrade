@@ -709,4 +709,60 @@ final class V20Tests: XCTestCase {
         XCTAssertEqual(split.takeProfitCloseFraction ?? 0, 0.25, accuracy: 0.000001)
         XCTAssertEqual(split.stopLossCloseFraction ?? 0, 1.0, accuracy: 0.000001)
     }
+
+    func testEquityRangeFilteringAndAxisStart() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func pt(_ daysAgo: Double, _ equity: Double) -> EquityPoint {
+            EquityPoint(time: now.addingTimeInterval(-daysAgo * 24 * 3600),
+                        equity: equity)
+        }
+        let history = [pt(40, 10000), pt(20, 10100), pt(3, 10200),
+                       pt(0.5, 10300), pt(0, 10400)]
+        let day = equityPoints(in: history, range: .day, now: now)
+        XCTAssertEqual(day.count, 3) // 区间起点钳位点 + 12h前 + 现在
+        XCTAssertEqual(day.first?.time, now.addingTimeInterval(-24 * 3600))
+        XCTAssertEqual(day.first?.equity ?? 0, 10200, accuracy: 0.001)
+        let week = equityPoints(in: history, range: .week, now: now)
+        XCTAssertEqual(week.count, 4)
+        XCTAssertEqual(week.first?.time, now.addingTimeInterval(-7 * 24 * 3600))
+        let month = equityPoints(in: history, range: .month, now: now)
+        XCTAssertEqual(month.count, 5)
+        XCTAssertEqual(month.first?.time, now.addingTimeInterval(-30 * 24 * 3600))
+        let all = equityPoints(in: history, range: .all, now: now)
+        XCTAssertEqual(all.count, 5)
+        XCTAssertEqual(all.first?.time, now.addingTimeInterval(-40 * 24 * 3600))
+    }
+    func testCrossEquityNoDoubleCount() {
+        var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
+        account.cash = 0
+        account.contractCash = 9000 // 开仓已扣保证金 1000
+        account.contractPositions = [ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 10, marginMode: .cross,
+            margin: 1000, quantity: 100, entryPrice: 100)]
+        // 权益 = 可用9000 + 保证金1000 + 浮盈(110-100)*100=1000，不重复
+        XCTAssertEqual(account.contractEquity(prices: ["BTCUSDT": 110]),
+                       11000, accuracy: 0.001)
+        XCTAssertEqual(account.equity(prices: ["BTCUSDT": 110]),
+                       11000, accuracy: 0.001)
+        // 条件单冻结只加回一次：500 + 500*10*0.05% = 502.5
+        account.conditionalOrders = [ConditionalOrder(
+            symbol: "ETHUSDT", isClose: false, isLong: true, leverage: 10,
+            marginMode: .cross, margin: 500, triggerPrice: 3000,
+            triggerAbove: true)]
+        XCTAssertEqual(account.contractEquity(prices: ["BTCUSDT": 110]),
+                       11502.5, accuracy: 0.001)
+    }
+    func testWrongSymbolBookRejected() {
+        // 拿 BTC 盘口（9万）平小币仓位（标记价 0.01）必须被拦
+        let btcBook = [BookLevel(price: 90000, qty: 5),
+                       BookLevel(price: 89990, qty: 5)]
+        XCTAssertFalse(TradingEngine.bookMatchesMark(
+            levels: btcBook, isBuy: false, markPrice: 0.01))
+        let ownBook = [BookLevel(price: 0.0101, qty: 1000),
+                       BookLevel(price: 0.0102, qty: 1000)]
+        XCTAssertTrue(TradingEngine.bookMatchesMark(
+            levels: ownBook, isBuy: true, markPrice: 0.01))
+        XCTAssertFalse(TradingEngine.bookMatchesMark(
+            levels: [], isBuy: true, markPrice: 0.01))
+    }
 }

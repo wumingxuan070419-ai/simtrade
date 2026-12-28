@@ -181,10 +181,15 @@ extension AppStore {
         var price: Double = markPrice
         var effectiveFraction: Double = fraction
         var slippage: Double? = nil
-        if !book.isEmpty {
+        // 盘口不是这个币的（详情页停在别的币）就不用，按标记价平，
+        // 避免拿 BTC 盘口平小币仓位、盈亏算爆把合约可用冲到几十万
+        let usableBook: [BookLevel] = TradingEngine.bookMatchesMark(
+            levels: book, isBuy: !position.isLong, markPrice: markPrice)
+            ? book : []
+        if !usableBook.isEmpty {
             let targetQty: Double = position.quantity * min(max(fraction, 0), 1)
             if let fill = TradingEngine.walkBookByQuantity(
-                quantity: targetQty, levels: book, isBuy: !position.isLong,
+                quantity: targetQty, levels: usableBook, isBuy: !position.isLong,
                 feeRate: account.contractTakerRate) {
                 price = fill.avgPrice
                 slippage = fill.slippagePercent

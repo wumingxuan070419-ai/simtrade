@@ -488,7 +488,8 @@ struct HomeView: View {
             EquityChartView(
                 points: equityPoints(in: account?.equityHistory ?? [],
                                      range: equityRange),
-                redUp: redUp, height: 104, hideAmounts: hideAmounts)
+                redUp: redUp, range: equityRange, height: 104,
+                hideAmounts: hideAmounts)
             EquityRangePicker(range: $equityRange)
             Divider().opacity(0.5)
             HStack(spacing: 0) {

@@ -20,12 +20,28 @@ enum EquityRange: String, CaseIterable {
 func equityPoints(in history: [EquityPoint], range: EquityRange,
                   now: Date = Date()) -> [EquityPoint] {
     let sorted = history.sorted { $0.time < $1.time }
-    guard let seconds = range.seconds else { return sorted }
+    guard let seconds = range.seconds else { return downsampleEquity(sorted) }
     let cutoff = now.addingTimeInterval(-seconds)
-    var result = sorted.filter { $0.time >= cutoff }
-    // 带上区间开始前最后一个点，曲线起点不缺
+    var result = sorted.filter { $0.time >= cutoff && $0.time <= now }
+    // 区间开始前最后一个点钳到区间起点，曲线从左轴开始画，
+    // 不把区间外的时间带进来（否则四档横轴看起来一样）
     if let before = sorted.last(where: { $0.time < cutoff }) {
-        result.insert(before, at: 0)
+        result.insert(EquityPoint(time: cutoff, equity: before.equity,
+                                  backfilled: before.backfilled), at: 0)
+    }
+    return downsampleEquity(result)
+}
+
+/// 点太多时抽稀到约 300 个（保留首尾），长区间不卡、形状还在。
+func downsampleEquity(_ points: [EquityPoint], limit: Int = 300) -> [EquityPoint] {
+    guard points.count > limit, limit > 1 else { return points }
+    let strideCount: Int = Int(ceil(Double(points.count) / Double(limit)))
+    var result: [EquityPoint] = []
+    for (index, point) in points.enumerated() where index % strideCount == 0 {
+        result.append(point)
+    }
+    if let last = points.last, result.last?.time != last.time {
+        result.append(last)
     }
     return result
 }
@@ -34,6 +50,7 @@ func equityPoints(in history: [EquityPoint], range: EquityRange,
 struct EquityChartView: View {
     var points: [EquityPoint]
     var redUp: Bool
+    var range: EquityRange = .all // 横轴窗口按区间定，不按数据首尾
     var height: CGFloat = 110
     var signedAxis: Bool = false // 盈亏曲线数值带正负号，总资产不带
     var hideAmounts: Bool = false // 隐私隐藏：数值轴/长按提示打码，防推算金额
@@ -123,9 +140,19 @@ struct EquityChartView: View {
                 context.fill(Path(ellipseIn: CGRect(
                     x: size.width - 2, y: midY - 2, width: 4, height: 4)),
                     with: .color(.white))
-                context.draw(Text("现在").font(.system(size: 9))
-                    .foregroundColor(.secondary),
-                    at: CGPoint(x: size.width - 14, y: plotH + 9))
+                let domain = timeDomain
+                let midTime = Date(timeIntervalSince1970:
+                    (domain.start.timeIntervalSince1970
+                     + domain.end.timeIntervalSince1970) / 2)
+                for (text, x) in [(axisTimeLabel(domain.start), CGFloat(30)),
+                                  (axisTimeLabel(midTime), size.width / 2),
+                                  (axisTimeLabel(domain.end),
+                                   max(size.width - 30, 30))] {
+                    context.draw(Text(text)
+                        .font(.system(size: 9).monospacedDigit())
+                        .foregroundColor(.secondary),
+                        at: CGPoint(x: x, y: plotH + 9))
+                }
             }
             // 提示文字放曲线下方，不盖住曲线
             Text("记录积累中，交易一段时间后显示真实走势")
@@ -148,16 +175,27 @@ struct EquityChartView: View {
         return (minV - pad, maxV + pad)
     }
 
+    /// 横轴窗口：24H/7D/30D 为 [现在-区间, 现在]，全部为 [首点, 现在]。
+    /// 数据不满区间时曲线只占右段，切换区间轴和曲线位置都会变。
+    private var timeDomain: (start: Date, end: Date) {
+        let end = max(Date(), points.last?.time ?? Date())
+        if let seconds = range.seconds {
+            return (end.addingTimeInterval(-seconds), end)
+        }
+        return (points.first?.time ?? end.addingTimeInterval(-24 * 3600), end)
+    }
+
     private func coordinates(size: CGSize) -> [CGPoint] {
         guard points.count > 1 else { return [] }
         let range = valueRange()
         let plotW = max(size.width - axisRightInset, 10)
         let plotH = max(size.height - axisBottomInset, 10)
-        let t0 = points.first?.time.timeIntervalSince1970 ?? 0
-        let t1 = points.last?.time.timeIntervalSince1970 ?? t0
-        let tSpan: Double = max(t1 - t0, 1)
+        let domain = timeDomain
+        let t0 = domain.start.timeIntervalSince1970
+        let tSpan: Double = max(domain.end.timeIntervalSince1970 - t0, 1)
         return points.map { point in
-            let x = plotW * CGFloat((point.time.timeIntervalSince1970 - t0) / tSpan)
+            let ratio = (point.time.timeIntervalSince1970 - t0) / tSpan
+            let x = plotW * CGFloat(min(max(ratio, 0), 1))
             let y = plotH * CGFloat(1.0 - (point.equity - range.lo) / (range.hi - range.lo))
             return CGPoint(x: x, y: y)
         }
@@ -165,9 +203,11 @@ struct EquityChartView: View {
 
     private func axisTimeLabel(_ date: Date) -> String {
         let f = DateFormatter()
-        let span = (points.last?.time.timeIntervalSince1970 ?? 0)
-            - (points.first?.time.timeIntervalSince1970 ?? 0)
-        f.dateFormat = span > 2 * 24 * 3600 ? "M/d" : "M/d HH:mm"
+        switch range {
+        case .day: f.dateFormat = "M/d HH:mm"
+        case .week, .month: f.dateFormat = "M/d"
+        case .all: f.dateFormat = "yyyy/M/d"
+        }
         return f.string(from: date)
     }
 
@@ -216,15 +256,16 @@ struct EquityChartView: View {
                     .foregroundColor(.secondary),
                 at: CGPoint(x: plotW + axisRightInset / 2, y: gy))
         }
-        // 时间轴：起 / 中 / 止
-        if let firstPoint = points.first, let lastPoint = points.last {
+        // 时间轴：区间窗口的起 / 中 / 止，随 24H/7D/30D/全部变
+        do {
+            let domain = timeDomain
             let midTime = Date(timeIntervalSince1970:
-                (firstPoint.time.timeIntervalSince1970
-                 + lastPoint.time.timeIntervalSince1970) / 2)
+                (domain.start.timeIntervalSince1970
+                 + domain.end.timeIntervalSince1970) / 2)
             let labels: [(String, CGFloat)] = [
-                (axisTimeLabel(firstPoint.time), 26),
+                (axisTimeLabel(domain.start), 30),
                 (axisTimeLabel(midTime), plotW / 2),
-                (axisTimeLabel(lastPoint.time), max(plotW - 26, 26))
+                (axisTimeLabel(domain.end), max(plotW - 30, 30))
             ]
             for (text, x) in labels {
                 context.draw(
@@ -354,7 +395,7 @@ struct PnLAnalysisView: View {
                         .font(.system(size: 26, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(totalPnL, redUp: redUp))
                     EquityRangePicker(range: $range)
-                    EquityChartView(points: cumulativePoints, redUp: redUp, height: 150, signedAxis: true)
+                    EquityChartView(points: cumulativePoints, redUp: redUp, range: range, height: 150, signedAxis: true)
                     Text("数据来自本账号真实成交与行情记录；App 没打开的时段按持仓币种历史K线补算，补不了的留空，不编造。")
                         .font(.caption2).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

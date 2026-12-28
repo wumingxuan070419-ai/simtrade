@@ -433,8 +433,20 @@ struct UserAccount: Codable, Equatable {
     var contractFrozen: Double {
         contractOrders.filter { $0.status.isOpen }.reduce(0) { $0 + $1.frozen }
     }
+    /// 条件单开仓冻结（保证金+预扣手续费）：已从合约可用扣掉，
+    /// 权益里加回一次；触发转限价委托后由 contractFrozen 接手，不重复。
+    var conditionalFrozen: Double {
+        conditionalOrders.filter { $0.status.isOpen && !$0.isClose }
+            .reduce(0) { sum, order in
+                let rate: Double = order.limitPrice != nil
+                    ? contractMakerRate : contractTakerRate
+                return sum + order.margin + order.margin * order.leverage * rate
+            }
+    }
     func contractEquity(prices: [String: Double]) -> Double {
-        var total = contractCash + contractFrozen
+        // 合约可用 + 委托冻结 + 条件单冻结 + Σ(持仓保证金+浮盈)。
+        // 开仓时保证金已从合约可用扣除，这里加回保证金不是重复计入。
+        var total = contractCash + contractFrozen + conditionalFrozen
         for position in contractPositions {
             let mark = prices[position.symbol] ?? position.entryPrice
             let pnl = TradingEngine.contractPnL(isLong: position.isLong,

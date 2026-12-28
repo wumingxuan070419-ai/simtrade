@@ -546,7 +546,8 @@ struct AssetsView: View {
             EquityChartView(
                 points: equityPoints(in: account?.equityHistory ?? [],
                                      range: equityRange),
-                redUp: redUp, height: 128, hideAmounts: hideAmounts)
+                redUp: redUp, range: equityRange, height: 128,
+                hideAmounts: hideAmounts)
             EquityRangePicker(range: $equityRange)
         }
         .padding(16)
