@@ -92,8 +92,8 @@ extension AppStore {
             account.contractOrders.insert(order, at: 0)
         } else {
             if markPrice <= 0 { return "等行情连接" }
-            // 市价按盘口深度逐档成交；无盘口时按标记价并注明。
-            // 深度不够部分成交：只用实际成交对应的保证金，余款退回。
+            // 市价按盘口深度逐档成交；深度不够的剩余量按标记价，
+            // 开仓量永远等于请求量，不被盘口深度截断。
             var entryPrice: Double = markPrice
             var qty: Double = flooredQty ?? TradingEngine.contractQuantity(
                 margin: margin, leverage: lev, entryPrice: markPrice)
@@ -101,8 +101,9 @@ extension AppStore {
             var slippage: Double? = nil
             var partialNote: String? = nil
             if !book.isEmpty {
-                if let fill = TradingEngine.walkBookByQuantity(
-                    quantity: qty, levels: book, isBuy: isLong, feeRate: rate) {
+                if let fill = TradingEngine.depthBlendedFill(
+                    quantity: qty, levels: book, isBuy: isLong,
+                    markPrice: markPrice, feeRate: rate) {
                     entryPrice = fill.avgPrice
                     qty = fill.quantity
                     usedMargin = fill.gross / lev
@@ -111,7 +112,7 @@ extension AppStore {
                     account.contractCash += (effectiveMargin + fee) - (usedMargin + actualFee)
                     fee = actualFee
                     if fill.isPartial {
-                        partialNote = "深度不够部分成交：开仓量 \(Fmt.qty(qty))，均价 \(Fmt.price(entryPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%，未用保证金已退回"
+                        partialNote = "盘口深度不够，剩余量按标记价成交：开仓量 \(Fmt.qty(qty))，均价 \(Fmt.price(entryPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
                     } else {
                         partialNote = "成交均价 \(Fmt.price(entryPrice))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
                     }
@@ -177,33 +178,27 @@ extension AppStore {
         guard markPrice > 0 else { return "等行情连接" }
         guard let position = account.contractPositions.first(where: { $0.id == id })
         else { return "仓位不存在" }
-        // 市价平仓按盘口深度成交，深度不够只平能成交的部分
+        // 单个平仓和一键平仓一样：按请求比例精确平（50% 就平一半、
+        // 100% 全平），盘口只用来定价。旧逻辑深度不够只平盘口量，
+        // 数量/保证金几乎不变，错币盘口价还把权益算爆。
         var price: Double = markPrice
-        var effectiveFraction: Double = fraction
         var slippage: Double? = nil
-        // 盘口不是这个币的（详情页停在别的币）就不用，按标记价平，
-        // 避免拿 BTC 盘口平小币仓位、盈亏算爆把合约可用冲到几十万
-        let usableBook: [BookLevel] = TradingEngine.bookMatchesMark(
-            levels: book, isBuy: !position.isLong, markPrice: markPrice)
-            ? book : []
-        if !usableBook.isEmpty {
-            let targetQty: Double = position.quantity * min(max(fraction, 0), 1)
-            if let fill = TradingEngine.walkBookByQuantity(
-                quantity: targetQty, levels: usableBook, isBuy: !position.isLong,
-                feeRate: account.contractTakerRate) {
+        let exactFraction: Double = min(max(fraction, 0), 1)
+        if !book.isEmpty {
+            let targetQty: Double = position.quantity * exactFraction
+            if let fill = TradingEngine.depthBlendedFill(
+                quantity: targetQty, levels: book, isBuy: !position.isLong,
+                markPrice: markPrice, feeRate: account.contractTakerRate) {
                 price = fill.avgPrice
                 slippage = fill.slippagePercent
-                if fill.isPartial, position.quantity > 0 {
-                    effectiveFraction = fill.quantity / position.quantity
-                    fillNote = "深度不够部分平仓：平了 \(Fmt.qty(fill.quantity))，均价 \(Fmt.price(price))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
-                } else {
-                    fillNote = "平仓均价 \(Fmt.price(price))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
-                }
+                fillNote = fill.isPartial
+                    ? "盘口深度不够，剩余量按标记价平：平了 \(Fmt.qty(targetQty))（\(Int(exactFraction * 100))%），均价 \(Fmt.price(price))"
+                    : "平仓均价 \(Fmt.price(price))，滑点 \(String(format: "%.3f", fill.slippagePercent))%"
             }
         } else {
             fillNote = "无盘口数据，按标记价 \(Fmt.price(markPrice)) 平仓"
         }
-        closePositionInAccount(&account, id: id, fraction: effectiveFraction,
+        closePositionInAccount(&account, id: id, fraction: exactFraction,
                                price: price, reason: reason, at: Date(),
                                slippagePercent: slippage, note: note)
         accounts[account.username] = account

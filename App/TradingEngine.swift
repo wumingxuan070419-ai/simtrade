@@ -262,6 +262,45 @@ extension TradingEngine {
                          filledFraction: min(1.0, filled / quantity))
     }
 
+    /// 合约市价开/平的精确量成交：盘口能吃多少按盘口均价，
+    /// 深度不够的剩余量按标记价成交，总量永远等于请求量。
+    /// （旧逻辑深度不够只成交盘口量，平仓 50%/100% 只平掉一点点。）
+    /// 盘口均价偏离标记价超 10%（错币/脏盘口）整本不用，按标记价。
+    nonisolated static func depthBlendedFill(
+        quantity: Double, levels: [BookLevel], isBuy: Bool,
+        markPrice: Double, feeRate: Double) -> DepthFill? {
+        guard quantity > 0, markPrice > 0 else { return nil }
+        guard bookMatchesMark(levels: levels, isBuy: isBuy,
+                              markPrice: markPrice),
+              let fill = walkBookByQuantity(
+                quantity: quantity, levels: levels, isBuy: isBuy,
+                feeRate: feeRate),
+              abs(fill.avgPrice - markPrice) / markPrice <= 0.10 else {
+            let gross: Double = quantity * markPrice
+            let fee: Double = gross * feeRate
+            return DepthFill(quantity: quantity, avgPrice: markPrice,
+                             gross: gross, fee: fee,
+                             spentOrProceeds: isBuy ? gross + fee : gross - fee,
+                             slippagePercent: 0, isPartial: false,
+                             filledFraction: 1)
+        }
+        let remainder: Double = max(0, quantity - fill.quantity)
+        let gross: Double = fill.gross + remainder * markPrice
+        let avg: Double = gross / quantity
+        let fee: Double = gross * feeRate
+        let best: Double = isBuy
+            ? (levels.filter { $0.price > 0 }.map { $0.price }.min() ?? markPrice)
+            : (levels.filter { $0.price > 0 }.map { $0.price }.max() ?? markPrice)
+        let slippage: Double = best > 0
+            ? (isBuy ? (avg - best) / best : (best - avg) / best) * 100.0 : 0
+        return DepthFill(quantity: quantity, avgPrice: avg, gross: gross,
+                         fee: fee,
+                         spentOrProceeds: isBuy ? gross + fee : gross - fee,
+                         slippagePercent: slippage,
+                         isPartial: remainder > 0.00000001,
+                         filledFraction: 1)
+    }
+
     /// 挂单/吃单手续费：成交额 × 对应费率。
     nonisolated static func feeFor(tradeValue: Double, isMaker: Bool,
                                    makerRate: Double, takerRate: Double) -> Double {

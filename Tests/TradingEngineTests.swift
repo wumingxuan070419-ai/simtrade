@@ -796,4 +796,51 @@ final class V20Tests: XCTestCase {
         XCTAssertEqual(profit.fees, 22, accuracy: 0.001)
         XCTAssertEqual(profit.total, 1468, accuracy: 0.001)
     }
+
+    func testDepthBlendedFillExactQuantity() {
+        // 盘口只有 1 个量、请求平 5282 个：总量必须精确等于请求量，
+        // 剩余按标记价，不能只平 1 个（10564→10563 的 bug）
+        let book = [BookLevel(price: 0.42, qty: 1)]
+        let fill = TradingEngine.depthBlendedFill(
+            quantity: 5282, levels: book, isBuy: false,
+            markPrice: 0.427, feeRate: 0.0005)
+        XCTAssertEqual(fill?.quantity ?? 0, 5282, accuracy: 0.000001)
+        XCTAssertEqual(fill?.avgPrice ?? 0, 0.427, accuracy: 0.001)
+        XCTAssertTrue(fill?.isPartial ?? false)
+        // 错币盘口（BTC 9万 vs 标记价 0.427）整本不用，按标记价
+        let wrong = TradingEngine.depthBlendedFill(
+            quantity: 5282, levels: [BookLevel(price: 90000, qty: 5)],
+            isBuy: false, markPrice: 0.427, feeRate: 0.0005)
+        XCTAssertEqual(wrong?.avgPrice ?? 0, 0.427, accuracy: 0.000001)
+        XCTAssertEqual(wrong?.quantity ?? 0, 5282, accuracy: 0.000001)
+    }
+    @MainActor func testPartialCloseHalvesQuantityAndMargin() {
+        // 真机数：数量 10564、保证金 451.79，平 50% 必须各减半
+        let store = AppStore()
+        var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
+        account.notifyTrade = false
+        account.contractCash = 0
+        var position = ContractPosition(
+            symbol: "XYZUSDT", isLong: true, leverage: 10, marginMode: .cross,
+            margin: 451.79, quantity: 10564, entryPrice: 0.427)
+        position.initialMargin = 451.79
+        account.contractPositions = [position]
+        store.closePositionInAccount(&account, id: position.id, fraction: 0.5,
+                                     price: 0.427, reason: "手动平仓",
+                                     at: Date())
+        XCTAssertEqual(account.contractPositions.first?.quantity ?? 0,
+                       5282, accuracy: 0.000001)
+        XCTAssertEqual(account.contractPositions.first?.margin ?? 0,
+                       225.895, accuracy: 0.000001)
+        XCTAssertEqual(account.contractPositions.first?.displayMargin ?? 0,
+                       225.895, accuracy: 0.000001)
+        // 按开仓价平：入账 = 半保证金 - 平仓费，权益不跳
+        let fee: Double = 5282 * 0.427 * 0.0005
+        XCTAssertEqual(account.contractCash, 225.895 - fee, accuracy: 0.000001)
+        // 再平 100% 必须全平掉
+        store.closePositionInAccount(&account, id: position.id, fraction: 1,
+                                     price: 0.427, reason: "手动平仓",
+                                     at: Date())
+        XCTAssertTrue(account.contractPositions.isEmpty)
+    }
 }
