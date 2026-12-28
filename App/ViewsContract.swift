@@ -877,6 +877,7 @@ struct PositionCardView: View {
     @State private var showShare = false
     @State private var addMarginText = ""
     @State private var cardMessage: String? = nil
+    @State private var showDetails = false // 次要数字默认收起，点展开看
     @ObservedObject private var futures = FuturesStore.shared
 
     /// 永远读账户最新仓位，追加保证金后保证金/强平价立即刷新，不拿旧快照。
@@ -934,7 +935,7 @@ struct PositionCardView: View {
                     .font(UI.bodyBold).noWrap()
                 Spacer()
                 Text("\(signed(profit.total)) USDT")
-                    .font(.system(size: 19, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 22, weight: .heavy).monospacedDigit())
                     .foregroundStyle(color).noWrap()
             }
             Text("已实现 \(signed(profit.realized)) · 浮动 \(signed(profit.floating)) · 资金费 \(signed(profit.fundingNet)) · 手续费 -\(Fmt.money(profit.fees))")
@@ -950,9 +951,9 @@ struct PositionCardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 7) {
-                CoinIconView(symbol: live.symbol, size: 32)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                CoinIconView(symbol: live.symbol, size: 34)
                 Text(live.symbol).font(UI.bodyBold).noWrap()
                 Text("永续").font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.gold)
@@ -967,11 +968,12 @@ struct PositionCardView: View {
                 Text("\(Int(live.leverage))x · \(live.marginMode == .isolated ? "逐仓" : "全仓")")
                     .font(UI.small).foregroundStyle(.secondary).noWrap()
                 Spacer()
-                VStack(alignment: .trailing, spacing: 0) {
+                VStack(alignment: .trailing, spacing: 1) {
                     Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))")
-                        .font(UI.num)
+                        .font(.system(size: 20, weight: .heavy).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp)).noWrap()
-                    Text(Fmt.pct(roe * 100)).font(UI.numSmall)
+                    Text(Fmt.pct(roe * 100))
+                        .font(.system(size: 13, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp)).noWrap()
                 }
             }
@@ -988,35 +990,52 @@ struct PositionCardView: View {
                 cell("止盈/止损",
                      "\(live.takeProfit.map { Fmt.price($0) } ?? "-") / \(live.stopLoss.map { Fmt.price($0) } ?? "-")")
             }
-            HStack(spacing: 8) {
-                cell("资金费率", markInfo.map {
-                    "\(String(format: "%.4f", $0.fundingRate * 100))%"
-                } ?? "--")
-                cell("累计资金费", live.fundingNet.map {
-                    "\($0 >= 0 ? "+" : "")\(Fmt.money($0))"
-                } ?? "--")
-                cell("追踪止损", trailingText)
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { showDetails.toggle() }
+                Haptics.tap()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(showDetails ? "收起详情" : "展开详情（资金费/风险率/全仓权益）")
+                        .font(UI.smallBold).foregroundStyle(.cyan).noWrap()
+                    Image(systemName: showDetails ? "chevron.up" : "chevron.down")
+                        .font(.caption2.bold()).foregroundStyle(.cyan)
+                    Spacer()
+                }
+                .padding(.vertical, 2)
+                .contentShape(Rectangle())
             }
-            HStack(spacing: 8) {
-                cell("风险率", String(format: "%.2f%%", riskInfo.risk * 100))
-                cell("保证金率", String(format: "%.2f%%", riskInfo.marginRate * 100))
-                cell("维持保证金", Fmt.money(riskInfo.maintenance))
+            .buttonStyle(PressableButtonStyle())
+            if showDetails {
+                HStack(spacing: 8) {
+                    cell("资金费率", markInfo.map {
+                        "\(String(format: "%.4f", $0.fundingRate * 100))%"
+                    } ?? "--")
+                    cell("累计资金费", live.fundingNet.map {
+                        "\($0 >= 0 ? "+" : "")\(Fmt.money($0))"
+                    } ?? "--")
+                    cell("追踪止损", trailingText)
+                }
+                HStack(spacing: 8) {
+                    cell("风险率", String(format: "%.2f%%", riskInfo.risk * 100))
+                    cell("保证金率", String(format: "%.2f%%", riskInfo.marginRate * 100))
+                    cell("维持保证金", Fmt.money(riskInfo.maintenance))
+                }
+                if live.marginMode == .cross, let account = appStore.current {
+                    HStack(spacing: 8) {
+                        cell("全仓权益", Fmt.money(account.contractEquity(
+                            prices: futures.mergedPrices(spot: market.prices))))
+                        cell("合约可用", Fmt.money(account.contractCash))
+                        cell("浮动盈亏", Fmt.money(pnl))
+                    }
+                }
+                Text(futures.sourceNote(for: live.symbol))
+                    .font(.caption2).foregroundStyle(.secondary)
             }
             if riskInfo.risk >= 0.8 {
                 Text("风险率已达 \(String(format: "%.0f", riskInfo.risk * 100))%，接近强平（100% 强平），注意追加保证金或减仓")
                     .font(UI.smallBold).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if live.marginMode == .cross, let account = appStore.current {
-                HStack(spacing: 8) {
-                    cell("全仓权益", Fmt.money(account.contractEquity(
-                        prices: futures.mergedPrices(spot: market.prices))))
-                    cell("合约可用", Fmt.money(account.contractCash))
-                    cell("浮动盈亏", Fmt.money(pnl))
-                }
-            }
-            Text(futures.sourceNote(for: live.symbol))
-                .font(.caption2).foregroundStyle(.secondary)
             if let note = live.note, !note.isEmpty {
                 Text("笔记：\(note)").font(UI.small).foregroundStyle(.secondary)
             }
@@ -1047,8 +1066,8 @@ struct PositionCardView: View {
                 cardButton("更多") { showMore = true }
             }
         }
-        .padding(14)
-        .solidCard(cornerRadius: 16)
+        .padding(16)
+        .solidCard(cornerRadius: 18)
         .sheet(isPresented: $showShare) {
             SharePosterSheet(data: SharePosterData(
                 symbol: live.symbol, isLong: live.isLong,
@@ -1140,9 +1159,11 @@ struct PositionCardView: View {
     }
 
     private func cell(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
-            Text(value).font(UI.numSmall).noWrap()
+            Text(value)
+                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                .noWrap()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

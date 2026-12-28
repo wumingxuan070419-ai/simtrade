@@ -228,16 +228,12 @@ struct TidexTabBar: View {
     }
 
     private var barBackground: some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                Rectangle().fill(.clear)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 28))
-            } else {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            }
-        }
-        .allowsHitTesting(false)
+        // 别太透：近不透明底色，内容滚到下面不糊字
+        RoundedRectangle(cornerRadius: 28, style: .continuous)
+            .fill(colorScheme == .dark
+                  ? Color(red: 0.06, green: 0.08, blue: 0.12).opacity(0.97)
+                  : Color.white.opacity(0.97))
+            .allowsHitTesting(false)
     }
 
     private func tabButton(index: Int, title: String, icon: String) -> some View {
@@ -252,7 +248,9 @@ struct TidexTabBar: View {
             }
             .foregroundStyle(tab == index ? Theme.cyan : Color.secondary)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
+            .background(tab == index ? Theme.cyan.opacity(0.16) : Color.clear,
+                        in: Capsule())
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
