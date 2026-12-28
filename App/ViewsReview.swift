@@ -227,7 +227,6 @@ struct ClosedDetailView: View {
     @State private var openNoteText = ""
     @State private var noteText = ""
     @State private var message: String? = nil
-    @State private var showShare = false
 
     private var closed: ClosedPosition? {
         appStore.current?.closedPositions.first(where: { $0.id == closedID })
@@ -239,17 +238,6 @@ struct ClosedDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let closed {
                     header(closed)
-                    Button { showShare = true } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "square.and.arrow.up")
-                            Text("分享图").font(.system(size: 16, weight: .bold))
-                        }
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 13))
-                        .contentShape(RoundedRectangle(cornerRadius: 13))
-                    }
-                    .buttonStyle(PressableButtonStyle())
                     detailCard(closed)
                     chartCard(closed)
                     noteCard(closed)
@@ -271,21 +259,6 @@ struct ClosedDetailView: View {
             openNoteText = closed?.openNote ?? ""
             noteText = closed?.note ?? ""
         }
-        .sheet(isPresented: $showShare) {
-            if let closed {
-                SharePosterSheet(data: SharePosterData(
-                    symbol: closed.symbol, isLong: closed.isLong,
-                    leverage: closed.leverage, marginMode: closed.marginMode,
-                    roePercent: TradingEngine.shareROEPercent(
-                        pnl: closed.pnl, margin: closed.margin),
-                    pnl: closed.pnl, entryPrice: closed.entryPrice,
-                    exitPrice: closed.closePrice, exitLabel: "平仓价",
-                    quantity: closed.quantity, margin: closed.margin,
-                    isClosed: true, date: closed.closedAt,
-                    username: appStore.current?.nickname
-                        ?? appStore.current?.username ?? "TIDEX"))
-            }
-        }
     }
 
     private func header(_ closed: ClosedPosition) -> some View {
@@ -298,17 +271,6 @@ struct ClosedDetailView: View {
                     .font(UI.small).foregroundStyle(.secondary)
             }
             Spacer()
-            Button { showShare = true } label: {
-                HStack(spacing: 3) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text("分享").font(UI.smallBold)
-                }
-                .foregroundStyle(.cyan)
-                .padding(.horizontal, 9).padding(.vertical, 6)
-                .background(Theme.cyan.opacity(0.16), in: Capsule())
-                .contentShape(Capsule())
-            }
-            .buttonStyle(PressableButtonStyle())
             Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl)) USDT")
                 .font(UI.num)
                 .foregroundStyle(Theme.changeColor(closed.pnl, redUp: redUp))

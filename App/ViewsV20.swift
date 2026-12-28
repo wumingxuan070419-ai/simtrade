@@ -24,8 +24,8 @@ struct SharePosterData: Equatable {
 struct SharePosterView: View {
     var data: SharePosterData
     private var directionColor: Color {
-        data.isLong ? Color(red: 0.10, green: 0.72, blue: 0.38)
-                    : Color(red: 0.92, green: 0.20, blue: 0.28)
+        data.isLong ? Color(red: 0.13, green: 0.77, blue: 0.37)
+                    : Color(red: 0.93, green: 0.26, blue: 0.32)
     }
     private var dateText: String {
         let f = DateFormatter()
@@ -39,112 +39,137 @@ struct SharePosterView: View {
         return (v < 0 ? "-" : "") + String(format: "%.2f%%", abs(v))
     }
 
-    // 参考图 558x437 比例逐项缩放：390x306
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Color(red: 0.015, green: 0.02, blue: 0.02)
-            if let arrow = ShareAssets.arrow {
-                Image(uiImage: arrow).resizable().scaledToFit()
-                    .frame(width: 132, height: 122)
-                    .padding(.trailing, 14).padding(.bottom, 10)
-            }
+            Color.black
+            bigArrow
+                .frame(width: 150, height: 150)
+                .padding(.trailing, 18).padding(.bottom, 14)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
+                // 顶行：左头像+名字+时间，右品牌
+                HStack(alignment: .top, spacing: 10) {
                     defaultAvatar
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(data.username)
-                            .font(.system(size: 14.5, weight: .bold))
+                            .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(.white).lineLimit(1)
                         Text(dateText)
-                            .font(.system(size: 11))
-                            .foregroundStyle(Color.white.opacity(0.62))
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(Color.white.opacity(0.55))
                     }
                     Spacer()
-                    HStack(spacing: 2) {
-                        // 参考图品牌位箭头标
-                        Canvas { c, sz in
-                            var path = Path()
-                            path.move(to: CGPoint(x: 1, y: sz.height * 0.55))
-                            path.addLine(to: CGPoint(x: sz.width * 0.55, y: sz.height * 0.55))
-                            path.addLine(to: CGPoint(x: sz.width * 0.55, y: sz.height * 0.18))
-                            path.addLine(to: CGPoint(x: sz.width, y: sz.height * 0.18))
-                            path.addLine(to: CGPoint(x: sz.width, y: sz.height))
-                            path.addLine(to: CGPoint(x: sz.width * 0.72, y: sz.height))
-                            path.addLine(to: CGPoint(x: sz.width * 0.72, y: sz.height * 0.48))
-                            path.addLine(to: CGPoint(x: sz.width * 0.30, y: sz.height * 0.88))
-                            path.addLine(to: CGPoint(x: 1, y: sz.height * 0.88))
-                            path.closeSubpath()
-                            c.fill(path, with: .color(.white))
-                        }
-                        .frame(width: 15, height: 15)
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 17, weight: .heavy))
                         Text("TIDEX")
-                            .font(.system(size: 19, weight: .heavy))
-                            .italic()
+                            .font(.system(size: 21, weight: .heavy))
                     }
                     .foregroundStyle(.white)
-                    .padding(.top, 1)
                 }
-                HStack(spacing: 9) {
-                    CoinIconView(symbol: data.symbol, size: 27)
-                    VStack(alignment: .leading, spacing: 2) {
+                // 币种行
+                HStack(spacing: 10) {
+                    CoinIconView(symbol: data.symbol, size: 34)
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(data.symbol)
-                            .font(.system(size: 17.5, weight: .bold))
+                            .font(.system(size: 21, weight: .bold))
                             .foregroundStyle(.white).lineLimit(1)
-                        HStack(spacing: 6) {
-                            Text("永續").foregroundStyle(Color.white.opacity(0.72))
-                            Text("|").foregroundStyle(Color.white.opacity(0.4))
+                        HStack(spacing: 7) {
+                            Text("永续").foregroundStyle(Color.white.opacity(0.65))
+                            Text("|").foregroundStyle(Color.white.opacity(0.35))
                             Text(data.isLong ? "做多" : "做空")
                                 .foregroundStyle(directionColor)
-                            Text("|").foregroundStyle(Color.white.opacity(0.4))
+                            Text("|").foregroundStyle(Color.white.opacity(0.35))
                             Text("\(Int(data.leverage))x")
-                                .foregroundStyle(directionColor)
+                                .foregroundStyle(directionColor.opacity(0.85))
                         }
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 13.5, weight: .medium))
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, 30)
+                // 收益率大字
                 Text(roeText)
-                    .font(.system(size: 43, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 56, weight: .heavy).monospacedDigit())
                     .foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.55)
-                    .padding(.top, 13)
-                Spacer(minLength: 10)
+                    .padding(.top, 20)
+                Spacer(minLength: 18)
+                // 底部开仓/平仓均价
                 HStack(alignment: .bottom, spacing: 0) {
-                    priceCell("開倉均價", data.entryPrice)
-                    priceCell(data.isClosed ? "平倉均價" : "標記價", data.exitPrice)
+                    priceCell("开仓均价", data.entryPrice)
+                    priceCell(data.isClosed ? "平仓均价" : "标记价", data.exitPrice)
                     Spacer()
                 }
-                .frame(width: 205)
+                .frame(width: 225)
             }
-            .padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 18)
+            .padding(22)
         }
-        .frame(width: 390, height: 306)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(width: 390, height: 335)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func priceCell(_ title: String, _ value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 11))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 12.5))
                 .foregroundStyle(Color.white.opacity(0.55))
             Text(Fmt.price(value))
-                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                .font(.system(size: 16, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// 参考图默认头像：白底圆角方块 + 青色菱形 + 底部灰色弧形。
     private var defaultAvatar: some View {
-        Group {
-            if let avatar = ShareAssets.avatar {
-                Image(uiImage: avatar).resizable().scaledToFill()
-            } else {
-                RoundedRectangle(cornerRadius: 6).fill(Color.white)
+        ZStack {
+            RoundedRectangle(cornerRadius: 9).fill(Color.white)
+            VStack(spacing: 0) {
+                Rectangle().fill(Color.clear).frame(height: 7)
+                Image(systemName: "diamond.fill")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Color(red: 0.05, green: 0.72, blue: 0.80))
+                Spacer()
+                Ellipse()
+                    .fill(Color(red: 0.42, green: 0.45, blue: 0.50))
+                    .frame(width: 30, height: 16)
+                    .offset(y: 8)
             }
+            .clipShape(RoundedRectangle(cornerRadius: 9))
         }
-        .frame(width: 32, height: 30)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .frame(width: 42, height: 42)
     }
 
+    /// 右下金属质感大箭头（↗），渐变填充模拟参考图立体箭头。
+    private var bigArrow: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: x * w, y: y * h)
+            }
+            var arrow = Path()
+            arrow.move(to: p(0.08, 0.92))
+            arrow.addLine(to: p(0.52, 0.48))
+            arrow.addLine(to: p(0.52, 0.78))
+            arrow.addLine(to: p(0.78, 0.78))
+            arrow.addLine(to: p(0.78, 0.22))
+            arrow.addLine(to: p(0.22, 0.22))
+            arrow.addLine(to: p(0.22, 0.48))
+            arrow.addLine(to: p(0.48, 0.48))
+            arrow.addLine(to: p(0.30, 0.66))
+            arrow.addLine(to: p(0.30, 0.92))
+            arrow.closeSubpath()
+            context.fill(arrow, with: .linearGradient(
+                Gradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.68),
+                                  Color(red: 0.16, green: 0.20, blue: 0.24),
+                                  Color(red: 0.35, green: 0.55, blue: 0.60)]),
+                startPoint: p(0, 0), endPoint: p(1, 1)))
+            var edge = Path()
+            edge.move(to: p(0.22, 0.22))
+            edge.addLine(to: p(0.78, 0.22))
+            edge.addLine(to: p(0.78, 0.78))
+            context.stroke(edge, with: .color(Color.white.opacity(0.35)),
+                           style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+        }
+    }
 }
 
 /// 分享图预览 + 系统分享（渲染成图片再调分享面板）。
