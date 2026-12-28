@@ -457,6 +457,39 @@ struct UserAccount: Codable, Equatable {
         }
         return total
     }
+    /// 这个币总共赚多少：已实现(历史平仓价格盈亏) + 浮动(当前持仓价格盈亏)
+    /// + 资金费净额(已平+持仓，正=收到) - 手续费(开仓/加仓记录费 + 历史平仓费)。
+    /// 当前持仓还没平，平仓费还没收，不预扣；老数据缺资金费按 0。
+    struct SymbolProfit: Equatable {
+        var realized: Double = 0
+        var floating: Double = 0
+        var fundingNet: Double = 0
+        var fees: Double = 0
+        var total: Double { realized + floating + fundingNet - fees }
+    }
+    func symbolProfit(symbol: String, markPrice: Double) -> SymbolProfit {
+        var result = SymbolProfit()
+        for closed in closedPositions where closed.symbol == symbol {
+            result.realized += closed.pnl
+            result.fundingNet += closed.fundingNet ?? 0
+            result.fees += closed.fee
+        }
+        for position in contractPositions where position.symbol == symbol {
+            let mark = markPrice > 0 ? markPrice : position.entryPrice
+            result.floating += TradingEngine.contractPnL(
+                isLong: position.isLong, entryPrice: position.entryPrice,
+                markPrice: mark, quantity: position.quantity)
+            result.fundingNet += position.fundingNet ?? 0
+        }
+        for trade in contractTrades where trade.symbol == symbol {
+            // 开仓/加仓手续费在成交记录里；平仓费已在上面按历史平仓计，不重复
+            if trade.kind.contains("开多") || trade.kind.contains("开空")
+                || trade.kind.contains("加仓") {
+                result.fees += trade.fee
+            }
+        }
+        return result
+    }
     func equity(prices: [String: Double]) -> Double {
         var total = cash + frozenUSDT + contractEquity(prices: prices)
         for (symbol, holding) in holdings {

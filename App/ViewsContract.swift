@@ -890,6 +890,37 @@ struct PositionCardView: View {
     private var sideColor: Color {
         live.isLong ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
     }
+    /// 这个币总共赚多少（已实现+浮动+资金费净额-手续费），醒目一行。
+    private var symbolProfit: UserAccount.SymbolProfit {
+        appStore.current?.symbolProfit(symbol: live.symbol, markPrice: mark)
+            ?? UserAccount.SymbolProfit()
+    }
+    private var symbolProfitRow: some View {
+        let profit = symbolProfit
+        let color = Theme.changeColor(profit.total, redUp: redUp)
+        func signed(_ v: Double) -> String {
+            (v >= 0 ? "+" : "-") + Fmt.money(abs(v))
+        }
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text("\(CoinInfoStore.base(of: live.symbol)) 总共赚")
+                    .font(UI.bodyBold).noWrap()
+                Spacer()
+                Text("\(signed(profit.total)) USDT")
+                    .font(.system(size: 19, weight: .heavy).monospacedDigit())
+                    .foregroundStyle(color).noWrap()
+            }
+            Text("已实现 \(signed(profit.realized)) · 浮动 \(signed(profit.floating)) · 资金费 \(signed(profit.fundingNet)) · 手续费 -\(Fmt.money(profit.fees))")
+                .font(.caption2).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(color.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10)
+            .stroke(color.opacity(0.35), lineWidth: 0.8))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -917,6 +948,7 @@ struct PositionCardView: View {
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp)).noWrap()
                 }
             }
+            symbolProfitRow
             HStack(spacing: 8) {
                 cell("数量", Fmt.qty(live.quantity))
                 cell("开仓价", Fmt.price(live.entryPrice))

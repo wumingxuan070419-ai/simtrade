@@ -765,4 +765,35 @@ final class V20Tests: XCTestCase {
         XCTAssertFalse(TradingEngine.bookMatchesMark(
             levels: [], isBuy: true, markPrice: 0.01))
     }
+
+    func testSymbolTotalProfit() {
+        var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
+        // 历史平仓：价格盈亏 +500，平仓费 10，资金费收到 +20
+        account.closedPositions = [ClosedPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 10, marginMode: .cross,
+            margin: 1000, quantity: 10, entryPrice: 100, closePrice: 150,
+            pnl: 500, fee: 10, reason: "手动平仓", fundingNet: 20)]
+        // 当前持仓：浮动 (110-100)*100=+1000，资金费付出 -30
+        var position = ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 10, marginMode: .cross,
+            margin: 1000, quantity: 100, entryPrice: 100)
+        position.fundingNet = -30
+        account.contractPositions = [position]
+        // 开仓手续费记录 5+7，平仓记录费 10 不在这里重复计
+        account.contractTrades = [
+            TradeRecord(symbol: "BTCUSDT", side: .buy, kind: "合约开多 10x",
+                        price: 100, quantity: 100, fee: 5, total: 1005),
+            TradeRecord(symbol: "BTCUSDT", side: .buy, kind: "合约加仓 10x",
+                        price: 100, quantity: 10, fee: 7, total: 107),
+            TradeRecord(symbol: "BTCUSDT", side: .sell, kind: "合约平仓·手动平仓",
+                        price: 150, quantity: 10, fee: 10, total: 1490),
+            TradeRecord(symbol: "ETHUSDT", side: .buy, kind: "合约开多 10x",
+                        price: 100, quantity: 1, fee: 99, total: 199)]
+        let profit = account.symbolProfit(symbol: "BTCUSDT", markPrice: 110)
+        XCTAssertEqual(profit.realized, 500, accuracy: 0.001)
+        XCTAssertEqual(profit.floating, 1000, accuracy: 0.001)
+        XCTAssertEqual(profit.fundingNet, -10, accuracy: 0.001)
+        XCTAssertEqual(profit.fees, 22, accuracy: 0.001)
+        XCTAssertEqual(profit.total, 1468, accuracy: 0.001)
+    }
 }
