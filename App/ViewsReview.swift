@@ -227,6 +227,7 @@ struct ClosedDetailView: View {
     @State private var openNoteText = ""
     @State private var noteText = ""
     @State private var message: String? = nil
+    @State private var showShare = false
 
     private var closed: ClosedPosition? {
         appStore.current?.closedPositions.first(where: { $0.id == closedID })
@@ -238,6 +239,31 @@ struct ClosedDetailView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let closed {
                     header(closed)
+                    Button { showShare = true; Haptics.tap() } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "square.and.arrow.up")
+                            Text("分享图").font(.system(size: 15, weight: .bold))
+                        }
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 12))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                    .sheet(isPresented: $showShare) {
+                        SharePosterSheet(data: SharePosterData(
+                            symbol: closed.symbol, isLong: closed.isLong,
+                            leverage: closed.leverage, marginMode: closed.marginMode,
+                            roePercent: TradingEngine.shareROEPercent(
+                                pnl: closed.pnl, margin: closed.margin),
+                            pnl: closed.pnl, entryPrice: closed.entryPrice,
+                            exitPrice: closed.closePrice, exitLabel: "平仓价",
+                            quantity: closed.quantity, margin: closed.margin,
+                            isClosed: true, date: closed.closedAt,
+                            username: appStore.current?.nickname
+                                ?? appStore.current?.username ?? "TIDEX",
+                            avatarBase64: appStore.current?.avatarBase64))
+                    }
                     detailCard(closed)
                     chartCard(closed)
                     noteCard(closed)

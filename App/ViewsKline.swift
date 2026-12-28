@@ -559,7 +559,7 @@ struct KlineFullView: View {
     /// 开高低收/时间：平时隐藏（只占一行高度），长按十字时显示，不盖蜡烛。
     private var crosshairLine: some View {
         HStack {
-            Text(crosshairText.isEmpty ? "长按图表看开高低收" : crosshairText)
+            Text(crosshairText.isEmpty ? "手指按住拖动看点位和时间" : crosshairText)
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(crosshairText.isEmpty
                                  ? Color.secondary.opacity(0.55) : Color.primary)

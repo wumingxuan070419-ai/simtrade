@@ -10,6 +10,7 @@ struct DetailView: View {
     @State private var detailTab = 0 // 0 行情 1 简介
     @State private var showKline = false
     @AppStorage("tidex.miniKline.show") private var showMiniKline = true
+    @State private var miniCrosshairText = ""
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -126,6 +127,14 @@ struct DetailView: View {
                 }
             }
             if showMiniKline {
+                Text(miniCrosshairText.isEmpty
+                     ? "手指按住拖动看点位和时间"
+                     : miniCrosshairText)
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(miniCrosshairText.isEmpty
+                                     ? Color.secondary.opacity(0.6) : Color.primary)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 KlineWebView(poolID: "mini",
                              compact: true,
                              symbol: market.detailSymbol,
@@ -136,10 +145,10 @@ struct DetailView: View {
                              mainIndicator: "MA",
                              subIndicators: ["VOL"],
                              positionLines: positionLines,
-                             onNeedMore: { await market.loadMoreCandlesForChart() })
+                             onNeedMore: { await market.loadMoreCandlesForChart() },
+                             onCrosshair: { miniCrosshairText = $0 })
                     .frame(height: 200)
                     .frame(maxWidth: .infinity)
-                    .allowsHitTesting(false)
             }
         }
         .padding(12)

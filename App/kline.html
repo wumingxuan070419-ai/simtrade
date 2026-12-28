@@ -80,8 +80,9 @@
       },
       separator: { color: grid },
       crosshair: {
-        horizontal: { line: { color: text }, text: { backgroundColor: '#363c4e' } },
-        vertical: { line: { color: text }, text: { backgroundColor: '#363c4e' } }
+        show: true,
+        horizontal: { show: true, line: { show: true, color: text, style: 'dashed' }, text: { show: true, backgroundColor: '#363c4e', color: '#ffffff', size: 11 } },
+        vertical: { show: true, line: { show: true, color: text, style: 'dashed' }, text: { show: true, backgroundColor: '#363c4e', color: '#ffffff', size: 11 } }
       }
     };
   }
@@ -116,11 +117,13 @@
         var d = new Date(k.timestamp);
         function pad(n) { return (n < 10 ? '0' : '') + n; }
         function fmt(v) { return Number(v).toFixed(pricePrecision); }
-        var text = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' +
-          pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+        var chg = k.open ? ((k.close - k.open) / k.open * 100) : 0;
+        var text = pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+          pad(d.getHours()) + ':' + pad(d.getMinutes()) +
+          '  点位 ' + fmt(k.close) +
           '  开 ' + fmt(k.open) + '  高 ' + fmt(k.high) +
-          '  低 ' + fmt(k.low) + '  收 ' + fmt(k.close) +
-          '  量 ' + Number(k.volume).toFixed(2);
+          '  低 ' + fmt(k.low) +
+          '  ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
         post('crosshair', { text: text });
       });
       post('ready');

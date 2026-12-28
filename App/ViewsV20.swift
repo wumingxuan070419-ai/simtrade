@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
+import Photos
 
-// MARK: - v2.0 分享图（按用户参考图布局：黑底、左上头像名字时间、右上品牌、
-// 币种图标+永续|方向|杠杆、收益率大字白字、左下开仓/平仓均价、右下大箭头）
+// MARK: - 分享图（TIDEX 自己设计：顶部大 TIDEX+头像醒目）
 
 struct SharePosterData: Equatable {
     var symbol: String
@@ -12,176 +12,218 @@ struct SharePosterData: Equatable {
     var roePercent: Double
     var pnl: Double
     var entryPrice: Double
-    var exitPrice: Double      // 持仓=标记价，平仓=平仓价
-    var exitLabel: String      // "标记价" / "平仓价"
+    var exitPrice: Double
+    var exitLabel: String
     var quantity: Double
     var margin: Double
     var isClosed: Bool
     var date: Date
     var username: String
+    var avatarBase64: String? = nil
 }
 
+/// TIDEX 自己设计的分享图：深蓝黑底、青金光效、顶部大 TIDEX + 头像，
+/// 一眼看到交易所名字和头像。币种/方向/杠杆/收益率/开平价齐全。
 struct SharePosterView: View {
     var data: SharePosterData
-    private var directionColor: Color {
-        data.isLong ? Color(red: 0.13, green: 0.77, blue: 0.37)
-                    : Color(red: 0.93, green: 0.26, blue: 0.32)
+    private var up: Bool { data.roePercent >= 0 }
+    private var accent: Color {
+        up ? Color(red: 0.16, green: 0.90, blue: 0.55)
+           : Color(red: 1.0, green: 0.32, blue: 0.38)
     }
     private var dateText: String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(secondsFromGMT: 8 * 3600)
         f.dateFormat = "yyyy-MM-dd HH:mm"
-        return f.string(from: data.date) + " (UTC+8)"
+        return f.string(from: data.date)
     }
     private var roeText: String {
-        let v = data.roePercent
-        return (v < 0 ? "-" : "") + String(format: "%.2f%%", abs(v))
+        (data.roePercent >= 0 ? "+" : "-")
+            + String(format: "%.2f%%", abs(data.roePercent))
+    }
+    private var pnlText: String {
+        (data.pnl >= 0 ? "+" : "-") + Fmt.money(abs(data.pnl)) + " USDT"
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            Color.black
-            bigArrow
-                .frame(width: 150, height: 150)
-                .padding(.trailing, 18).padding(.bottom, 14)
+        ZStack {
+            LinearGradient(
+                colors: [Color(red: 0.015, green: 0.05, blue: 0.13),
+                         Color(red: 0.01, green: 0.02, blue: 0.06),
+                         Color(red: 0.03, green: 0.10, blue: 0.16)],
+                startPoint: .topLeading, endPoint: .bottomTrailing)
+            // 青金光晕 + 潮汐波浪线
+            Circle().fill(Theme.cyan.opacity(0.28))
+                .frame(width: 280, height: 280).blur(radius: 70)
+                .offset(x: 150, y: -170)
+            Circle().fill(Theme.gold.opacity(0.20))
+                .frame(width: 220, height: 220).blur(radius: 65)
+                .offset(x: -160, y: 180)
+            Canvas { context, size in
+                for i in 0..<3 {
+                    var wave = Path()
+                    let baseY = size.height * (0.72 + Double(i) * 0.07)
+                    wave.move(to: CGPoint(x: 0, y: baseY))
+                    for x in stride(from: 0.0, through: Double(size.width), by: 8) {
+                        let y = baseY + sin(x / 55 + Double(i)) * 14
+                        wave.addLine(to: CGPoint(x: x, y: y))
+                    }
+                    context.stroke(wave,
+                        with: .color(Theme.cyan.opacity(0.16 - Double(i) * 0.04)),
+                        style: StrokeStyle(lineWidth: 2))
+                }
+            }
             VStack(alignment: .leading, spacing: 0) {
-                // 顶行：左头像+名字+时间，右品牌
-                HStack(alignment: .top, spacing: 10) {
-                    defaultAvatar
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(data.username)
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.white).lineLimit(1)
-                        Text(dateText)
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(Color.white.opacity(0.55))
+                // 顶部：大标志 + TIDEX 醒目，右头像
+                HStack(alignment: .center, spacing: 12) {
+                    TidexLogoMark(size: 52)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("TIDEX")
+                            .font(.system(size: 38, weight: .heavy))
+                            .tracking(2)
+                            .foregroundStyle(.white)
+                        Text("真实行情 · 虚拟资金")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.cyan)
                     }
                     Spacer()
-                    HStack(spacing: 3) {
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 17, weight: .heavy))
-                        Text("TIDEX")
-                            .font(.system(size: 21, weight: .heavy))
+                    VStack(spacing: 5) {
+                        AvatarView(name: data.username, size: 58,
+                                   avatarBase64: data.avatarBase64)
+                            .overlay(Circle().stroke(Theme.gold, lineWidth: 2))
+                        Text(data.username)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white).lineLimit(1)
+                            .frame(maxWidth: 92)
                     }
-                    .foregroundStyle(.white)
                 }
-                // 币种行
+                // 币种 + 方向杠杆
                 HStack(spacing: 10) {
-                    CoinIconView(symbol: data.symbol, size: 34)
+                    ZStack {
+                        Circle().fill(LinearGradient(
+                            colors: [Theme.cyan, Theme.gold],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                        Text(String(data.symbol.prefix(1)))
+                            .font(.system(size: 18, weight: .heavy))
+                            .foregroundStyle(.black)
+                    }
+                    .frame(width: 38, height: 38)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(data.symbol)
-                            .font(.system(size: 21, weight: .bold))
+                            .font(.system(size: 23, weight: .heavy))
                             .foregroundStyle(.white).lineLimit(1)
-                        HStack(spacing: 7) {
-                            Text("永续").foregroundStyle(Color.white.opacity(0.65))
-                            Text("|").foregroundStyle(Color.white.opacity(0.35))
-                            Text(data.isLong ? "做多" : "做空")
-                                .foregroundStyle(directionColor)
-                            Text("|").foregroundStyle(Color.white.opacity(0.35))
-                            Text("\(Int(data.leverage))x")
-                                .foregroundStyle(directionColor.opacity(0.85))
+                        HStack(spacing: 6) {
+                            tag("永续", .white.opacity(0.75))
+                            tag(data.isLong ? "做多" : "做空", accent)
+                            tag("\(Int(data.leverage))x", Theme.gold)
+                            tag(data.marginMode == .cross ? "全仓" : "逐仓",
+                                .white.opacity(0.75))
+                            tag(data.isClosed ? "已平仓" : "持仓中",
+                                .white.opacity(0.75))
                         }
-                        .font(.system(size: 13.5, weight: .medium))
                     }
-                }
-                .padding(.top, 30)
-                // 收益率大字
-                Text(roeText)
-                    .font(.system(size: 56, weight: .heavy).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.55)
-                    .padding(.top, 20)
-                Spacer(minLength: 18)
-                // 底部开仓/平仓均价
-                HStack(alignment: .bottom, spacing: 0) {
-                    priceCell("开仓均价", data.entryPrice)
-                    priceCell(data.isClosed ? "平仓均价" : "标记价", data.exitPrice)
                     Spacer()
+                    Text(dateText)
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.5))
                 }
-                .frame(width: 225)
+                .padding(.top, 26)
+                // 收益率大字
+                Text("收益率")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.top, 22)
+                Text(roeText)
+                    .font(.system(size: 64, weight: .heavy).monospacedDigit())
+                    .foregroundStyle(accent)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .shadow(color: accent.opacity(0.45), radius: 18)
+                Text(pnlText)
+                    .font(.system(size: 17, weight: .bold).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.top, 2)
+                Spacer(minLength: 16)
+                // 开平价卡
+                HStack(spacing: 0) {
+                    priceCell("开仓均价", data.entryPrice)
+                    Divider().frame(height: 38)
+                        .overlay(Color.white.opacity(0.15))
+                    priceCell(data.isClosed ? "平仓均价" : "标记价",
+                              data.exitPrice)
+                    Divider().frame(height: 38)
+                        .overlay(Color.white.opacity(0.15))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("保证金").font(.system(size: 12))
+                            .foregroundStyle(.white.opacity(0.55))
+                        Text(Fmt.money(data.margin))
+                            .font(.system(size: 16, weight: .bold).monospacedDigit())
+                            .foregroundStyle(.white).lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 14)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 14)
+                .background(Color.white.opacity(0.07),
+                            in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 1))
+                // 底部品牌条
+                HStack(spacing: 8) {
+                    TidexLogoMark(size: 22)
+                    Text("TIDEX")
+                        .font(.system(size: 16, weight: .heavy)).tracking(1.5)
+                        .foregroundStyle(.white)
+                    Text("开源免费 · 学交易练手")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.65))
+                    Spacer()
+                    Image(systemName: up ? "arrow.up.right" : "arrow.down.right")
+                        .font(.system(size: 20, weight: .heavy))
+                        .foregroundStyle(accent)
+                }
+                .padding(.top, 16)
             }
-            .padding(22)
+            .padding(24)
         }
-        .frame(width: 390, height: 335)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(width: 390, height: 520)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private func tag(_ text: String, _ color: Color) -> some View {
+        Text(text)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(color.opacity(0.14), in: Capsule())
+            .overlay(Capsule().stroke(color.opacity(0.35), lineWidth: 0.8))
     }
 
     private func priceCell(_ title: String, _ value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 12.5))
-                .foregroundStyle(Color.white.opacity(0.55))
+            Text(title).font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.55))
             Text(Fmt.price(value))
-                .font(.system(size: 16, weight: .semibold).monospacedDigit())
-                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                .font(.system(size: 16, weight: .bold).monospacedDigit())
+                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    /// 参考图默认头像：白底圆角方块 + 青色菱形 + 底部灰色弧形。
-    private var defaultAvatar: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 9).fill(Color.white)
-            VStack(spacing: 0) {
-                Rectangle().fill(Color.clear).frame(height: 7)
-                Image(systemName: "diamond.fill")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color(red: 0.05, green: 0.72, blue: 0.80))
-                Spacer()
-                Ellipse()
-                    .fill(Color(red: 0.42, green: 0.45, blue: 0.50))
-                    .frame(width: 30, height: 16)
-                    .offset(y: 8)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 9))
-        }
-        .frame(width: 42, height: 42)
-    }
-
-    /// 右下金属质感大箭头（↗），渐变填充模拟参考图立体箭头。
-    private var bigArrow: some View {
-        Canvas { context, size in
-            let w = size.width, h = size.height
-            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-                CGPoint(x: x * w, y: y * h)
-            }
-            var arrow = Path()
-            arrow.move(to: p(0.08, 0.92))
-            arrow.addLine(to: p(0.52, 0.48))
-            arrow.addLine(to: p(0.52, 0.78))
-            arrow.addLine(to: p(0.78, 0.78))
-            arrow.addLine(to: p(0.78, 0.22))
-            arrow.addLine(to: p(0.22, 0.22))
-            arrow.addLine(to: p(0.22, 0.48))
-            arrow.addLine(to: p(0.48, 0.48))
-            arrow.addLine(to: p(0.30, 0.66))
-            arrow.addLine(to: p(0.30, 0.92))
-            arrow.closeSubpath()
-            context.fill(arrow, with: .linearGradient(
-                Gradient(colors: [Color(red: 0.55, green: 0.62, blue: 0.68),
-                                  Color(red: 0.16, green: 0.20, blue: 0.24),
-                                  Color(red: 0.35, green: 0.55, blue: 0.60)]),
-                startPoint: p(0, 0), endPoint: p(1, 1)))
-            var edge = Path()
-            edge.move(to: p(0.22, 0.22))
-            edge.addLine(to: p(0.78, 0.22))
-            edge.addLine(to: p(0.78, 0.78))
-            context.stroke(edge, with: .color(Color.white.opacity(0.35)),
-                           style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-        }
-    }
 }
 
-/// 分享图预览 + 系统分享（渲染成图片再调分享面板）。
+/// 分享图预览 + 保存相册 + 系统分享。
+/// 先本地渲染成 PNG 文件再预览/分享，不嵌套 sheet、不联网取图，避免黑屏。
 struct SharePosterSheet: View {
     var data: SharePosterData
-    @EnvironmentObject var coinInfo: CoinInfoStore
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage? = nil
-    @State private var showShare = false
+    @State private var fileURL: URL? = nil
+    @State private var message: String? = nil
+    @State private var saving = false
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             HStack {
                 Text("分享图").font(.system(size: 17, weight: .bold))
                 Spacer()
@@ -192,57 +234,125 @@ struct SharePosterSheet: View {
                 .buttonStyle(PressableButtonStyle())
             }
             ScrollView {
-                SharePosterView(data: data)
-                    .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
-                    .padding(.vertical, 4)
-            }
-            Button {
-                Task { @MainActor in renderAndShare() }
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text("分享图片").font(.system(size: 16, weight: .bold))
+                if let image {
+                    Image(uiImage: image)
+                        .resizable().scaledToFit()
+                        .frame(maxWidth: 390)
+                        .clipShape(RoundedRectangle(cornerRadius: 24))
+                        .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+                        .padding(.vertical, 4)
+                } else {
+                    SharePosterView(data: data)
+                        .shadow(color: .black.opacity(0.35), radius: 16, y: 6)
+                        .padding(.vertical, 4)
                 }
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 13))
-                .contentShape(RoundedRectangle(cornerRadius: 13))
             }
-            .buttonStyle(PressableButtonStyle())
+            if let message {
+                Text(message).font(UI.smallBold)
+                    .foregroundStyle(message.contains("失败") || message.contains("没权限")
+                                     ? Color.red : Color.cyan)
+                    .multilineTextAlignment(.center)
+            }
+            HStack(spacing: 10) {
+                Button {
+                    saveToPhotos()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.down")
+                        Text(saving ? "保存中" : "保存到相册")
+                            .font(.system(size: 15, weight: .bold))
+                    }
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(Color.primary.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 13))
+                    .contentShape(RoundedRectangle(cornerRadius: 13))
+                }
+                .buttonStyle(PressableButtonStyle())
+                .disabled(saving)
+                if let fileURL {
+                    ShareLink(item: fileURL) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "square.and.arrow.up")
+                            Text("分享图片").font(.system(size: 15, weight: .bold))
+                        }
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity).padding(.vertical, 14)
+                        .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 13))
+                        .contentShape(RoundedRectangle(cornerRadius: 13))
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                } else {
+                    Button { render() } label: {
+                        Text("生成图片").font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity).padding(.vertical, 14)
+                            .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 13))
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                }
+            }
         }
         .padding(18)
         .presentationBackground(.thinMaterial)
         .presentationDetents([.fraction(0.94)])
         .presentationDragIndicator(.visible)
-        .sheet(isPresented: $showShare) {
-            if let image {
-                ActivityShareView(items: [image])
+        .onAppear { render() }
+    }
+
+    @MainActor private func render() {
+        guard image == nil else { return }
+        let renderer = ImageRenderer(content: SharePosterView(data: data))
+        renderer.scale = 3
+        renderer.isOpaque = true
+        guard let ui = renderer.uiImage, let png = ui.pngData() else {
+            message = "图片生成失败，点生成图片重试"
+            return
+        }
+        image = ui
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TIDEX-share-\(data.symbol).png")
+        do {
+            try png.write(to: url, options: .atomic)
+            fileURL = url
+        } catch {
+            message = "图片生成失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func saveToPhotos() {
+        render()
+        guard let image else {
+            message = "图片生成失败，保存不了"
+            return
+        }
+        saving = true
+        message = nil
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            DispatchQueue.main.async {
+                guard status == .authorized || status == .limited else {
+                    saving = false
+                    message = "没权限存相册，去设置里给 TIDEX 开相册权限"
+                    Haptics.error()
+                    return
+                }
+                PHPhotoLibrary.shared().performChanges {
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                } completionHandler: { ok, error in
+                    DispatchQueue.main.async {
+                        saving = false
+                        if ok {
+                            message = "已保存到相册"
+                            Haptics.success()
+                        } else {
+                            message = "保存失败：\(error?.localizedDescription ?? "未知错误")"
+                            Haptics.error()
+                        }
+                    }
+                }
             }
         }
     }
-
-    @MainActor private func renderAndShare() {
-        // CoinIconView 要 coinInfo 环境对象，渲染时必须手动注入，
-        // 不然 ImageRenderer 里取不到会崩。
-        let renderer = ImageRenderer(
-            content: SharePosterView(data: data).environmentObject(coinInfo))
-        renderer.scale = 3
-        image = renderer.uiImage
-        if image != nil {
-            showShare = true
-            Haptics.success()
-        } else {
-            Haptics.error()
-        }
-    }
-}
-
-struct ActivityShareView: UIViewControllerRepresentable {
-    var items: [Any]
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }
 
 // MARK: - 订单状态 + 成交进度条
@@ -429,7 +539,8 @@ struct AccountSwitchSheet: View {
                 } label: {
                     HStack(spacing: 11) {
                         AvatarView(name: appStore.accounts[name]?.nickname ?? name,
-                                   size: 38)
+                                   size: 38,
+                                   avatarBase64: appStore.accounts[name]?.avatarBase64)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(appStore.accounts[name]?.nickname ?? name)
                                 .font(UI.bodyBold).foregroundStyle(.primary)

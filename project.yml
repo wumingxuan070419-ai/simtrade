@@ -24,11 +24,12 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
         NSFaceIDUsageDescription: 用 Face ID 解锁 TIDEX
+        NSPhotoLibraryAddUsageDescription: 把 TIDEX 分享图保存到相册
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wumingxuan.simtrade
-        MARKETING_VERSION: "2.0.0"
-        CURRENT_PROJECT_VERSION: "20"
+        MARKETING_VERSION: "2.1.0"
+        CURRENT_PROJECT_VERSION: "21"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

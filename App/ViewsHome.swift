@@ -429,7 +429,7 @@ struct HomeView: View {
                 SettingsView()
             } label: {
                 AvatarView(name: account?.nickname ?? account?.username ?? "T",
-                           size: 34)
+                           size: 34, avatarBase64: account?.avatarBase64)
             }
             .buttonStyle(PressableButtonStyle())
         }

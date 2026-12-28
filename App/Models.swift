@@ -301,6 +301,7 @@ struct UserAccount: Codable, Equatable {
     var recentSymbols: [String] = []
     var notifyMove: Bool = true
     var moveAlertPercent: Double = 5
+    var avatarBase64: String? = nil // v2.1 自己头像（相册选图压缩后本地存）
 
     var spotMakerRate: Double { spotMakerFeeRate ?? feeRate }
     var spotTakerRate: Double { spotTakerFeeRate ?? feeRate }
@@ -319,7 +320,7 @@ struct UserAccount: Codable, Equatable {
              spotMakerFeeRate, spotTakerFeeRate,
              contractMakerFeeRate, contractTakerFeeRate,
              conditionalOrders, fundingRecords, fundingRateLog,
-             pinnedFavorites, recentSymbols, notifyMove, moveAlertPercent
+             pinnedFavorites, recentSymbols, notifyMove, moveAlertPercent, avatarBase64
     }
 
     init(username: String, salt: String, passwordHash: String) {
@@ -374,6 +375,7 @@ struct UserAccount: Codable, Equatable {
         recentSymbols = try c.decodeIfPresent([String].self, forKey: .recentSymbols) ?? []
         notifyMove = try c.decodeIfPresent(Bool.self, forKey: .notifyMove) ?? true
         moveAlertPercent = try c.decodeIfPresent(Double.self, forKey: .moveAlertPercent) ?? 5
+        avatarBase64 = try c.decodeIfPresent(String.self, forKey: .avatarBase64)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -422,6 +424,7 @@ struct UserAccount: Codable, Equatable {
         try c.encode(recentSymbols, forKey: .recentSymbols)
         try c.encode(notifyMove, forKey: .notifyMove)
         try c.encode(moveAlertPercent, forKey: .moveAlertPercent)
+        try c.encodeIfPresent(avatarBase64, forKey: .avatarBase64)
     }
 
     var frozenUSDT: Double {

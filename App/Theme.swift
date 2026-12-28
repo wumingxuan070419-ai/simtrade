@@ -392,7 +392,17 @@ struct TidexWordmark: View {
 struct AvatarView: View {
     var name: String
     var size: CGFloat = 32
+    var avatarBase64: String? = nil
     var body: some View {
+        if let avatarBase64,
+           let data = Data(base64Encoded: avatarBase64),
+           let ui = UIImage(data: data) {
+            Image(uiImage: ui)
+                .resizable().scaledToFill()
+                .frame(width: size, height: size)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
+        } else {
         ZStack {
             Circle().fill(LinearGradient(
                 colors: [Theme.cyan, Color(red: 0.25, green: 0.35, blue: 0.95),
@@ -404,6 +414,7 @@ struct AvatarView: View {
         }
         .frame(width: size, height: size)
         .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
+        }
     }
 }
 

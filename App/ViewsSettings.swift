@@ -1,5 +1,7 @@
 import SwiftUI
 import LocalAuthentication
+import PhotosUI
+import UIKit
 
 // MARK: - 设置（主题卡片式，不用系统 Form，避免纯黑底灰卡与深蓝主题脱节）
 
@@ -23,6 +25,7 @@ struct SettingsView: View {
     @State private var confirmReset = false
     @State private var confirmLogout = false
     @State private var showAccountSwitch = false
+    @State private var avatarItem: PhotosPickerItem? = nil
 
     private var account: UserAccount? { appStore.current }
     private var version: String {
@@ -93,8 +96,18 @@ struct SettingsView: View {
     private var profileCard: some View {
         VStack(spacing: 0) {
             HStack(spacing: 13) {
-                AvatarView(name: account?.nickname ?? account?.username ?? "T",
-                           size: 54)
+                PhotosPicker(selection: $avatarItem, matching: .images) {
+                    ZStack(alignment: .bottomTrailing) {
+                        AvatarView(name: account?.nickname ?? account?.username ?? "T",
+                                   size: 54, avatarBase64: account?.avatarBase64)
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 20, height: 20)
+                            .background(Theme.cyan, in: Circle())
+                    }
+                }
+                .buttonStyle(PressableButtonStyle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text(account?.nickname ?? account?.username ?? "")
                         .font(.system(size: 18, weight: .bold))
@@ -121,10 +134,49 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
             }
             .padding(.vertical, 12)
+            rowDivider
+            HStack(spacing: 10) {
+                Text("头像").font(UI.body)
+                Spacer()
+                Text("点头像从相册选").font(UI.small).foregroundStyle(.secondary)
+                if account?.avatarBase64 != nil {
+                    Button("移除") {
+                        appStore.updateAccount { $0.avatarBase64 = nil }
+                        message = "头像已移除"
+                    }
+                    .font(UI.smallBold).foregroundStyle(.red)
+                }
+            }
+            .padding(.vertical, 12)
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .solidCard(cornerRadius: 16)
+        .onChange(of: avatarItem) { _, item in
+            guard let item else { return }
+            Task { @MainActor in
+                guard let data = try? await item.loadTransferable(type: Data.self),
+                      let ui = UIImage(data: data) else {
+                    message = "头像读取失败，换一张试试"; return
+                }
+                let side: CGFloat = 256
+                let scale = max(side / ui.size.width, side / ui.size.height)
+                let newSize = CGSize(width: ui.size.width * scale,
+                                     height: ui.size.height * scale)
+                let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
+                let cropped = renderer.image { _ in
+                    ui.draw(in: CGRect(x: (side - newSize.width) / 2,
+                                       y: (side - newSize.height) / 2,
+                                       width: newSize.width, height: newSize.height))
+                }
+                guard let jpeg = cropped.jpegData(compressionQuality: 0.82) else {
+                    message = "头像处理失败"; return
+                }
+                appStore.updateAccount { $0.avatarBase64 = jpeg.base64EncodedString() }
+                message = "头像已保存（只存本机）"
+                Haptics.success()
+            }
+        }
     }
 
     @ViewBuilder private var securityRows: some View {

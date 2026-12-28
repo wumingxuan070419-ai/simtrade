@@ -187,7 +187,8 @@ struct ClosedRowView: View {
                 quantity: closed.quantity, margin: closed.margin,
                 isClosed: true, date: closed.closedAt,
                 username: appStore.current?.nickname
-                    ?? appStore.current?.username ?? "TIDEX"))
+                    ?? appStore.current?.username ?? "TIDEX",
+                avatarBase64: appStore.current?.avatarBase64))
         }
     }
 }
@@ -958,7 +959,8 @@ struct PositionCardView: View {
                 exitLabel: "标记价", quantity: live.quantity,
                 margin: live.displayMargin, isClosed: false, date: Date(),
                 username: appStore.current?.nickname
-                    ?? appStore.current?.username ?? "TIDEX"))
+                    ?? appStore.current?.username ?? "TIDEX",
+                avatarBase64: appStore.current?.avatarBase64))
         }
         .sheet(isPresented: $showTPSL) { TPSLSheet(position: live) }
         .sheet(isPresented: $showClose) { CloseSheet(position: live) }
