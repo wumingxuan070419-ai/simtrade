@@ -46,6 +46,7 @@ struct RootView: View {
         }
         .preferredColorScheme(colorScheme)
         .onAppear {
+            KeyboardDismissHelper.shared.install()
             UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
             KlineWebViewPool.prewarm()
             FuturesStore.shared.start()
@@ -69,6 +70,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                KeyboardDismissHelper.shared.install()
                 market.reconnectNow()
                 catchUp()
             } else if phase == .background {

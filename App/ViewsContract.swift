@@ -428,9 +428,11 @@ struct ContractOrderPanel: View {
                 fieldRow(title: "止盈价", text: $tpText, placeholder: "可选")
                 tpslPercentRow(isTP: true)
                 tpslCloseQtyRow(isTP: true)
+                tpslEstimateRow(isTP: true)
                 fieldRow(title: "止损价", text: $slText, placeholder: "可选")
                 tpslPercentRow(isTP: false)
                 tpslCloseQtyRow(isTP: false)
+                tpslEstimateRow(isTP: false)
             }
             Button {
                 showConditional.toggle()
@@ -533,14 +535,13 @@ struct ContractOrderPanel: View {
                 .onChange(of: percent.wrappedValue) { _, v in
                     tpslPercentChanged(isTP: isTP, percent: v)
                 }
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 ForEach(quick, id: \.self) { value in
-                    Button("\(Int(value))%") { percent.wrappedValue = value }
-                        .font(.caption.bold()).noWrap()
-                        .frame(maxWidth: .infinity).padding(.vertical, 5)
-                        .background(Color.primary.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 7))
-                        .foregroundStyle(.primary)
+                    PercentQuickButton(value: value,
+                                       selected: percent.wrappedValue == value,
+                                       accent: accent) {
+                        percent.wrappedValue = value
+                    }
                 }
             }
         }
@@ -571,18 +572,44 @@ struct ContractOrderPanel: View {
             Slider(value: percent, in: 1...100, step: 1)
                 .tint(accent)
                 .onChange(of: percent.wrappedValue) { _, _ in Haptics.sliderTick() }
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                    Button("\(Int(value))%") { percent.wrappedValue = value }
-                        .font(.caption.bold()).noWrap()
-                        .frame(maxWidth: .infinity).padding(.vertical, 5)
-                        .background(percent.wrappedValue == value
-                                    ? accent.opacity(0.28)
-                                    : Color.primary.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 7))
-                        .foregroundStyle(.primary)
+                    PercentQuickButton(value: value,
+                                       selected: percent.wrappedValue == value,
+                                       accent: accent) {
+                        percent.wrappedValue = value
+                    }
                 }
             }
+        }
+    }
+
+    /// 开仓区触发预计赚亏：输入止盈/止损价后实时显示 U 和收益率%
+    /// （按该侧平仓比例、扣平仓手续费；保证金没填时只显示百分比）。
+    @ViewBuilder
+    private func tpslEstimateRow(isTP: Bool) -> some View {
+        let text: String = isTP ? tpText : slText
+        let accent: Color = isTP ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
+        if let trigger: Double = Double(text), trigger > 0, refPrice > 0 {
+            let closePercent: Double = isTP ? tpClosePercent : slClosePercent
+            let fraction: Double = closePercent / 100.0
+            let qty: Double = openQty * fraction
+            let pnl: Double = TradingEngine.contractPnL(
+                isLong: isLong, entryPrice: refPrice,
+                markPrice: trigger, quantity: qty)
+            let fee: Double = trigger * qty
+                * (account?.contractTakerRate ?? 0.0005)
+            let net: Double = pnl - fee
+            let marginPart: Double = margin * fraction
+            let roe: Double = marginPart > 0
+                ? net / marginPart * 100.0
+                : (isLong == isTP ? 1.0 : -1.0)
+                    * abs(trigger - refPrice) / refPrice * leverage * 100.0
+            Text(margin > 0
+                 ? "触发预计\(net >= 0 ? "赚" : "亏") \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net))) USDT（\(roe >= 0 ? "+" : "-")\(String(format: "%.2f", abs(roe)))%，平 \(Int(closePercent))%，已扣平仓手续费）"
+                 : "触发预计收益率 \(roe >= 0 ? "+" : "-")\(String(format: "%.2f", abs(roe)))%（填保证金显示赚亏 U）")
+                .font(.caption2.bold()).foregroundStyle(accent)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -1749,21 +1776,20 @@ struct TPSLSheet: View {
                     .onChange(of: percent.wrappedValue) { _, v in
                         percentChanged(isTP: isTP, percent: v)
                     }
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     ForEach(quick, id: \.self) { value in
-                        Button("\(Int(value))%") {
+                        PercentQuickButton(
+                            value: value,
+                            selected: percent.wrappedValue == value,
+                            accent: accent) {
                             percent.wrappedValue = min(value, maxPercent)
                         }
-                        .font(UI.smallBold).noWrap()
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(Color.primary.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 8))
-                        .foregroundStyle(.primary)
                         .disabled(!isTP && value > maxPercent)
+                        .opacity(!isTP && value > maxPercent ? 0.4 : 1)
                     }
                 }
                 Text(estimateText(isTP: isTP))
-                    .font(UI.small).foregroundStyle(.secondary)
+                    .font(UI.smallBold).foregroundStyle(accent)
                     .fixedSize(horizontal: false, vertical: true)
                 if !isTP {
                     Text("止损价不能越过强平价，滑块上限 \(String(format: "%.0f", slMaxPercent))%")
@@ -1790,7 +1816,9 @@ struct TPSLSheet: View {
         let fee: Double = trigger * qty * (appStore.current?.contractTakerRate ?? 0.0005)
         let net: Double = pnl - fee
         let word: String = net >= 0 ? "盈利" : "亏损"
-        return "触发后预计\(word) \(Fmt.money(abs(net))) USDT（平 \(Int(closePercent))%，已扣平仓手续费）"
+        let marginPart: Double = live.margin * fraction
+        let roe: Double = marginPart > 0 ? net / marginPart * 100.0 : 0
+        return "触发预计\(word) \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net))) USDT（\(roe >= 0 ? "+" : "-")\(String(format: "%.2f", abs(roe)))%，平 \(Int(closePercent))%，已扣平仓手续费）"
     }
 
     /// 单侧平仓数量：止盈、止损各一份，改一边不影响另一边。
@@ -1807,16 +1835,13 @@ struct TPSLSheet: View {
             Slider(value: percent, in: 1...100, step: 1)
                 .tint(accent)
                 .onChange(of: percent.wrappedValue) { _, _ in Haptics.sliderTick() }
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                    Button("\(Int(value))%") { percent.wrappedValue = value }
-                        .font(UI.smallBold).noWrap()
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(percent.wrappedValue == value
-                                    ? accent.opacity(0.28)
-                                    : Color.primary.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 8))
-                        .foregroundStyle(.primary)
+                    PercentQuickButton(value: value,
+                                       selected: percent.wrappedValue == value,
+                                       accent: accent) {
+                        percent.wrappedValue = value
+                    }
                 }
             }
             Text(isTP ? "止盈触发只平这个比例，剩下的仓位和止损还在"

@@ -289,6 +289,109 @@ struct PercentSlider: View {
     }
 }
 
+/// 全 App 点空白收键盘 + 数字键盘「完成」按钮。
+/// 用 window 手势且 cancelsTouchesInView=false，不吞按钮/滚动点击；
+/// 不用 scrollDismissesKeyboard(.interactively)（会吞点击）。
+final class KeyboardDismissHelper: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardDismissHelper()
+    private var installedWindow: UIWindow? = nil
+    private var observing = false
+
+    @MainActor func install() {
+        if !observing {
+            observing = true
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(textFieldBegan(_:)),
+                name: UITextField.textDidBeginEditingNotification, object: nil)
+        }
+        guard let scene = UIApplication.shared.connectedScenes
+            .first(where: { $0 is UIWindowScene }) as? UIWindowScene,
+              let window = scene.keyWindow ?? scene.windows.first,
+              installedWindow !== window else { return }
+        installedWindow = window
+        let tap = UITapGestureRecognizer(
+            target: self, action: #selector(handleTap(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        window.addGestureRecognizer(tap)
+    }
+
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        // 点在输入框里不收（要放光标），点其他地方收键盘
+        if let view = gesture.view,
+           let hit = view.hitTest(gesture.location(in: view), with: nil) {
+            var current: UIView? = hit
+            while let node = current {
+                if node is UITextField || node is UITextView { return }
+                current = node.superview
+            }
+        }
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil, from: nil, for: nil)
+    }
+
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
+
+    @objc private func textFieldBegan(_ note: Notification) {
+        guard let field = note.object as? UITextField else { return }
+        switch field.keyboardType {
+        case .decimalPad, .numberPad, .phonePad, .numbersAndPunctuation:
+            if field.inputAccessoryView == nil {
+                let bar = UIToolbar(frame: CGRect(
+                    x: 0, y: 0, width: UIScreen.main.bounds.width, height: 44))
+                bar.items = [
+                    UIBarButtonItem(barButtonSystemItem: .flexibleSpace,
+                                    target: nil, action: nil),
+                    UIBarButtonItem(title: "完成", style: .done,
+                                    target: self, action: #selector(doneTapped))
+                ]
+                bar.sizeToFit()
+                field.inputAccessoryView = bar
+                field.reloadInputViews()
+            }
+        default:
+            break
+        }
+    }
+
+    @objc private func doneTapped() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil, from: nil, for: nil)
+    }
+}
+
+/// 百分比快捷按钮：文字 fixedSize 完整显示（10%/25%/50%/100% 不省略成 1…），
+/// 窄列时靠 minimumScaleFactor 缩字，不截断。
+struct PercentQuickButton: View {
+    var value: Double
+    var selected: Bool = false
+    var accent: Color = .cyan
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text("\(Int(value))%")
+                .font(.system(size: 12, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 1).padding(.vertical, 6)
+                .background(selected ? accent.opacity(0.28)
+                                     : Color.primary.opacity(0.06),
+                            in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .foregroundStyle(.primary)
+    }
+}
+
 /// 25/50/75/100 快捷按钮：纯文字、无外层底色、完整单行不截断。
 struct PercentQuickButtons: View {
     @Binding var value: Double
@@ -305,6 +408,7 @@ struct PercentQuickButtons: View {
                     Text("\(Int(pct))%")
                         .font(.system(size: 13, weight: .semibold).monospacedDigit())
                         .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                         .fixedSize(horizontal: true, vertical: false)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
