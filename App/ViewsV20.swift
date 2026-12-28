@@ -98,7 +98,8 @@ struct SharePosterView: View {
                             .frame(maxWidth: 92)
                     }
                 }
-                // 币种 + 方向杠杆
+                // 币种 + 方向杠杆（标签独占一行横排，不被日期挤成竖排）
+                VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     ZStack {
                         Circle().fill(LinearGradient(
@@ -109,24 +110,27 @@ struct SharePosterView: View {
                             .foregroundStyle(.black)
                     }
                     .frame(width: 38, height: 38)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(data.symbol)
-                            .font(.system(size: 23, weight: .heavy))
-                            .foregroundStyle(.white).lineLimit(1)
-                        HStack(spacing: 6) {
-                            tag("永续", .white.opacity(0.75))
-                            tag(data.isLong ? "做多" : "做空", accent)
-                            tag("\(Int(data.leverage))x", Theme.gold)
-                            tag(data.marginMode == .cross ? "全仓" : "逐仓",
-                                .white.opacity(0.75))
-                            tag(data.isClosed ? "已平仓" : "持仓中",
-                                .white.opacity(0.75))
-                        }
-                    }
+                    Text(data.symbol)
+                        .font(.system(size: 23, weight: .heavy))
+                        .foregroundStyle(.white).lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     Spacer()
                     Text(dateText)
                         .font(.system(size: 11).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                HStack(spacing: 6) {
+                    tag("永续", .white.opacity(0.75))
+                    tag(data.isLong ? "做多" : "做空", accent)
+                    tag("\(Int(data.leverage))x", Theme.gold)
+                    tag(data.marginMode == .cross ? "全仓" : "逐仓",
+                        .white.opacity(0.75))
+                    tag(data.isClosed ? "已平仓" : "持仓中",
+                        .white.opacity(0.75))
+                }
+                .fixedSize(horizontal: true, vertical: false)
                 }
                 .padding(.top, 26)
                 // 收益率大字
@@ -194,6 +198,8 @@ struct SharePosterView: View {
     private func tag(_ text: String, _ color: Color) -> some View {
         Text(text)
             .font(.system(size: 12, weight: .bold))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(color)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(color.opacity(0.14), in: Capsule())

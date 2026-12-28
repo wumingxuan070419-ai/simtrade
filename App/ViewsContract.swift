@@ -315,6 +315,9 @@ struct ContractOrderPanel: View {
     @State private var slText = ""
     @State private var tpPercent: Double = 0
     @State private var slPercent: Double = 0
+    // 止盈/止损平仓数量各自独立（止盈可 25%、止损 100% 全部离场）
+    @State private var tpClosePercent: Double = 100
+    @State private var slClosePercent: Double = 100
     @State private var message: String? = nil
     @State private var isError = false
     @State private var showLeverage = false
@@ -424,8 +427,10 @@ struct ContractOrderPanel: View {
             if showTPSL {
                 fieldRow(title: "止盈价", text: $tpText, placeholder: "可选")
                 tpslPercentRow(isTP: true)
+                tpslCloseQtyRow(isTP: true)
                 fieldRow(title: "止损价", text: $slText, placeholder: "可选")
                 tpslPercentRow(isTP: false)
+                tpslCloseQtyRow(isTP: false)
             }
             Button {
                 showConditional.toggle()
@@ -551,6 +556,36 @@ struct ContractOrderPanel: View {
         if isTP { tpText = Fmt.price(price) } else { slText = Fmt.price(price) }
     }
 
+    /// 开仓区止盈/止损平仓数量：两侧滑块互不影响。
+    private func tpslCloseQtyRow(isTP: Bool) -> some View {
+        let percent: Binding<Double> = isTP ? $tpClosePercent : $slClosePercent
+        let accent: Color = isTP ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(isTP ? "止盈平仓数量" : "止损平仓数量")
+                    .font(.caption2).foregroundStyle(.secondary).noWrap()
+                Spacer()
+                Text("\(Int(percent.wrappedValue))%")
+                    .font(UI.numSmall).foregroundStyle(accent).noWrap()
+            }
+            Slider(value: percent, in: 1...100, step: 1)
+                .tint(accent)
+                .onChange(of: percent.wrappedValue) { _, _ in Haptics.sliderTick() }
+            HStack(spacing: 5) {
+                ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
+                    Button("\(Int(value))%") { percent.wrappedValue = value }
+                        .font(.caption.bold()).noWrap()
+                        .frame(maxWidth: .infinity).padding(.vertical, 5)
+                        .background(percent.wrappedValue == value
+                                    ? accent.opacity(0.28)
+                                    : Color.primary.opacity(0.06),
+                                    in: RoundedRectangle(cornerRadius: 7))
+                        .foregroundStyle(.primary)
+                }
+            }
+        }
+    }
+
     private var confirmDetail: String {
         let price: Double = refPrice
         return "\(showConditional ? "条件单 " : "")\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "") \(Int(leverage))x\n价格 \(Fmt.price(price)) USDT\n数量 \(Fmt.qty(openQty)) \(ticker?.base ?? "")\n保证金 \(Fmt.money(margin)) USDT\n手续费约 \(Fmt.money(fee)) USDT（\(isLimit ? "挂单" : "吃单")）\n预估强平价 \(margin > 0 ? Fmt.price(estLiq) : "--")"
@@ -652,6 +687,12 @@ struct ContractOrderPanel: View {
             stopLoss: showTPSL ? Double(slText) : nil,
             takeProfitPercent: showTPSL && tpPercent > 0 ? tpPercent : nil,
             stopLossPercent: showTPSL && slPercent > 0 ? slPercent : nil,
+            takeProfitCloseFraction: showTPSL
+                && (Double(tpText) != nil || tpPercent > 0)
+                ? tpClosePercent / 100.0 : nil,
+            stopLossCloseFraction: showTPSL
+                && (Double(slText) != nil || slPercent > 0)
+                ? slClosePercent / 100.0 : nil,
             book: isLong ? market.asks : market.bids,
             filter: market.spotFilters[symbol])
         if let error {
@@ -1542,7 +1583,9 @@ struct TPSLSheet: View {
     @State private var slPriceText = ""
     @State private var tpPercent: Double = 0
     @State private var slPercent: Double = 0
-    @State private var closePercent: Double = 100
+    // 止盈/止损平仓数量各自独立，互不影响
+    @State private var tpClosePercent: Double = 100
+    @State private var slClosePercent: Double = 100
     @State private var tpAmountText = ""
     @State private var slAmountText = ""
     @State private var showAdvanced = false
@@ -1581,7 +1624,6 @@ struct TPSLSheet: View {
                     header
                     card(isTP: true)
                     card(isTP: false)
-                    closeQtySection
                     advancedSection
                     if let message {
                         Text(message).font(UI.smallBold).foregroundStyle(.red)
@@ -1693,6 +1735,7 @@ struct TPSLSheet: View {
                     Text("止损价不能越过强平价，滑块上限 \(String(format: "%.0f", slMaxPercent))%")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
+                closeQtyRow(isTP: isTP)
             }
         }
         .padding(12)
@@ -1704,6 +1747,7 @@ struct TPSLSheet: View {
         guard let trigger: Double = Double(priceText), trigger > 0 else {
             return "填触发价或拖滑块，这里显示预计盈亏"
         }
+        let closePercent: Double = isTP ? tpClosePercent : slClosePercent
         let fraction: Double = closePercent / 100.0
         let qty: Double = live.quantity * fraction
         let pnl: Double = TradingEngine.contractPnL(
@@ -1715,29 +1759,38 @@ struct TPSLSheet: View {
         return "触发后预计\(word) \(Fmt.money(abs(net))) USDT（平 \(Int(closePercent))%，已扣平仓手续费）"
     }
 
-    private var closeQtySection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    /// 单侧平仓数量：止盈、止损各一份，改一边不影响另一边。
+    private func closeQtyRow(isTP: Bool) -> some View {
+        let percent: Binding<Double> = isTP ? $tpClosePercent : $slClosePercent
+        let accent: Color = isTP ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("平仓数量").font(UI.bodyBold)
+                Text(isTP ? "止盈平仓数量" : "止损平仓数量").font(UI.bodyBold)
                 Spacer()
-                Text("\(Int(closePercent))%").font(UI.num).foregroundStyle(.cyan)
+                Text("\(Int(percent.wrappedValue))%").font(UI.num)
+                    .foregroundStyle(accent).noWrap()
             }
-            Slider(value: $closePercent, in: 1...100, step: 1)
-                .onChange(of: closePercent) { _, _ in Haptics.sliderTick() }
+            Slider(value: percent, in: 1...100, step: 1)
+                .tint(accent)
+                .onChange(of: percent.wrappedValue) { _, _ in Haptics.sliderTick() }
             HStack(spacing: 5) {
                 ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
-                    Button("\(Int(value))%") { closePercent = value }
+                    Button("\(Int(value))%") { percent.wrappedValue = value }
                         .font(UI.smallBold).noWrap()
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(closePercent == value ? Color.cyan.opacity(0.28)
+                        .background(percent.wrappedValue == value
+                                    ? accent.opacity(0.28)
                                     : Color.primary.opacity(0.06),
                                     in: RoundedRectangle(cornerRadius: 8))
                         .foregroundStyle(.primary)
                 }
             }
+            Text(isTP ? "止盈触发只平这个比例，剩下的仓位和止损还在"
+                      : "止损触发只平这个比例，100% 就是全部离场")
+                .font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
-        .solidCard()
+        .padding(.top, 2)
     }
 
     private var advancedSection: some View {
@@ -1847,9 +1900,11 @@ struct TPSLSheet: View {
             syncing = false
             priceChanged(isTP: false, text: Fmt.price(price))
         }
-        let fraction: Double = p.takeProfitCloseFraction
-            ?? p.stopLossCloseFraction ?? 1.0
-        closePercent = min(100.0, max(1.0, fraction * 100.0))
+        // 老数据没存比例（nil）= 100% 全部平；两侧分别读，互不串
+        tpClosePercent = min(100.0, max(1.0,
+            (p.takeProfitCloseFraction ?? 1.0) * 100.0))
+        slClosePercent = min(100.0, max(1.0,
+            (p.stopLossCloseFraction ?? 1.0) * 100.0))
         if tpPriceText.isEmpty && tpPercent > 0 {
             percentChanged(isTP: true, percent: tpPercent)
         }
@@ -1891,7 +1946,6 @@ struct TPSLSheet: View {
                 }
             }
         }
-        let fraction: Double = closePercent / 100.0
         appStore.setTakeProfitStopLoss(
             id: position.id,
             takeProfit: tpPrice,
@@ -1904,8 +1958,8 @@ struct TPSLSheet: View {
             autoAddMargin: live.autoAddMargin,
             autoAddPercent: live.autoAddPercent,
             markPrice: mark,
-            takeProfitCloseFraction: tpOn ? fraction : nil,
-            stopLossCloseFraction: slOn ? fraction : nil)
+            takeProfitCloseFraction: tpOn ? tpClosePercent / 100.0 : nil,
+            stopLossCloseFraction: slOn ? slClosePercent / 100.0 : nil)
         Haptics.success()
         dismiss()
     }

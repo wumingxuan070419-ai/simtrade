@@ -690,4 +690,23 @@ final class V20Tests: XCTestCase {
         XCTAssertTrue(account.notifyMove)
         XCTAssertEqual(account.moveAlertPercent, 5, accuracy: 0.000001)
     }
+    func testTPSLCloseFractionsIndependentAndOldData() throws {
+        // v2.1.1：止盈平 25%、止损平 100% 两侧独立存；老数据没字段 = nil（触发按 100%）
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let base = """
+        {"id":"00000000-0000-0000-0000-000000000001","symbol":"BTCUSDT",
+         "isLong":true,"leverage":10,"marginMode":"cross","margin":1000,
+         "quantity":1,"entryPrice":100,"createdAt":"2026-12-28T00:00:00Z"%@}
+        """
+        let old = try decoder.decode(ContractPosition.self,
+            from: Data(String(format: base, "").utf8))
+        XCTAssertNil(old.takeProfitCloseFraction)
+        XCTAssertNil(old.stopLossCloseFraction)
+        let split = try decoder.decode(ContractPosition.self, from: Data(
+            String(format: base,
+                   ",\"takeProfitCloseFraction\":0.25,\"stopLossCloseFraction\":1.0").utf8))
+        XCTAssertEqual(split.takeProfitCloseFraction ?? 0, 0.25, accuracy: 0.000001)
+        XCTAssertEqual(split.stopLossCloseFraction ?? 0, 1.0, accuracy: 0.000001)
+    }
 }
