@@ -213,22 +213,22 @@ final class CoinInfoStore: ObservableObject {
             await searchCoin(base: base, urgent: true)
         }
         let id = cache.ids[base] ?? base.lowercased()
-        var info: CoinInfo? = nil
+        var parsedInfo: CoinInfo? = nil
         if cache.ids[base] != nil {
             let urlString = "https://api.coingecko.com/api/v3/coins/\(id)?localization=true&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false"
             if let url = URL(string: urlString),
                let data = await fetchQueued(url, urgent: true) {
-                info = Self.parseCoin(data: data, fallbackID: id,
+                parsedInfo = Self.parseCoin(data: data, fallbackID: id,
                                       language: Self.systemLanguage)
             }
         }
-        if info == nil {
-            info = CoinInfo(id: id, name: names[base] ?? base,
+        if parsedInfo == nil {
+            parsedInfo = CoinInfo(id: id, name: names[base] ?? base,
                             description: "", marketCap: nil,
                             circulatingSupply: nil, totalSupply: nil,
                             homepage: nil)
         }
-        var info = info!
+        var info: CoinInfo = parsedInfo!
         // 多源兜底（v2.3.3）：CoinGecko 简介为空的币很多
         // （MAGMA 全语言为空），依次换 CoinMarketCap、CoinPaprika、
         // 官网 meta 描述，全部币简介完整，不再「暂无简介」。

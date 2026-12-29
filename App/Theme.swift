@@ -155,7 +155,7 @@ struct SolidCardModifier: ViewModifier {
             .background {
                 ZStack {
                     if #available(iOS 26.0, *) {
-                        shape.fill(.clear)
+                        Color.clear
                             .glassEffect(.regular.tint(Theme.cyan.opacity(0.10)),
                                          in: .rect(cornerRadius: radius))
                     } else {
