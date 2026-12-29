@@ -33,7 +33,7 @@ struct DetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     topBar
                     modeTabs
                     if detailTab == 1 {
@@ -148,12 +148,11 @@ struct DetailView: View {
                              tradeMarkers: tradeMarkers,
                              onNeedMore: { await market.loadMoreCandlesForChart() },
                              onCrosshair: { miniCrosshairText = $0 })
-                    .frame(height: 200)
+                    .frame(height: 260)
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(12)
-        .solidCard(cornerRadius: 16)
+        .padding(.vertical, 4)
     }
 
     private var topBar: some View {
@@ -187,7 +186,7 @@ struct DetailView: View {
                     .contains(market.detailSymbol) ?? false)
                       ? "star.fill" : "star")
                     .font(.system(size: 16.0, weight: .semibold))
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(Theme.cyan)
                     .frame(width: 34, height: 34)
             }
             .buttonStyle(PressableButtonStyle())
@@ -220,7 +219,7 @@ struct DetailView: View {
                     PriceText(value: ticker.price,
                               flashDirection: market.flash[ticker.symbol] ?? 0,
                               redUp: redUp,
-                              font: .system(size: 23, weight: .bold)
+                              font: .system(size: 28, weight: .bold)
                                   .monospacedDigit())
                     HStack(spacing: 8) {
                         Text(Fmt.pct(ticker.changePercent))
@@ -232,7 +231,7 @@ struct DetailView: View {
                             .font(.caption2).foregroundStyle(.secondary).noWrap()
                     }
                 } else {
-                    Text("--").font(.system(size: 23, weight: .bold))
+                    Text("--").font(.system(size: 28, weight: .bold))
                     Text("等行情连接").font(UI.small).foregroundStyle(.orange)
                 }
             }

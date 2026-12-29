@@ -84,7 +84,7 @@ struct SelectedPillGlass: ViewModifier {
 struct PressableButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.955 : 1.0)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .opacity(configuration.isPressed ? 0.85 : 1.0)
             .animation(.spring(response: 0.28, dampingFraction: 0.72),
                        value: configuration.isPressed)
@@ -127,8 +127,8 @@ enum UI {
     static let smallBold: Font = .system(size: 11.0, weight: .semibold)
     static let num: Font = .system(size: 12.0, weight: .semibold).monospacedDigit()
     static let numSmall: Font = .system(size: 11.0).monospacedDigit()
-    static let corner: CGFloat = 24
-    static let pageMargin: CGFloat = 20
+    static let corner: CGFloat = 12
+    static let pageMargin: CGFloat = 16
 }
 
 /// iOS 26+ 用 GlassEffectContainer 把相邻玻璃元素成组，低版本直接透传。
@@ -149,11 +149,11 @@ struct SolidCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 12
     func body(content: Content) -> some View {
-        let radius = min(max(cornerRadius, 12), 16)
+        let radius = min(max(cornerRadius, 8), 12)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .background(shape.fill(colorScheme == .dark ? Color(red: 0.043, green: 0.043, blue: 0.051) : Color.white))
-            .overlay(shape.stroke(Color.white.opacity(colorScheme == .dark ? 0.08 : 0.06), lineWidth: 0.8).allowsHitTesting(false))
+            .background(shape.fill(colorScheme == .dark ? Color(red: 0.051, green: 0.067, blue: 0.090) /* #0D1117 */ : Color.white))
+            .overlay(shape.stroke(colorScheme == .dark ? Color(red: 0.118, green: 0.149, blue: 0.188) : Color.black.opacity(0.08), lineWidth: 0.8) /* #1E2630 */.allowsHitTesting(false))
     }
 }
 
@@ -166,7 +166,7 @@ struct AppBackgroundModifier: ViewModifier {
                     colors: [Color.black, Color.black],
                     startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Theme.cyan.opacity(0.05), .clear],
+                RadialGradient(colors: [Theme.cyan.opacity(0.10), .clear],
                                center: .topLeading, startRadius: 0, endRadius: 420)
                     .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Color.clear, .clear],
@@ -192,7 +192,10 @@ struct AppBackgroundModifier: ViewModifier {
 
 enum Theme {
     static let cyan = Color(red: 0.0, green: 0.898, blue: 1.0) // #00E5FF 预想图单青色
-    static let gold = Color(red: 0.0, green: 0.898, blue: 1.0) // v2.4 纯黑青色统一，不再金色杂色
+    static let gold = cyan
+    static let card = Color(red: 0.051, green: 0.067, blue: 0.090) // #0D1117
+    static let border = Color(red: 0.118, green: 0.149, blue: 0.188) // #1E2630
+    static let secondaryText = Color(red: 0.490, green: 0.522, blue: 0.565) // #7D8590
     static func up(redUp: Bool) -> Color {
         redUp ? Color(red: 0.96, green: 0.27, blue: 0.36)
               : Color(red: 0.18, green: 0.74, blue: 0.52)
@@ -492,8 +495,8 @@ struct TidexLogoMark: View {
             let h: CGFloat = canvasSize.height
             let cyan = Color(red: 0.08, green: 0.82, blue: 0.95)
             let cyanDeep = Color(red: 0.05, green: 0.55, blue: 0.98)
-            let gold = Color(red: 0.98, green: 0.80, blue: 0.38)
-            let goldDeep = Color(red: 0.94, green: 0.58, blue: 0.18)
+            let gold = Color(red: 0.0, green: 0.898, blue: 1.0)
+            let goldDeep = Color(red: 0.0, green: 0.62, blue: 0.85)
             func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
                 CGPoint(x: x * w, y: y * h)
             }
@@ -521,25 +524,6 @@ struct TidexLogoMark: View {
                     startPoint: CGPoint(x: 0, y: 0),
                     endPoint: CGPoint(x: 0, y: h)))
             }
-            // 潮汐波浪镂空横切竖干
-            var wave = Path()
-            wave.move(to: pt(0.28, 0.67))
-            wave.addCurve(to: pt(0.50, 0.67),
-                          control1: pt(0.36, 0.57), control2: pt(0.42, 0.77))
-            wave.addCurve(to: pt(0.72, 0.67),
-                          control1: pt(0.58, 0.57), control2: pt(0.64, 0.77))
-            context.blendMode = .destinationOut
-            context.stroke(wave, with: .color(.black),
-                           style: StrokeStyle(lineWidth: max(w * 0.055, 1.1),
-                                              lineCap: .round))
-            context.blendMode = .normal
-            // 双星点
-            for (x, color) in [(CGFloat(0.15), cyan), (CGFloat(0.85), gold)] {
-                let r: CGFloat = w * 0.035
-                let diamond = poly([pt(x, 0.02), CGPoint(x: x * w + r, y: 0.075 * h),
-                                    pt(x, 0.13), CGPoint(x: x * w - r, y: 0.075 * h)])
-                context.fill(diamond, with: .color(color))
-            }
         }
         .frame(width: size, height: size)
         .allowsHitTesting(false)
@@ -553,12 +537,9 @@ struct TidexWordmark: View {
     var body: some View {
         HStack(spacing: 7) {
             TidexLogoMark(size: markSize)
-            Text("TIDEX")
-                .font(.system(size: fontSize, weight: .heavy))
-                .tracking(1.6)
-                .foregroundStyle(LinearGradient(
-                    colors: [Color.primary, Theme.cyan],
-                    startPoint: .leading, endPoint: .trailing))
+            HStack(spacing: 0) { Text("TIDE").foregroundStyle(Color.primary); Text("X").foregroundStyle(Theme.cyan) }
+                .font(.system(size: fontSize, weight: .heavy, design: .rounded)).italic()
+                .tracking(0.5)
         }
     }
 }
@@ -580,8 +561,7 @@ struct AvatarView: View {
         } else {
         ZStack {
             Circle().fill(LinearGradient(
-                colors: [Theme.cyan, Color(red: 0.25, green: 0.35, blue: 0.95),
-                         Color(red: 0.55, green: 0.30, blue: 0.95)],
+                colors: [Theme.cyan, Color(red: 0.0, green: 0.55, blue: 0.75)],
                 startPoint: .topLeading, endPoint: .bottomTrailing))
             Text(String(name.prefix(1)).uppercased())
                 .font(.system(size: size * 0.42, weight: .bold))
@@ -666,8 +646,7 @@ struct UnderlineTabs: View {
                     .noWrap()
                 Capsule()
                     .fill(selected == index
-                          ? LinearGradient(colors: [Theme.cyan,
-                                                    Color(red: 0.15, green: 0.55, blue: 0.98)],
+                          ? LinearGradient(colors: [Theme.cyan, Theme.cyan],
                                            startPoint: .leading, endPoint: .trailing)
                           : LinearGradient(colors: [Color.clear, Color.clear],
                                            startPoint: .leading, endPoint: .trailing))
@@ -726,15 +705,18 @@ struct QuickEntry: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                Image(systemName: systemName).font(.system(size: 12.0, weight: .semibold))
-                Text(L10n.t(title)).font(.system(size: 13.0, weight: .semibold)).noWrap()
+            VStack(spacing: 7) {
+                Image(systemName: systemName)
+                    .font(.system(size: 17.0, weight: .semibold))
+                    .foregroundStyle(filled ? Color.black : Theme.cyan)
+                    .frame(width: 46, height: 46)
+                    .background(filled ? Theme.cyan : Color.white.opacity(0.03), in: Circle())
+                    .overlay(Circle().stroke(Theme.cyan.opacity(filled ? 0 : 0.55), lineWidth: 1).allowsHitTesting(false))
+                Text(L10n.t(title)).font(.system(size: 12.0)).noWrap()
+                    .foregroundStyle(Color.primary)
             }
-            .foregroundStyle(filled ? Color.black : Color.primary)
-            .frame(maxWidth: .infinity).padding(.vertical, 11)
-            .background(filled ? Theme.cyan : Color.white.opacity(0.04), in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(filled ? 0 : 0.14), lineWidth: 0.8).allowsHitTesting(false))
-            .contentShape(Capsule())
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
     }
@@ -799,15 +781,16 @@ struct GlassToggleStyle: ToggleStyle {
 
 /// 文字入场：上浮 + 淡入 + 轻微缩放，缓动收尾。
 struct EntranceModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     var delay: Double = 0
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown ? 0 : 14)
+            .offset(y: shown || reduceMotion ? 0 : 14)
             .scaleEffect(shown ? 1 : 0.98)
             .onAppear {
-                withAnimation(Motion.easeOut.delay(delay)) { shown = true }
+                withAnimation(reduceMotion ? .easeOut(duration: 0.12) : Motion.easeOut.delay(delay)) { shown = true }
             }
     }
 }

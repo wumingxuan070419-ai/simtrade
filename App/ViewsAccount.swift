@@ -6,7 +6,7 @@ struct OrdersView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
     @AppStorage("tidexTradeContract") private var tradeContract = false
-    @State private var segment = 0 // 0 持仓 1 当前委托 2 历史订单
+    @State private var segment = 0 // 0 当前委托 1 历史 2 已成交 3 全部
     @State private var isContract = true
     @State private var search = ""
     @State private var typeFilter = "全部"
@@ -109,7 +109,7 @@ struct OrdersView: View {
 
     private var header: some View {
         HStack {
-            Text("订单").font(.system(size: 19.0, weight: .bold))
+            Spacer(); Text("订单").font(.system(size: 17.0, weight: .bold)); Spacer()
             Spacer()
             NavigationLink {
                 ReviewView()
@@ -126,7 +126,7 @@ struct OrdersView: View {
             }
             .buttonStyle(PressableButtonStyle())
             Button {
-                segment = 2
+                segment = 1
                 Haptics.tap()
             } label: {
                 Image(systemName: "clock.arrow.circlepath")
@@ -141,8 +141,8 @@ struct OrdersView: View {
 
     private var tabRow: some View {
         HStack(spacing: 10) {
-            UnderlineTabs(titles: ["持仓", "当前委托", "历史订单"],
-                          selected: $segment)
+            UnderlineTabs(titles: ["当前委托", "历史委托", "已成交", "全部"], fontSize: 14,
+                          selected: Binding(get: { min(max(segment,0),3) }, set: { segment = $0 }))
             HStack(spacing: 14) {
                 scopeButton("现货", selected: !isContract) { isContract = false }
                 scopeButton("合约", selected: isContract) { isContract = true }
@@ -204,11 +204,16 @@ struct OrdersView: View {
     @ViewBuilder
     private var content: some View {
         if segment == 0 {
+            openContent
             positionsContent
         } else if segment == 1 {
-            openContent
-        } else {
             historyContent
+        } else if segment == 2 {
+            historyContent
+        } else {
+            openContent
+            historyContent
+            positionsContent
         }
     }
 
@@ -498,7 +503,7 @@ struct AssetsView: View {
                     AllocationPieView(slices: allocationSlices,
                                       hideAmounts: hideAmounts)
                     actionRow
-                    UnderlineTabs(titles: ["现货", "合约"], selected: $scope)
+                    UnderlineTabs(titles: ["现货账户", "合约账户"], selected: $scope)
                     if scope == 0 {
                         spotList
                     } else {
@@ -518,7 +523,7 @@ struct AssetsView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("资产").font(.system(size: 19.0, weight: .bold))
+            Spacer(); Text("资产").font(.system(size: 17.0, weight: .bold)); Spacer()
             Spacer()
             Button { hideAmounts.toggle() } label: {
                 Image(systemName: hideAmounts ? "eye.slash" : "eye")
@@ -545,7 +550,7 @@ struct AssetsView: View {
                 .font(UI.small).foregroundStyle(.secondary)
             HStack(alignment: .center, spacing: 10) {
                 Text(hideAmounts ? "••••••" : Fmt.money(equity))
-                    .font(.system(size: 26, weight: .bold).monospacedDigit())
+                    .font(.system(size: 28, weight: .semibold).monospacedDigit())
                     .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
@@ -562,9 +567,8 @@ struct AssetsView: View {
                 hideAmounts: hideAmounts)
             EquityRangePicker(range: $equityRange)
         }
-        .padding(16)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 18)
     }
 
     private var actionRow: some View {
@@ -575,14 +579,10 @@ struct AssetsView: View {
                         .font(.system(size: 13.0, weight: .bold))
                     Text("划转").font(.system(size: 14.0, weight: .bold))
                 }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(LinearGradient(
-                    colors: [Theme.cyan,
-                             Color(red: 0.10, green: 0.45, blue: 0.98)],
-                    startPoint: .leading, endPoint: .trailing),
-                    in: RoundedRectangle(cornerRadius: 13))
-                .contentShape(RoundedRectangle(cornerRadius: 13))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity).padding(.vertical, 11)
+                .background(Theme.cyan, in: Capsule())
+                .contentShape(Capsule())
             }
             .buttonStyle(PressableButtonStyle())
             NavigationLink {
@@ -591,10 +591,10 @@ struct AssetsView: View {
                 HStack(spacing: 7) {
                     Image(systemName: "chart.pie.fill")
                         .font(.system(size: 13.0, weight: .bold))
-                    Text("盈亏分析").font(.system(size: 14.0, weight: .bold))
+                    Text("盈亏分析").font(.system(size: 13.0, weight: .semibold))
                 }
-                .frame(maxWidth: .infinity).padding(.vertical, 14)
-                .background(Theme.gold.opacity(0.14),
+                .frame(maxWidth: .infinity).padding(.vertical, 11)
+                .background(Color.white.opacity(0.03),
                             in: RoundedRectangle(cornerRadius: 13))
                 .overlay(RoundedRectangle(cornerRadius: 13)
                     .stroke(Theme.gold.opacity(0.45), lineWidth: 0.9))
@@ -620,7 +620,7 @@ struct AssetsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
-        .solidCard(cornerRadius: 18)
+        .solidCard(cornerRadius: 12)
     }
 
     private var usdtRow: some View {
@@ -697,7 +697,7 @@ struct AssetsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
-        .solidCard(cornerRadius: 18)
+        .solidCard(cornerRadius: 12)
     }
 
     private func contractRow(_ title: String, _ value: Double) -> some View {

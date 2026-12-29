@@ -37,7 +37,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 profileCard
                 section(title: "安全") { securityRows }
                 section(title: "交易") { tradingRows }
@@ -85,7 +85,7 @@ struct SettingsView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .solidCard(cornerRadius: 16)
+                .solidCard(cornerRadius: 12)
         }
     }
 
@@ -151,7 +151,7 @@ struct SettingsView: View {
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 16)
+        .solidCard(cornerRadius: 12)
         .onChange(of: avatarItem) { _, item in
             guard let item else { return }
             Task { @MainActor in
@@ -483,7 +483,8 @@ struct SettingsView: View {
     private var dangerCard: some View {
         VStack(spacing: 0) {
             Button("退出登录", role: .destructive) { confirmLogout = true }
-                .font(UI.body)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color(red: 0.96, green: 0.35, blue: 0.35))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 13)
                 .confirmationDialog("退出当前账号？", isPresented: $confirmLogout,
@@ -515,7 +516,7 @@ struct SettingsView: View {
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 16)
+        .solidCard(cornerRadius: 12)
     }
 
     private func actionRow(_ title: String,

@@ -755,12 +755,12 @@ struct KlineFullView: View {
     private var tradeButtons: some View {
         HStack(spacing: 10) {
             tradeButton(title: tradeContract ? "开多" : "买入",
-                        color: Theme.up(redUp: redUp)) {
+                        color: Theme.cyan) {
                 if tradeContract { contractLong = true } else { spotBuy = true }
                 close()
             }
             tradeButton(title: tradeContract ? "开空" : "卖出",
-                        color: Theme.down(redUp: redUp)) {
+                        color: Color(red: 0.45, green: 0.08, blue: 0.10)) {
                 if tradeContract { contractLong = false } else { spotBuy = false }
                 close()
             }
@@ -775,11 +775,11 @@ struct KlineFullView: View {
         } label: {
             Text(L10n.t(title))
                 .font(.system(size: 14.0, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(color == Theme.cyan ? Color.black : Color.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(color, in: RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.vertical, 12)
+                .background(color, in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(PressableButtonStyle())
     }

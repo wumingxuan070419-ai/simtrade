@@ -168,8 +168,7 @@ struct MainTabView: View {
         // v2.3.1：底栏进正常布局占位，不再 safeAreaInset 浮在内容上。
         // 旧版真机 NavigationStack 内滚动区不吃 inset，底栏直接挡住
         // 最近看过/榜单；现在页面高度先扣掉底栏，内容永远滚不到栏下。
-        VStack(spacing: 0) {
-            ZStack {
+        ZStack {
                 page(0) { HomeView(tab: $tab) }
                 page(1) { MarketView(tab: $tab) }
                 page(2) { DetailView() }
@@ -177,8 +176,7 @@ struct MainTabView: View {
                 page(4) { AssetsView() }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            TidexTabBar(tab: $tab)
-        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { TidexTabBar(tab: $tab) }
         .appBackground()
         .tint(Theme.cyan)
         .toggleStyle(GlassToggleStyle())
@@ -194,9 +192,9 @@ struct MainTabView: View {
         if visited.contains(index) || tab == index {
             content()
                 .opacity(tab == index ? 1 : 0)
-                .offset(x: tab == index ? 0 : (index > tab ? 28 : -28))
+                .offset(x: tab == index ? 0 : (index > tab ? 18 : -18))
                 .scaleEffect(tab == index ? 1 : 0.985)
-                .animation(Motion.spring, value: tab)
+                .animation(.easeOut(duration: 0.25), value: tab)
                 .allowsHitTesting(tab == index)
                 .accessibilityHidden(tab != index)
         }
@@ -209,14 +207,15 @@ struct MainTabView: View {
 /// 不再用近不透明渐变冒充（v2.2.0 的问题）；五项等宽、整块可点。
 struct TidexTabBar: View {
     @Binding var tab: Int
+    @Namespace private var droplet
     @Environment(\.colorScheme) private var colorScheme
 
     private let items: [(String, String)] = [
         ("首页", "house"),
         ("行情", "chart.line.uptrend.xyaxis"),
-        ("交易", "arrow.left.arrow.right"),
-        ("订单", "list.bullet.rectangle"),
-        ("我的", "person")
+        ("交易", "chart.line.uptrend.xyaxis"),
+        ("订单", "doc.text"),
+        ("资产", "wallet.pass")
     ]
 
     var body: some View {
@@ -235,7 +234,7 @@ struct TidexTabBar: View {
             .padding(.vertical, 8)
             // 底栏本体：真液态玻璃，透出底下内容并折射，
             // 只留一圈极淡高光描边勾轮廓，不再垫不透明底。
-            .liquidGlass(cornerRadius: 32, tint: Theme.cyan.opacity(0.16))
+            .liquidGlass(cornerRadius: 32, tint: Theme.cyan.opacity(0.08))
             .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous)
                 .stroke(LinearGradient(
                     colors: [Color.white.opacity(colorScheme == .dark ? 0.28 : 0.55),
@@ -255,9 +254,9 @@ struct TidexTabBar: View {
                 .allowsHitTesting(false))
             .shadow(color: Color.black.opacity(0.35), radius: 18, y: 8)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: tab)
     }
@@ -285,7 +284,7 @@ struct TidexTabBar: View {
             // 选中药丸：青色 tint 液态玻璃（interactive 按压形变），
             // 与底栏玻璃在同一 GlassEffectContainer 里融合；
             // 未选中不垫任何底，纯图标文字浮在底栏玻璃上。
-            .modifier(SelectedPillGlass(selected: selected))
+            .background { if selected { Capsule().fill(Theme.cyan.opacity(0.18)).overlay(Capsule().stroke(Theme.cyan.opacity(0.45), lineWidth: 0.8)).matchedGeometryEffect(id: "tabDroplet", in: droplet) } }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -299,11 +298,11 @@ struct TidexTabBar: View {
             VStack(spacing: 3) {
                 // 中间交易圆钮：蓝色 tint 液态玻璃圆（interactive），
                 // 与底栏玻璃同容器融合；不再是实心渐变圆。
-                Image(systemName: "arrow.left.arrow.right")
+                Image(systemName: "chart.line.uptrend.xyaxis")
                     .font(.system(size: 18.0, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 46, height: 46)
-                    .liquidGlass(cornerRadius: 23,
+                    .foregroundStyle(.black)
+                    .frame(width: 42, height: 42)
+                    .liquidGlass(cornerRadius: 21,
                                  tint: Theme.cyan,
                                  interactive: true)
                     .overlay(Circle().stroke(LinearGradient(
@@ -311,7 +310,7 @@ struct TidexTabBar: View {
                                  Theme.gold.opacity(0.45)],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
                         lineWidth: 1)
-                        .frame(width: 46, height: 46)
+                        .frame(width: 42, height: 42)
                         .allowsHitTesting(false))
                     .shadow(color: Theme.cyan.opacity(0.35), radius: 12, y: 4)
                 Text("交易")

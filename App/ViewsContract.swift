@@ -477,14 +477,13 @@ struct ContractOrderPanel: View {
                      ? "划转资金"
                      : (showConditional ? "挂条件单" : "\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "")"))
                     .font(.system(size: 14.0, weight: .bold)).noWrap()
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(contractAvailable <= 0
+                    .foregroundStyle(isLong || contractAvailable <= 0 ? Color.black : Color.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 13)
+                    .background(contractAvailable <= 0 || isLong
                                 ? Theme.cyan
-                                : (isLong ? Theme.up(redUp: redUp)
-                                          : Theme.down(redUp: redUp)),
-                                in: RoundedRectangle(cornerRadius: 12))
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                                : Color(red: 0.45, green: 0.08, blue: 0.10),
+                                in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(PressableButtonStyle())
             Text("挂单 \(String(format: "%.3f", (account?.contractMakerRate ?? 0.0002) * 100))% / 吃单 \(String(format: "%.3f", (account?.contractTakerRate ?? 0.0005) * 100))% · 市价按盘口深度成交")
@@ -804,7 +803,7 @@ struct LeverageSheet: View {
             Spacer()
         }
         .padding(18)
-        .presentationBackground(.thinMaterial)
+        .presentationBackground(Color.black)
         .presentationDetents([.fraction(0.42)])
         .presentationDragIndicator(.visible)
     }
@@ -944,7 +943,7 @@ struct PositionCardView: View {
                     .font(UI.bodyBold).noWrap()
                 Spacer()
                 Text("\(signed(profit.total)) USDT")
-                    .font(.system(size: 19.0, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 15.0, weight: .bold).monospacedDigit())
                     .foregroundStyle(color).noWrap()
             }
             Text("已实现 \(signed(profit.realized)) · 浮动 \(signed(profit.floating)) · 资金费 \(signed(profit.fundingNet)) · 手续费 -\(Fmt.money(profit.fees))")
@@ -970,7 +969,7 @@ struct PositionCardView: View {
                 } label: {
                     HStack(spacing: 8) {
                         CoinIconView(symbol: live.symbol, size: 34)
-                        Text(live.symbol).font(UI.bodyBold).noWrap()
+                        Text("\(CoinInfoStore.base(of: live.symbol))/USDT").font(UI.bodyBold).noWrap()
                     }
                     .contentShape(Rectangle())
                 }
@@ -990,7 +989,7 @@ struct PositionCardView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
                     Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))")
-                        .font(.system(size: 17.0, weight: .heavy).monospacedDigit())
+                        .font(.system(size: 14.0, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp)).noWrap()
                     Text(Fmt.pct(roe * 100))
                         .font(.system(size: 12.0, weight: .bold).monospacedDigit())
@@ -1151,7 +1150,7 @@ struct PositionCardView: View {
                 Spacer()
             }
             .padding(18)
-            .presentationBackground(.thinMaterial)
+            .presentationBackground(Color.black)
             .presentationDetents([.fraction(0.55)])
             .presentationDragIndicator(.visible)
         }
@@ -1262,7 +1261,7 @@ struct CloseSheet: View {
             Spacer()
         }
         .padding(18)
-        .presentationBackground(.thinMaterial)
+        .presentationBackground(Color.black)
         .presentationDetents([.fraction(0.45)])
         .presentationDragIndicator(.visible)
         .confirmationDialog("确认平仓 \(Int(percent))%？",
@@ -1466,7 +1465,7 @@ struct PositionMoreSheet: View {
             }
             .padding(18)
         }
-        .presentationBackground(.thinMaterial)
+        .presentationBackground(Color.black)
         .presentationDetents([.fraction(0.75)])
         .presentationDragIndicator(.visible)
         .onAppear {
@@ -1748,7 +1747,7 @@ struct TPSLSheet: View {
             }
             confirmBar
         }
-        .presentationBackground(.thinMaterial)
+        .presentationBackground(Color.black)
         .presentationDetents([.fraction(0.92)])
         .presentationDragIndicator(.visible)
         .onAppear { loadIfNeeded() }
@@ -2026,7 +2025,7 @@ struct TPSLSheet: View {
         VStack(spacing: 0) {
             Divider()
             Button { confirm() } label: {
-                Text("确认").font(.system(size: 13.0, weight: .bold))
+                Text("确认设置").font(.system(size: 14.0, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity).padding(.vertical, 13)
                     .background(Color.cyan, in: RoundedRectangle(cornerRadius: 11))
@@ -2277,7 +2276,7 @@ struct PositionCalculatorView: View {
             .padding(18)
         }
         .bottomBarClearance()
-        .presentationBackground(.thinMaterial)
+        .presentationBackground(Color.black)
         .presentationDetents([.fraction(0.65)])
         .presentationDragIndicator(.visible)
     }
