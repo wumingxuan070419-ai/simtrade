@@ -199,7 +199,7 @@ struct EquityChartView: View {
                                   (axisTimeLabel(domain.end),
                                    max(size.width - 30, 30))] {
                     context.draw(Text(L10n.t(text))
-                        .font(.system(size: 9).monospacedDigit())
+                        .font(.system(size: 9.0).monospacedDigit())
                         .foregroundColor(.secondary),
                         at: CGPoint(x: x, y: plotH + 9))
                 }
@@ -312,7 +312,7 @@ struct EquityChartView: View {
             context.draw(
                 Text(hideAmounts ? "••••"
                      : (signedAxis && value >= 0 ? "+\(Fmt.money(value))" : Fmt.money(value)))
-                    .font(.system(size: 9).monospacedDigit())
+                    .font(.system(size: 9.0).monospacedDigit())
                     .foregroundColor(.secondary),
                 at: CGPoint(x: plotW - 2, y: gy + (i == 0 ? 6 : -6)),
                 anchor: .trailing)
@@ -330,7 +330,7 @@ struct EquityChartView: View {
             ]
             for (text, x) in labels {
                 context.draw(
-                    Text(L10n.t(text)).font(.system(size: 9).monospacedDigit())
+                    Text(L10n.t(text)).font(.system(size: 9.0).monospacedDigit())
                         .foregroundColor(.secondary),
                     at: CGPoint(x: x, y: plotH + axisBottomInset / 2 + 1))
             }
@@ -375,7 +375,7 @@ struct EquityRangePicker: View {
                     Haptics.tap()
                 } label: {
                     Text(L10n.t(item.rawValue))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11.0, weight: .semibold))
                         .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
@@ -453,7 +453,7 @@ struct PnLAnalysisView: View {
                         Spacer()
                     }
                     Text("\(totalPnL >= 0 ? "+" : "")\(Fmt.money(totalPnL))")
-                        .font(.system(size: 26, weight: .bold).monospacedDigit())
+                        .font(.system(size: 20, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(totalPnL, redUp: redUp))
                     EquityRangePicker(range: $range)
                     EquityChartView(points: cumulativePoints, redUp: redUp, range: range, height: 150, signedAxis: true)
@@ -491,7 +491,7 @@ struct PnLAnalysisView: View {
                         ForEach(rows) { row in
                             VStack(spacing: 3) {
                                 Text("\(row.pnl >= 0 ? "+" : "")\(Fmt.money(row.pnl))")
-                                    .font(.system(size: 9).monospacedDigit())
+                                    .font(.system(size: 9.0).monospacedDigit())
                                     .foregroundStyle(Theme.changeColor(row.pnl, redUp: redUp))
                                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                                 ZStack(alignment: .bottom) {
@@ -503,7 +503,7 @@ struct PnLAnalysisView: View {
                                                height: max(3, 90 * CGFloat(abs(row.pnl) / maxAbs)))
                                 }
                                 Text(dayLabel(row.day))
-                                    .font(.system(size: 9).monospacedDigit())
+                                    .font(.system(size: 9.0).monospacedDigit())
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                             }
@@ -542,13 +542,13 @@ struct PnLAnalysisView: View {
                     let date = calendar.date(byAdding: .day, value: day - 1, to: monthStart) ?? monthStart
                     let pnl = pnlByDay[calendar.startOfDay(for: date)]
                     VStack(spacing: 1) {
-                        Text("\(day)").font(.system(size: 11, weight: .semibold))
+                        Text("\(day)").font(.system(size: 11.0, weight: .semibold))
                         if let pnl {
                             Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))")
-                                .font(.system(size: 8).monospacedDigit())
+                                .font(.system(size: 8.0).monospacedDigit())
                                 .lineLimit(1).minimumScaleFactor(0.6)
                         } else {
-                            Text("--").font(.system(size: 8)).foregroundStyle(.secondary)
+                            Text("--").font(.system(size: 8.0)).foregroundStyle(.secondary)
                         }
                     }
                     .frame(maxWidth: .infinity)

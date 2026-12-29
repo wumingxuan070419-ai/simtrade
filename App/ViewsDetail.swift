@@ -82,7 +82,7 @@ struct DetailView: View {
                 Spacer()
                 Button { showKline = true; Haptics.tap() } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 12.0, weight: .bold))
                         .foregroundStyle(.cyan)
                         .frame(width: 30, height: 30)
                         .contentShape(Rectangle())
@@ -93,7 +93,7 @@ struct DetailView: View {
                     Haptics.tap()
                 } label: {
                     Image(systemName: showMiniKline ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 12.0, weight: .bold))
                         .foregroundStyle(.secondary)
                         .frame(width: 30, height: 30)
                         .contentShape(Rectangle())
@@ -110,7 +110,7 @@ struct DetailView: View {
                         Haptics.tap()
                     } label: {
                         Text(pair.1)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 11.0, weight: .semibold))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .frame(maxWidth: .infinity)
@@ -130,7 +130,7 @@ struct DetailView: View {
                 Text(miniCrosshairText.isEmpty
                      ? "手指按住拖动看点位和时间"
                      : miniCrosshairText)
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 11.0).monospacedDigit())
                     .foregroundStyle(miniCrosshairText.isEmpty
                                      ? Color.secondary.opacity(0.6) : Color.primary)
                     .lineLimit(1).minimumScaleFactor(0.65)
@@ -162,9 +162,9 @@ struct DetailView: View {
                 HStack(spacing: 7) {
                     CoinIconView(symbol: market.detailSymbol, size: 28)
                     Text("\(ticker?.base ?? market.detailSymbol)/USDT")
-                        .font(.system(size: 18, weight: .bold)).noWrap()
+                        .font(.system(size: 16.0, weight: .bold)).noWrap()
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 11.0, weight: .bold))
                         .foregroundStyle(.secondary)
                 }
                 .foregroundStyle(.primary)
@@ -173,7 +173,7 @@ struct DetailView: View {
             .buttonStyle(PressableButtonStyle())
             Text(market.isPerpOnly(market.detailSymbol) ? "永续独有"
                  : (isContract ? "永续" : "现货"))
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 11.0, weight: .bold))
                 .foregroundStyle(Theme.gold)
                 .padding(.horizontal, 7).padding(.vertical, 3)
                 .background(Theme.gold.opacity(0.16), in: Capsule())
@@ -186,7 +186,7 @@ struct DetailView: View {
                 Image(systemName: (appStore.current?.favorites
                     .contains(market.detailSymbol) ?? false)
                       ? "star.fill" : "star")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 16.0, weight: .semibold))
                     .foregroundStyle(.yellow)
                     .frame(width: 34, height: 34)
             }
@@ -194,8 +194,8 @@ struct DetailView: View {
             Button { showKline = true; Haptics.tap() } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "chart.line.uptrend.xyaxis")
-                        .font(.system(size: 14, weight: .bold))
-                    Text("K线").font(.system(size: 13, weight: .bold)).noWrap()
+                        .font(.system(size: 12.0, weight: .bold))
+                    Text("K线").font(.system(size: 12.0, weight: .bold)).noWrap()
                 }
                 .foregroundStyle(.cyan)
                 .padding(.horizontal, 11).padding(.vertical, 7)
@@ -220,11 +220,11 @@ struct DetailView: View {
                     PriceText(value: ticker.price,
                               flashDirection: market.flash[ticker.symbol] ?? 0,
                               redUp: redUp,
-                              font: .system(size: 30, weight: .bold)
+                              font: .system(size: 23, weight: .bold)
                                   .monospacedDigit())
                     HStack(spacing: 8) {
                         Text(Fmt.pct(ticker.changePercent))
-                            .font(.system(size: 14, weight: .bold)
+                            .font(.system(size: 12.0, weight: .bold)
                                 .monospacedDigit())
                             .foregroundStyle(Theme.changeColor(
                                 ticker.changePercent, redUp: redUp))
@@ -232,7 +232,7 @@ struct DetailView: View {
                             .font(.caption2).foregroundStyle(.secondary).noWrap()
                     }
                 } else {
-                    Text("--").font(.system(size: 30, weight: .bold))
+                    Text("--").font(.system(size: 23, weight: .bold))
                     Text("等行情连接").font(UI.small).foregroundStyle(.orange)
                 }
             }
@@ -302,7 +302,7 @@ struct DetailView: View {
                               redUp: redUp, font: UI.num)
                     Image(systemName: (ticker?.changePercent ?? 0) >= 0
                           ? "arrow.up" : "arrow.down")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 10.0, weight: .bold))
                         .foregroundStyle(Theme.changeColor(
                             ticker?.changePercent ?? 0, redUp: redUp))
                 }
@@ -524,7 +524,7 @@ struct TradePanelView: View {
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(L10n.t(title))
-                .font(.system(size: 16, weight: .bold)).noWrap()
+                .font(.system(size: 14.0, weight: .bold)).noWrap()
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(selected ? color : Color.primary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 11))
@@ -540,7 +540,7 @@ struct TradePanelView: View {
             Haptics.tap()
         } label: {
             Text(L10n.t(title))
-                .font(.system(size: 13,
+                .font(.system(size: 12.0,
                               weight: type == value ? .bold : .regular))
                 .noWrap()
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -656,7 +656,7 @@ struct CoinIntroView: View {
                 CoinIconView(symbol: symbol, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(info?.name ?? coinInfo.englishName(symbol: symbol) ?? base)
-                        .font(.title3.bold())
+                        .font(.headline.bold())
                     Text(symbol).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -667,10 +667,20 @@ struct CoinIntroView: View {
                     Text("翻译简介")
                         .font(.caption.bold()).foregroundStyle(.cyan)
                 }
-                Text(info.description.isEmpty
-                     ? "暂无简介" : info.description)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
+                if info.description.isEmpty
+                    && coinInfo.loadingInfo.contains(base) {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("正在优先取这个币的简介…")
+                            .font(UI.body).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(info.description.isEmpty
+                         ? "暂无简介" : info.description)
+                        .font(UI.body)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Divider()
                 infoRow("市值", info.marketCap.map { "$" + Fmt.compact($0) } ?? "暂无")
                 infoRow("流通量", info.circulatingSupply.map { Fmt.compact($0) } ?? "暂无")

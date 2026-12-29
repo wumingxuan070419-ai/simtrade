@@ -20,7 +20,7 @@ struct CompactTickerRow: View {
             CoinIconView(symbol: ticker.symbol, size: 34)
             VStack(alignment: .leading, spacing: 1) {
                 CoinNameLabel(symbol: ticker.symbol,
-                              font: .system(size: 13, weight: .semibold))
+                              font: .system(size: 12.0, weight: .semibold))
                 Text("24h额 \(Fmt.compact(ticker.quoteVolume))")
                     .font(.caption2).foregroundStyle(.secondary)
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
@@ -37,10 +37,10 @@ struct CompactTickerRow: View {
             }
             VStack(alignment: .trailing, spacing: 1) {
                 Text(Fmt.price(ticker.price))
-                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 12.0, weight: .semibold).monospacedDigit())
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 Text(Fmt.pct(ticker.changePercent))
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 11.0).monospacedDigit())
                     .foregroundStyle(Theme.changeColor(
                         ticker.changePercent, redUp: appStore.current?.redUp ?? true))
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
@@ -66,7 +66,7 @@ struct RankTabBar: View {
                     } label: {
                         VStack(spacing: 3) {
                             Text(L10n.t(tab.rawValue))
-                                .font(.system(size: 13,
+                                .font(.system(size: 12.0,
                                               weight: selected == tab ? .bold : .regular))
                                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                             Rectangle()
@@ -172,15 +172,15 @@ struct SearchField: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 13)).foregroundStyle(.secondary)
+                .font(.system(size: 12.0)).foregroundStyle(.secondary)
             TextField("搜索币种 / 交易对（中文/拼音/代码）", text: $text)
-                .font(.system(size: 13))
+                .font(.system(size: 12.0))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             if !text.isEmpty {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 13)).foregroundStyle(.secondary)
+                        .font(.system(size: 12.0)).foregroundStyle(.secondary)
                         .frame(width: 30, height: 30)
                         .contentShape(Rectangle())
                 }

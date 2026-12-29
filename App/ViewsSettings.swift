@@ -78,7 +78,7 @@ struct SettingsView: View {
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L10n.t(title))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 12.0, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 4)
             VStack(spacing: 0) { content() }
@@ -101,7 +101,7 @@ struct SettingsView: View {
                         AvatarView(name: account?.nickname ?? account?.username ?? "T",
                                    size: 54, avatarBase64: account?.avatarBase64)
                         Image(systemName: "camera.fill")
-                            .font(.system(size: 10, weight: .bold))
+                            .font(.system(size: 10.0, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(width: 20, height: 20)
                             .background(Theme.cyan, in: Circle())
@@ -110,7 +110,7 @@ struct SettingsView: View {
                 .buttonStyle(PressableButtonStyle())
                 VStack(alignment: .leading, spacing: 4) {
                     Text(account?.nickname ?? account?.username ?? "")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 16.0, weight: .bold))
                     Text("UID \(account?.uid ?? "-") · \(account?.username ?? "")")
                         .font(UI.small).foregroundStyle(.secondary)
                 }
@@ -445,7 +445,7 @@ struct SettingsView: View {
                         .font(UI.smallBold).foregroundStyle(.orange).noWrap()
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11.0, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
@@ -525,7 +525,7 @@ struct SettingsView: View {
                 Text(L10n.t(title)).font(UI.body).foregroundStyle(.primary)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 11.0, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
@@ -629,10 +629,10 @@ struct LockGateView: View {
         VStack(spacing: 16) {
             Spacer()
             Image(systemName: "lock.fill")
-                .font(.system(size: 44))
+                .font(.system(size: 34))
                 .foregroundStyle(.cyan)
             Text("TIDEX 已锁定")
-                .font(.system(size: 22, weight: .bold))
+                .font(.system(size: 19.0, weight: .bold))
             Text("用 Face ID 或锁屏密码解锁")
                 .font(UI.body)
                 .foregroundStyle(.secondary)
@@ -647,7 +647,7 @@ struct LockGateView: View {
                 authenticate()
             } label: {
                 Text(authenticating ? "验证中…" : "解锁")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 14.0, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: 220)
                     .padding(.vertical, 13)

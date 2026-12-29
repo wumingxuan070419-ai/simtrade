@@ -109,14 +109,14 @@ struct OrdersView: View {
 
     private var header: some View {
         HStack {
-            Text("订单").font(.system(size: 22, weight: .bold))
+            Text("订单").font(.system(size: 19.0, weight: .bold))
             Spacer()
             NavigationLink {
                 ReviewView()
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "chart.bar.xaxis")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: 11.0, weight: .bold))
                     Text("复盘").font(UI.smallBold).noWrap()
                 }
                 .foregroundStyle(.cyan)
@@ -130,7 +130,7 @@ struct OrdersView: View {
                 Haptics.tap()
             } label: {
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 16.0, weight: .semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
@@ -155,7 +155,7 @@ struct OrdersView: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(L10n.t(title))
-                .font(.system(size: 13, weight: selected ? .bold : .regular))
+                .font(.system(size: 12.0, weight: selected ? .bold : .regular))
                 .noWrap()
                 .foregroundStyle(selected ? Theme.cyan : .secondary)
                 .padding(.vertical, 5)
@@ -194,7 +194,7 @@ struct OrdersView: View {
         HStack(spacing: 3) {
             Text(L10n.t(title)).font(UI.smallBold).noWrap()
             Image(systemName: "chevron.down")
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 9.0, weight: .bold))
         }
         .foregroundStyle(.secondary)
         .padding(.horizontal, 4).padding(.vertical, 6)
@@ -518,11 +518,11 @@ struct AssetsView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("资产").font(.system(size: 22, weight: .bold))
+            Text("资产").font(.system(size: 19.0, weight: .bold))
             Spacer()
             Button { hideAmounts.toggle() } label: {
                 Image(systemName: hideAmounts ? "eye.slash" : "eye")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 16.0, weight: .semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
@@ -531,7 +531,7 @@ struct AssetsView: View {
                 SettingsView()
             } label: {
                 Image(systemName: "gearshape.fill")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 16.0, weight: .semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
@@ -545,7 +545,7 @@ struct AssetsView: View {
                 .font(UI.small).foregroundStyle(.secondary)
             HStack(alignment: .center, spacing: 10) {
                 Text(hideAmounts ? "••••••" : Fmt.money(equity))
-                    .font(.system(size: 33, weight: .bold).monospacedDigit())
+                    .font(.system(size: 26, weight: .bold).monospacedDigit())
                     .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
@@ -572,8 +572,8 @@ struct AssetsView: View {
             Button { showTransfer = true } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 15, weight: .bold))
-                    Text("划转").font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 13.0, weight: .bold))
+                    Text("划转").font(.system(size: 14.0, weight: .bold))
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -590,8 +590,8 @@ struct AssetsView: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "chart.pie.fill")
-                        .font(.system(size: 15, weight: .bold))
-                    Text("盈亏分析").font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 13.0, weight: .bold))
+                    Text("盈亏分析").font(.system(size: 14.0, weight: .bold))
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
                 .background(Theme.gold.opacity(0.14),
@@ -628,11 +628,11 @@ struct AssetsView: View {
             ZStack {
                 Circle().fill(Color(red: 0.15, green: 0.65, blue: 0.55))
                     .frame(width: 38, height: 38)
-                Text("₮").font(.system(size: 19, weight: .bold))
+                Text("₮").font(.system(size: 16.0, weight: .bold))
                     .foregroundStyle(.white)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text("USDT").font(.system(size: 15, weight: .semibold))
+                Text("USDT").font(.system(size: 13.0, weight: .semibold))
                 Text("可用").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -656,7 +656,7 @@ struct AssetsView: View {
         return HStack(spacing: 12) {
             CoinIconView(symbol: holding.symbol, size: 38)
             VStack(alignment: .leading, spacing: 3) {
-                Text(base).font(.system(size: 15, weight: .semibold)).noWrap()
+                Text(base).font(.system(size: 13.0, weight: .semibold)).noWrap()
                 Text(holding.frozenQuantity > 0
                      ? "可用 · 冻结 \(hideAmounts ? "••••" : Fmt.qty(holding.frozenQuantity))"
                      : "可用")

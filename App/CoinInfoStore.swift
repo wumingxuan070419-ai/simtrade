@@ -212,19 +212,34 @@ final class CoinInfoStore: ObservableObject {
         if cache.ids[base] == nil || icons[base] == nil || names[base] == nil {
             await searchCoin(base: base, urgent: true)
         }
-        guard let id = cache.ids[base] else {
-            loadingInfo.remove(base)
-            infoRequested.remove(base)
-            return
+        let id = cache.ids[base] ?? base.lowercased()
+        var info: CoinInfo? = nil
+        if cache.ids[base] != nil {
+            let urlString = "https://api.coingecko.com/api/v3/coins/\(id)?localization=true&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false"
+            if let url = URL(string: urlString),
+               let data = await fetchQueued(url, urgent: true) {
+                info = Self.parseCoin(data: data, fallbackID: id,
+                                      language: Self.systemLanguage)
+            }
         }
-        let urlString = "https://api.coingecko.com/api/v3/coins/\(id)?localization=true&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false"
-        guard let url = URL(string: urlString),
-              let data = await fetchQueued(url, urgent: true),
-              var info = Self.parseCoin(data: data, fallbackID: id,
-                                        language: Self.systemLanguage) else {
-            loadingInfo.remove(base)
-            infoRequested.remove(base)
-            return
+        if info == nil {
+            info = CoinInfo(id: id, name: names[base] ?? base,
+                            description: "", marketCap: nil,
+                            circulatingSupply: nil, totalSupply: nil,
+                            homepage: nil)
+        }
+        var info = info!
+        // 多源兜底（v2.3.3）：CoinGecko 简介为空的币很多
+        // （MAGMA 全语言为空），依次换 CoinMarketCap、CoinPaprika、
+        // 官网 meta 描述，全部币简介完整，不再「暂无简介」。
+        if info.description.isEmpty {
+            if let fallback = await Self.fallbackDescription(
+                base: base, name: info.name, coinGeckoID: id,
+                homepage: info.homepage) {
+                info.description = fallback
+                info.descriptionNeedsTranslation =
+                    Self.systemLanguage != "en" ? true : nil
+            }
         }
         if info.descriptionNeedsTranslation == true {
             let from = Self.isChineseSystem ? "en" : "zh-CN"
@@ -260,6 +275,118 @@ final class CoinInfoStore: ObservableObject {
             infoRequested.remove(base) // 没翻成下次打开重试
         }
         saveCache()
+    }
+
+
+    // MARK: - 简介多源兜底（CoinGecko 为空时）
+
+    nonisolated static func slugify(_ name: String) -> String {
+        name.lowercased()
+            .replacingOccurrences(of: "[^a-z0-9]+", with: "-",
+                                  options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+    }
+
+    nonisolated static func parseCMCDescription(data: Data,
+                                                base: String) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+              let payload = root["data"] as? [String: Any],
+              (payload["symbol"] as? String)?.uppercased() == base,
+              let desc = payload["description"] as? String else { return nil }
+        let cleaned = stripHTML(desc)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? nil : cleaned
+    }
+
+    nonisolated static func parsePaprikaCoinID(data: Data,
+                                               base: String) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+              let currencies = root["currencies"] as? [[String: Any]]
+        else { return nil }
+        let exact = currencies.filter {
+            ($0["symbol"] as? String)?.uppercased() == base
+        }
+        let best = exact.min(by: { a, b in
+            let ra = (a["rank"] as? NSNumber)?.intValue ?? Int.max
+            let rb = (b["rank"] as? NSNumber)?.intValue ?? Int.max
+            return (ra == 0 ? Int.max : ra) < (rb == 0 ? Int.max : rb)
+        })
+        return best?["id"] as? String
+    }
+
+    nonisolated static func parsePaprikaDescription(data: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data)
+                as? [String: Any],
+              let desc = root["description"] as? String else { return nil }
+        let cleaned = stripHTML(desc)
+            .replacingOccurrences(of: "Source: CoinPaprika.com", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? nil : cleaned
+    }
+
+    nonisolated static func parseMetaDescription(html: String) -> String? {
+        for pattern in [
+            "<meta[^>]+(?:name|property)=[\"'](?:description|og:description)[\"'][^>]*content=[\"']([^\"']+)",
+            "<meta[^>]+content=[\"']([^\"']+)[\"'][^>]*(?:name|property)=[\"'](?:description|og:description)[\"']"
+        ] {
+            if let regex = try? NSRegularExpression(
+                pattern: pattern, options: [.caseInsensitive]),
+               let match = regex.firstMatch(
+                in: html, range: NSRange(html.startIndex..., in: html)),
+               match.numberOfRanges > 1,
+               let range = Range(match.range(at: 1), in: html) {
+                let text = stripHTML(String(html[range]))
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if text.count >= 20 { return text }
+            }
+        }
+        return nil
+    }
+
+    nonisolated private static func fetchData(_ urlString: String) async -> Data? {
+        guard let url = URL(string: urlString) else { return nil }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 20
+        request.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return data
+    }
+
+    nonisolated static func fallbackDescription(
+        base: String, name: String, coinGeckoID: String,
+        homepage: String?) async -> String? {
+        // 1) CoinMarketCap：slug 多与 CoinGecko id 相同，再试名字 slug
+        var slugs: [String] = []
+        for slug in [coinGeckoID, slugify(name)] where !slug.isEmpty
+            && !slugs.contains(slug) { slugs.append(slug) }
+        for slug in slugs {
+            if let data = await fetchData(
+                "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/detail?slug=\(slug)"),
+               let desc = parseCMCDescription(data: data, base: base) {
+                return desc
+            }
+        }
+        // 2) CoinPaprika：按代码精确匹配市值最高者
+        if let data = await fetchData(
+            "https://api.coinpaprika.com/v1/search?q=\(base)&c=currencies"),
+           let paprikaID = parsePaprikaCoinID(data: data, base: base),
+           let coinData = await fetchData(
+            "https://api.coinpaprika.com/v1/coins/\(paprikaID)"),
+           let desc = parsePaprikaDescription(data: coinData) {
+            return desc
+        }
+        // 3) 官网 meta 描述
+        if let homepage, !homepage.isEmpty,
+           let data = await fetchData(homepage),
+           let html = String(data: data, encoding: .utf8),
+           let desc = parseMetaDescription(html: html) {
+            return desc
+        }
+        return nil
     }
 
     /// 简介是否已是纯中文（有汉字、没有英文字母）。
@@ -603,11 +730,14 @@ struct CoinIconView: View {
     var body: some View {
         let base = CoinInfoStore.lookupBase(of: symbol)
         if let url = coinInfo.iconURL(symbol: symbol) {
-            AsyncImage(url: url) { phase in
+            AsyncImage(url: url, transaction: Transaction(
+                animation: .spring(response: 0.45, dampingFraction: 0.75))) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     placeholder(base)
+                        .transition(.opacity)
                 }
             }
             .frame(width: size, height: size)

@@ -179,8 +179,7 @@ struct MainTabView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             TidexTabBar(tab: $tab)
         }
-        .background(Color(red: 0.01, green: 0.03, blue: 0.08)
-            .ignoresSafeArea())
+        .appBackground()
         .tint(Theme.cyan)
         .onChange(of: tab) { _, newTab in visited.insert(newTab) }
         .onChange(of: market.jumpToTradeToken) { _, _ in
@@ -232,7 +231,7 @@ struct TidexTabBar: View {
             .padding(.vertical, 8)
             // 底栏本体：真液态玻璃，透出底下内容并折射，
             // 只留一圈极淡高光描边勾轮廓，不再垫不透明底。
-            .liquidGlass(cornerRadius: 32)
+            .liquidGlass(cornerRadius: 32, tint: Theme.cyan.opacity(0.16))
             .overlay(RoundedRectangle(cornerRadius: 32, style: .continuous)
                 .stroke(LinearGradient(
                     colors: [Color.white.opacity(colorScheme == .dark ? 0.28 : 0.55),
@@ -267,10 +266,13 @@ struct TidexTabBar: View {
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 19, weight: .semibold))
-                    .scaleEffect(selected ? 1.08 : 1.0)
+                    .font(.system(size: 16.0, weight: .semibold))
+                    .scaleEffect(selected ? 1.18 : 1.0)
+                    .rotationEffect(.degrees(selected ? -6 : 0))
+                    .symbolEffect(.bounce, value: selected)
+                    .animation(.spring(response: 0.38, dampingFraction: 0.55), value: selected)
                 Text(L10n.t(title))
-                    .font(.system(size: 10,
+                    .font(.system(size: 10.0,
                                   weight: selected ? .bold : .semibold))
             }
             .foregroundStyle(selected ? Color.white : Color.secondary)
@@ -294,7 +296,7 @@ struct TidexTabBar: View {
                 // 中间交易圆钮：蓝色 tint 液态玻璃圆（interactive），
                 // 与底栏玻璃同容器融合；不再是实心渐变圆。
                 Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 21, weight: .bold))
+                    .font(.system(size: 18.0, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 46, height: 46)
                     .liquidGlass(cornerRadius: 23,
@@ -309,7 +311,7 @@ struct TidexTabBar: View {
                         .allowsHitTesting(false))
                     .shadow(color: Theme.cyan.opacity(0.35), radius: 12, y: 4)
                 Text("交易")
-                    .font(.system(size: 10,
+                    .font(.system(size: 10.0,
                                   weight: tab == 2 ? .bold : .semibold))
                     .foregroundStyle(tab == 2 ? Theme.cyan : Color.secondary)
             }

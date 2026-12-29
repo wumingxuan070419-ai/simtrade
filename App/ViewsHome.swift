@@ -106,7 +106,7 @@ struct AuthView: View {
         } label: {
             VStack(spacing: 5) {
                 Text(L10n.t(title))
-                    .font(.system(size: 15, weight: selected ? .bold : .regular))
+                    .font(.system(size: 13.0, weight: selected ? .bold : .regular))
                     .foregroundStyle(selected ? Theme.cyan : fg.opacity(0.55))
                 Capsule().fill(selected ? Theme.cyan : Color.clear)
                     .frame(width: 24, height: 2.5)
@@ -120,15 +120,15 @@ struct AuthView: View {
         VStack(spacing: 10) {
             TidexLogoMark(size: 62)
             Text("TIDEX")
-                .font(.system(size: 38, weight: .bold))
+                .font(.system(size: 30, weight: .bold))
                 .tracking(4)
                 .foregroundStyle(fg)
             Text("TRADE THE FUTURE")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 11.0, weight: .semibold))
                 .tracking(3)
                 .foregroundStyle(Theme.gold)
             Text(isRegister ? "创建你的 TIDEX 账号" : "欢迎回来")
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 21.0, weight: .bold))
                 .foregroundStyle(fg)
                 .padding(.top, 14)
             Text(isRegister ? "注册开启安全、极速的交易体验"
@@ -162,7 +162,7 @@ struct AuthView: View {
             }
             Button { submit() } label: {
                 Text(isRegister ? "注册" : "登录")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.system(size: 15.0, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
@@ -197,7 +197,7 @@ struct AuthView: View {
                 Haptics.tap()
             } label: {
                 Text(isRegister ? "立即登录" : "立即注册")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 12.0, weight: .bold))
                     .foregroundStyle(Theme.gold)
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(Color.primary.opacity(0.06), in: Capsule())
@@ -211,7 +211,7 @@ struct AuthView: View {
                        secure: Bool, tag: Int, eye: Bool = false) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 15))
+                .font(.system(size: 13.0))
                 .foregroundStyle(fg.opacity(0.5))
                 .frame(width: 20)
             Group {
@@ -229,7 +229,7 @@ struct AuthView: View {
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .font(.system(size: 15))
+            .font(.system(size: 13.0))
             .foregroundStyle(fg)
             .tint(.cyan)
             .focused($focused, equals: tag)
@@ -248,7 +248,7 @@ struct AuthView: View {
                     DispatchQueue.main.async { focused = keepFocus }
                 } label: {
                     Image(systemName: showPassword ? "eye" : "eye.slash")
-                        .font(.system(size: 15))
+                        .font(.system(size: 13.0))
                         .foregroundStyle(fg.opacity(0.5))
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
@@ -460,7 +460,7 @@ struct HomeView: View {
                     .fill(market.isConnected ? Color.green : Color.orange)
                     .frame(width: 7, height: 7)
                 Text(market.isConnected ? "实时" : "重连中")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 11.0, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .noWrap()
             }
@@ -477,7 +477,7 @@ struct HomeView: View {
                     .font(UI.small).foregroundStyle(.secondary)
                 Button { hideAmounts.toggle() } label: {
                     Image(systemName: hideAmounts ? "eye.slash" : "eye")
-                        .font(.system(size: 13)).foregroundStyle(.secondary)
+                        .font(.system(size: 12.0)).foregroundStyle(.secondary)
                 }
                 .buttonStyle(PressableButtonStyle())
                 Spacer()
@@ -490,7 +490,7 @@ struct HomeView: View {
             }
             HStack(alignment: .center, spacing: 10) {
                 Text(hideAmounts ? "••••••" : Fmt.money(equity))
-                    .font(.system(size: 52, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 41, weight: .semibold).monospacedDigit())
                     .tracking(-1.2)
                     .foregroundStyle(.primary)
                     .transaction { $0.animation = nil }
@@ -564,7 +564,7 @@ struct HomeView: View {
                 Circle().stroke(tint.opacity(0.55), lineWidth: 1)
                     .frame(width: 52, height: 52)
                 Image(systemName: systemName)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: 16.0, weight: .semibold))
                     .foregroundStyle(tint)
             }
             Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()
@@ -635,7 +635,7 @@ struct TickerRow: View {
                 } label: {
                     Image(systemName: (appStore.current?.favorites
                         .contains(ticker.symbol) ?? false) ? "star.fill" : "star")
-                        .font(.system(size: 14))
+                        .font(.system(size: 12.0))
                         .foregroundStyle(.yellow)
                 }
                 .buttonStyle(PressableButtonStyle())
@@ -643,7 +643,7 @@ struct TickerRow: View {
             CoinIconView(symbol: ticker.symbol, size: 36)
             VStack(alignment: .leading, spacing: 3) {
                 CoinNameLabel(symbol: ticker.symbol,
-                              font: .system(size: 15, weight: .semibold))
+                              font: .system(size: 13.0, weight: .semibold))
                 Text("24h成交额 \(Fmt.compact(ticker.quoteVolume))")
                     .font(.caption).foregroundStyle(.secondary).noWrap()
             }
@@ -661,18 +661,18 @@ struct TickerRow: View {
                 PriceText(value: ticker.price,
                           flashDirection: market.flash[ticker.symbol] ?? 0,
                           redUp: redUp,
-                          font: .system(size: 15, weight: .semibold)
+                          font: .system(size: 13.0, weight: .semibold)
                               .monospacedDigit())
                 if pricePill {
                     Text(Fmt.pct(ticker.changePercent))
-                        .font(.system(size: 12, weight: .bold).monospacedDigit())
+                        .font(.system(size: 11.0, weight: .bold).monospacedDigit())
                         .foregroundStyle(.black)
                         .padding(.horizontal, 9).padding(.vertical, 5)
                         .background(changeColor,
                                     in: RoundedRectangle(cornerRadius: 8))
                 } else {
                     Text(Fmt.pct(ticker.changePercent))
-                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 11.0, weight: .semibold).monospacedDigit())
                         .foregroundStyle(changeColor)
                 }
             }
@@ -768,21 +768,21 @@ struct MarketView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("行情").font(.system(size: 22, weight: .bold))
+            Text("行情").font(.system(size: 19.0, weight: .bold))
             Spacer()
             HStack(spacing: 5) {
                 Circle()
                     .fill(market.isConnected ? Color.green : Color.orange)
                     .frame(width: 7, height: 7)
                 Text(market.isConnected ? "实时" : "重连中")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 11.0, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             NavigationLink {
                 SettingsView()
             } label: {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 16.0, weight: .semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
             }
@@ -803,7 +803,7 @@ struct MarketView: View {
                 HStack(spacing: 3) {
                     Text(L10n.t(sortMode)).font(UI.smallBold).noWrap()
                     Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: 11.0, weight: .semibold))
                 }
                 .foregroundStyle(.secondary)
             }

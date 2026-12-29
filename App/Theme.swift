@@ -121,14 +121,14 @@ extension View {
 }
 
 enum UI {
-    static let body: Font = .system(size: 14)
-    static let bodyBold: Font = .system(size: 14, weight: .semibold)
-    static let small: Font = .system(size: 12)
-    static let smallBold: Font = .system(size: 12, weight: .semibold)
-    static let num: Font = .system(size: 14, weight: .semibold).monospacedDigit()
-    static let numSmall: Font = .system(size: 12).monospacedDigit()
+    static let body: Font = .system(size: 12.0)
+    static let bodyBold: Font = .system(size: 12.0, weight: .semibold)
+    static let small: Font = .system(size: 11.0)
+    static let smallBold: Font = .system(size: 11.0, weight: .semibold)
+    static let num: Font = .system(size: 12.0, weight: .semibold).monospacedDigit()
+    static let numSmall: Font = .system(size: 11.0).monospacedDigit()
     static let corner: CGFloat = 24
-    static let pageMargin: CGFloat = 20
+    static let pageMargin: CGFloat = 16
 }
 
 /// iOS 26+ 用 GlassEffectContainer 把相邻玻璃元素成组，低版本直接透传。
@@ -149,39 +149,38 @@ struct SolidCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 12
     func body(content: Content) -> some View {
-        let radius = max(cornerRadius, 26)
+        let radius = min(max(cornerRadius, 18), 24)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if colorScheme == .dark {
-            content
-                .background(
-                    LinearGradient(
-                        colors: [Color(red: 0.10, green: 0.11, blue: 0.13),
-                                 Color(red: 0.06, green: 0.07, blue: 0.09),
-                                 Color(red: 0.03, green: 0.04, blue: 0.05)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: shape)
-                .overlay(
-                    // 顶部镜面高光，金属面反光
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.10), .clear],
-                        startPoint: .top, endPoint: .center)
-                    .clipShape(shape)
-                    .allowsHitTesting(false))
-                .overlay(shape.stroke(
-                    LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.05)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1.2)
-                    .allowsHitTesting(false))
-                .shadow(color: Color.black.opacity(0.35), radius: 12, y: 6)
-        } else {
-            // 浅色：白卡 + 淡蓝描边 + 柔和阴影（浅色设计稿方向）
-            content
-                .background(Color.white, in: shape)
-                .overlay(shape.stroke(Color(red: 0.85, green: 0.90, blue: 0.97),
-                                      lineWidth: 0.8))
-                .shadow(color: Color(red: 0.10, green: 0.25, blue: 0.55).opacity(0.08),
-                        radius: 10, y: 3)
-        }
+        content
+            .background {
+                ZStack {
+                    if #available(iOS 26.0, *) {
+                        shape.fill(.clear)
+                            .glassEffect(.regular.tint(Theme.cyan.opacity(0.10)),
+                                         in: .rect(cornerRadius: radius))
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                        shape.fill(LinearGradient(
+                            colors: [Theme.cyan.opacity(0.14),
+                                     Color(red: 0.35, green: 0.45, blue: 0.95).opacity(0.10),
+                                     Theme.gold.opacity(0.08)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
+                    LinearGradient(colors: [Color.white.opacity(colorScheme == .dark ? 0.16 : 0.35), .clear],
+                                   startPoint: .top, endPoint: .center)
+                        .clipShape(shape)
+                }
+            }
+            .overlay(shape.stroke(
+                LinearGradient(colors: [Color.white.opacity(0.55),
+                                        Theme.cyan.opacity(0.35),
+                                        Theme.gold.opacity(0.30),
+                                        Color.white.opacity(0.10)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                lineWidth: 1)
+                .allowsHitTesting(false))
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.10),
+                    radius: 10, y: 5)
     }
 }
 
@@ -194,14 +193,14 @@ struct AppBackgroundModifier: ViewModifier {
                     colors: [Color.black, Color(red: 0.02, green: 0.03, blue: 0.05), Color.black],
                     startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Theme.cyan.opacity(0.16), .clear],
+                RadialGradient(colors: [Theme.cyan.opacity(0.34), .clear],
                                center: .topLeading, startRadius: 0, endRadius: 420)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Theme.gold.opacity(0.10), .clear],
+                RadialGradient(colors: [Theme.gold.opacity(0.22), .clear],
                                center: .topTrailing, startRadius: 0, endRadius: 360)
                     .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Color(red: 0.35, green: 0.45, blue: 0.95)
-                                            .opacity(0.10), .clear],
+                                            .opacity(0.26), .clear],
                                center: .bottomLeading, startRadius: 0, endRadius: 460)
                     .ignoresSafeArea().allowsHitTesting(false)
             } else {
@@ -317,7 +316,7 @@ struct PercentSlider: View {
                 ZStack(alignment: .topLeading) {
                     // 气泡
                     Text("\(Int(value.rounded()))%")
-                        .font(.system(size: 11, weight: .bold).monospacedDigit())
+                        .font(.system(size: 11.0, weight: .bold).monospacedDigit())
                         .foregroundStyle(.black)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Color.cyan, in: Capsule())
@@ -462,7 +461,7 @@ struct PercentQuickButton: View {
     var body: some View {
         Button(action: action) {
             Text("\(Int(value))%")
-                .font(.system(size: 12, weight: .bold).monospacedDigit())
+                .font(.system(size: 11.0, weight: .bold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
                 .fixedSize(horizontal: true, vertical: false)
@@ -492,7 +491,7 @@ struct PercentQuickButtons: View {
                     Haptics.tap()
                 } label: {
                     Text("\(Int(pct))%")
-                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 12.0, weight: .semibold).monospacedDigit())
                         .lineLimit(1)
                         .minimumScaleFactor(0.65)
                         .fixedSize(horizontal: true, vertical: false)
@@ -631,7 +630,7 @@ struct CircleIconButton: View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: systemName)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 14.0, weight: .semibold))
                     .foregroundStyle(.primary)
                     .frame(width: 34, height: 34)
                     .background(Color.primary.opacity(0.06), in: Circle())
@@ -657,9 +656,9 @@ struct ChangeBadge: View {
         HStack(spacing: 3) {
             Image(systemName: value >= 0 ? "arrowtriangle.up.fill"
                                          : "arrowtriangle.down.fill")
-                .font(.system(size: 8, weight: .bold))
+                .font(.system(size: 8.0, weight: .bold))
             Text(L10n.t(text))
-                .font(.system(size: 12, weight: .bold).monospacedDigit())
+                .font(.system(size: 11.0, weight: .bold).monospacedDigit())
                 .noWrap()
         }
         .foregroundStyle(color)
@@ -714,7 +713,7 @@ struct SectionHeader: View {
     var subtitle: String? = nil
     var body: some View {
         HStack(spacing: 6) {
-            Text(L10n.t(title)).font(.system(size: 16, weight: .bold))
+            Text(L10n.t(title)).font(.system(size: 14.0, weight: .bold))
             if let subtitle {
                 Text(L10n.t(subtitle)).font(UI.small).foregroundStyle(.secondary)
             }
@@ -734,7 +733,7 @@ struct EmptyStateView: View {
                 Circle().fill(Theme.cyan.opacity(0.12))
                     .frame(width: 56, height: 56)
                 Image(systemName: systemName)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.system(size: 21.0, weight: .semibold))
                     .foregroundStyle(Theme.cyan)
             }
             Text(L10n.t(title)).font(UI.bodyBold)
@@ -761,7 +760,7 @@ struct QuickEntry: View {
                     Circle().stroke(tint.opacity(0.55), lineWidth: 1)
                         .frame(width: 52, height: 52)
                     Image(systemName: systemName)
-                        .font(.system(size: 19, weight: .semibold))
+                        .font(.system(size: 16.0, weight: .semibold))
                         .foregroundStyle(tint)
                 }
                 Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()

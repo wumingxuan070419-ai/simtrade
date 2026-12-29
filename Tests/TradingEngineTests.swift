@@ -835,6 +835,31 @@ final class V20Tests: XCTestCase {
         XCTAssertEqual(enSys!.description, "English text.")
         XCTAssertEqual(enSys!.descriptionNeedsTranslation, false)
     }
+
+    func testIntroFallbackSources() {
+        // MAGMA 在 CoinGecko 简介全语言为空，CoinMarketCap 有完整简介
+        let cmc = """
+        {"data":{"name":"Magma Finance","symbol":"MAGMA","slug":"magma-finance","description":"Magma Finance is a decentralized liquidity protocol on Sui."}}
+        """
+        XCTAssertEqual(CoinInfoStore.parseCMCDescription(
+            data: Data(cmc.utf8), base: "MAGMA"),
+            "Magma Finance is a decentralized liquidity protocol on Sui.")
+        // 代码对不上不许串币简介
+        XCTAssertNil(CoinInfoStore.parseCMCDescription(
+            data: Data(cmc.utf8), base: "HOME"))
+        let paprika = """
+        {"currencies":[{"id":"mgm-magma","symbol":"MGM","rank":0},{"id":"magma-magma-finance","symbol":"MAGMA","rank":156}]}
+        """
+        XCTAssertEqual(CoinInfoStore.parsePaprikaCoinID(
+            data: Data(paprika.utf8), base: "MAGMA"), "magma-magma-finance")
+        XCTAssertEqual(CoinInfoStore.parsePaprikaDescription(
+            data: Data(#"{"description":"A protocol. Source: CoinPaprika.com"}"#.utf8)),
+            "A protocol.")
+        XCTAssertEqual(CoinInfoStore.slugify("Magma Finance"), "magma-finance")
+        XCTAssertEqual(CoinInfoStore.parseMetaDescription(
+            html: "<meta name=\"description\" content=\"A decentralized liquidity protocol built on Sui blockchain\">"),
+            "A decentralized liquidity protocol built on Sui blockchain")
+    }
     func testCrossEquityNoDoubleCount() {
         var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
         account.cash = 0

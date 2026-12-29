@@ -626,7 +626,7 @@ struct KlineFullView: View {
             CoinIconView(symbol: market.detailSymbol, size: 28)
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(ticker?.base ?? "")/USDT")
-                    .font(.system(size: 16, weight: .bold)).noWrap()
+                    .font(.system(size: 14.0, weight: .bold)).noWrap()
                 let name = CoinAlias.displayName(
                     market.detailSymbol,
                     custom: appStore.current?.customNames ?? [:])
@@ -637,7 +637,7 @@ struct KlineFullView: View {
             PriceText(value: ticker?.price ?? 0,
                       flashDirection: market.flash[market.detailSymbol] ?? 0,
                       redUp: redUp,
-                      font: .system(size: 20, weight: .bold).monospacedDigit())
+                      font: .system(size: 17.0, weight: .bold).monospacedDigit())
             Text(Fmt.pct(ticker?.changePercent ?? 0))
                 .font(UI.num)
                 .foregroundStyle(Theme.changeColor(ticker?.changePercent ?? 0, redUp: redUp))
@@ -662,9 +662,9 @@ struct KlineFullView: View {
                     Image(systemName: isFullscreen
                           ? "arrow.down.right.and.arrow.up.left"
                           : "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 11.0, weight: .bold))
                     Text(isFullscreen ? "退出全屏" : "全屏")
-                        .font(.system(size: 12, weight: .bold)).noWrap()
+                        .font(.system(size: 11.0, weight: .bold)).noWrap()
                 }
                 .foregroundStyle(.cyan)
                 .padding(.horizontal, 10).padding(.vertical, 7)
@@ -676,7 +676,7 @@ struct KlineFullView: View {
                 close()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 12.0, weight: .bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
                     .background(Color.primary.opacity(0.07), in: Circle())
@@ -704,7 +704,7 @@ struct KlineFullView: View {
     private var crosshairLine: some View {
         HStack {
             Text(crosshairText.isEmpty ? "手指按住拖动看点位和时间" : crosshairText)
-                .font(.system(size: 11).monospacedDigit())
+                .font(.system(size: 11.0).monospacedDigit())
                 .foregroundStyle(crosshairText.isEmpty
                                  ? Color.secondary.opacity(0.55) : Color.primary)
                 .lineLimit(1)
@@ -774,7 +774,7 @@ struct KlineFullView: View {
             Haptics.tap()
         } label: {
             Text(L10n.t(title))
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 14.0, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
@@ -791,7 +791,7 @@ struct KlineFullView: View {
             Haptics.tap()
         } label: {
             Text(L10n.t(title))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11.0, weight: .semibold))
                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .background(selected ? Color.cyan.opacity(0.22)

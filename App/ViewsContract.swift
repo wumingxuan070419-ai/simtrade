@@ -59,7 +59,7 @@ struct ContractTradeView: View {
             Button { showTransfer = true } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 11.0, weight: .bold))
                     Text("划转").font(UI.smallBold).noWrap()
                 }
                 .padding(.horizontal, 12).padding(.vertical, 7)
@@ -124,7 +124,7 @@ struct ContractTradeView: View {
         Button { bottomTab = tag } label: {
             VStack(spacing: 3) {
                 Text(L10n.t(title))
-                    .font(.system(size: 14, weight: bottomTab == tag ? .bold : .regular))
+                    .font(.system(size: 12.0, weight: bottomTab == tag ? .bold : .regular))
                     .foregroundStyle(bottomTab == tag ? .primary : .secondary)
                     .noWrap()
                 Rectangle()
@@ -476,7 +476,7 @@ struct ContractOrderPanel: View {
                 Text(contractAvailable <= 0
                      ? "划转资金"
                      : (showConditional ? "挂条件单" : "\(isLimit ? "限价" : "市价")\(isLong ? "开多" : "开空") \(ticker?.base ?? "")"))
-                    .font(.system(size: 16, weight: .bold)).noWrap()
+                    .font(.system(size: 14.0, weight: .bold)).noWrap()
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(contractAvailable <= 0
@@ -644,7 +644,7 @@ struct ContractOrderPanel: View {
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(L10n.t(title))
-                .font(.system(size: 16, weight: .bold)).noWrap()
+                .font(.system(size: 14.0, weight: .bold)).noWrap()
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(selected ? color : Color.primary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 11))
@@ -657,7 +657,7 @@ struct ContractOrderPanel: View {
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(L10n.t(title))
-                .font(.system(size: 13, weight: selected ? .bold : .regular))
+                .font(.system(size: 12.0, weight: selected ? .bold : .regular))
                 .noWrap()
                 .padding(.horizontal, 13).padding(.vertical, 6)
                 .background(selected ? Theme.cyan.opacity(0.20)
@@ -772,10 +772,10 @@ struct LeverageSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("调整杠杆").font(.system(size: 16, weight: .bold))
+                Text("调整杠杆").font(.system(size: 14.0, weight: .bold))
                 Spacer()
                 Text("\(Int(leverage))x")
-                    .font(.system(size: 22, weight: .bold).monospacedDigit())
+                    .font(.system(size: 19.0, weight: .bold).monospacedDigit())
                     .foregroundStyle(.cyan)
             }
             Slider(value: $leverage, in: 1...100, step: 1)
@@ -944,7 +944,7 @@ struct PositionCardView: View {
                     .font(UI.bodyBold).noWrap()
                 Spacer()
                 Text("\(signed(profit.total)) USDT")
-                    .font(.system(size: 22, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 19.0, weight: .heavy).monospacedDigit())
                     .foregroundStyle(color).noWrap()
             }
             Text("已实现 \(signed(profit.realized)) · 浮动 \(signed(profit.floating)) · 资金费 \(signed(profit.fundingNet)) · 手续费 -\(Fmt.money(profit.fees))")
@@ -975,7 +975,7 @@ struct PositionCardView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableButtonStyle())
-                Text("永续").font(.system(size: 10, weight: .bold))
+                Text("永续").font(.system(size: 10.0, weight: .bold))
                     .foregroundStyle(Theme.gold)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Theme.gold.opacity(0.16), in: Capsule())
@@ -990,10 +990,10 @@ struct PositionCardView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
                     Text("\(pnl >= 0 ? "+" : "")\(Fmt.money(pnl))")
-                        .font(.system(size: 20, weight: .heavy).monospacedDigit())
+                        .font(.system(size: 17.0, weight: .heavy).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp)).noWrap()
                     Text(Fmt.pct(roe * 100))
-                        .font(.system(size: 13, weight: .bold).monospacedDigit())
+                        .font(.system(size: 12.0, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.changeColor(pnl, redUp: redUp)).noWrap()
                 }
             }
@@ -1119,7 +1119,7 @@ struct PositionCardView: View {
         .sheet(isPresented: $showAdd) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("加仓 \(live.symbol) \(live.isLong ? "多" : "空")")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 14.0, weight: .bold))
                 Text("标记价 \(Fmt.price(mark)) · 合约可用 \(Fmt.money(appStore.current?.contractCash ?? 0)) USDT")
                     .font(UI.small).foregroundStyle(.secondary)
                 MarginPercentField(title: "保证金", placeholder: "USDT",
@@ -1182,7 +1182,7 @@ struct PositionCardView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(L10n.t(title)).font(.caption2).foregroundStyle(.secondary).noWrap()
             Text(value)
-                .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                .font(.system(size: 12.0, weight: .semibold).monospacedDigit())
                 .noWrap()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1222,7 +1222,7 @@ struct CloseSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("平仓 \(live.symbol) \(live.isLong ? "多" : "空")")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 14.0, weight: .bold))
             HStack {
                 Text("标记价 \(Fmt.price(mark))").font(UI.numSmall)
                     .foregroundStyle(.secondary)
@@ -1316,7 +1316,7 @@ struct PositionMoreSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("更多 · \(position.symbol)")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 14.0, weight: .bold))
                 VStack(alignment: .leading, spacing: 8) {
                     Text("追加保证金").font(UI.bodyBold)
                     Text("合约可用 \(Fmt.money(available)) USDT")
@@ -1567,7 +1567,7 @@ struct TransferView: View {
                     TextField("0", text: $amountText)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
-                        .font(.system(size: 18, weight: .bold).monospacedDigit())
+                        .font(.system(size: 16.0, weight: .bold).monospacedDigit())
                         .frame(width: 140)
                         .focused($amountFocused)
                 }
@@ -1588,7 +1588,7 @@ struct TransferView: View {
                 }
                 Button { confirm() } label: {
                     Text(succeeded ? "划转成功" : "确认划转")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 14.0, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -1614,12 +1614,12 @@ struct TransferView: View {
 
     private var header: some View {
         HStack {
-            Text("划转").font(.system(size: 17, weight: .bold))
+            Text("划转").font(.system(size: 15.0, weight: .bold))
             Spacer()
             // 关闭改无下划线图标（原来系统 toolbar 文字带下划线）
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 12.0, weight: .bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
                     .background(Color.primary.opacity(0.07), in: Circle())
@@ -1757,7 +1757,7 @@ struct TPSLSheet: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
-                Text("止盈止损").font(.system(size: 17, weight: .bold))
+                Text("止盈止损").font(.system(size: 15.0, weight: .bold))
                 Text(position.symbol).font(UI.bodyBold).noWrap()
                 Text(position.isLong ? "多" : "空").font(UI.smallBold)
                     .foregroundStyle(position.isLong
@@ -1767,7 +1767,7 @@ struct TPSLSheet: View {
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary).font(.title3)
+                        .foregroundStyle(.secondary).font(.headline)
                 }
             }
             HStack(spacing: 8) {
@@ -2026,7 +2026,7 @@ struct TPSLSheet: View {
         VStack(spacing: 0) {
             Divider()
             Button { confirm() } label: {
-                Text("确认").font(.system(size: 15, weight: .bold))
+                Text("确认").font(.system(size: 13.0, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity).padding(.vertical, 13)
                     .background(Color.cyan, in: RoundedRectangle(cornerRadius: 11))
@@ -2227,7 +2227,7 @@ struct PositionCalculatorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("仓位计算器 · \(isLong ? "开多" : "开空")")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 14.0, weight: .bold))
                 Text("开仓价 \(Fmt.price(entryPrice)) · 合约可用 \(Fmt.money(available)) USDT")
                     .font(UI.small).foregroundStyle(.secondary)
                 field("最大亏损 USDT", text: $maxLossText)

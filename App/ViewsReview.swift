@@ -116,7 +116,7 @@ struct ReviewView: View {
             HStack(spacing: 3) {
                 Text(L10n.t(title)).font(UI.smallBold).noWrap()
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 9.0, weight: .bold))
             }
             .foregroundStyle(.secondary)
             .padding(.horizontal, 4).padding(.vertical, 6)
@@ -198,7 +198,7 @@ struct ReviewView: View {
                         item.pnl, redUp: account?.redUp ?? true))
                     .noWrap()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 11.0, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
         }
@@ -242,7 +242,7 @@ struct ClosedDetailView: View {
                     Button { showShare = true; Haptics.tap() } label: {
                         HStack(spacing: 7) {
                             Image(systemName: "square.and.arrow.up")
-                            Text("分享图").font(.system(size: 15, weight: .bold))
+                            Text("分享图").font(.system(size: 13.0, weight: .bold))
                         }
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -292,7 +292,7 @@ struct ClosedDetailView: View {
             CoinIconView(symbol: closed.symbol, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(closed.symbol) \(closed.isLong ? "多" : "空") \(Int(closed.leverage))x")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.system(size: 15.0, weight: .bold))
                 Text("\(closed.reason) · \(Fmt.day(closed.closedAt))")
                     .font(UI.small).foregroundStyle(.secondary)
             }
@@ -303,7 +303,7 @@ struct ClosedDetailView: View {
                 .noWrap()
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 12.0, weight: .bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
                     .background(Color.primary.opacity(0.07), in: Circle())
@@ -439,14 +439,14 @@ struct TradeDetailView: View {
                 CoinIconView(symbol: trade.symbol, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(trade.symbol) \(trade.kind)")
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(size: 15.0, weight: .bold))
                     Text(Fmt.day(trade.time))
                         .font(UI.small).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 12.0, weight: .bold))
                         .foregroundStyle(.secondary)
                         .frame(width: 32, height: 32)
                         .background(Color.primary.opacity(0.07), in: Circle())

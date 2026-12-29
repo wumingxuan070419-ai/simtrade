@@ -80,11 +80,11 @@ struct SharePosterView: View {
                     TidexLogoMark(size: 52)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("TIDEX")
-                            .font(.system(size: 38, weight: .heavy))
+                            .font(.system(size: 30, weight: .heavy))
                             .tracking(2)
                             .foregroundStyle(.white)
                         Text("真实行情 · 虚拟资金")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 11.0, weight: .semibold))
                             .foregroundStyle(Theme.cyan)
                     }
                     Spacer()
@@ -93,7 +93,7 @@ struct SharePosterView: View {
                                    avatarBase64: data.avatarBase64)
                             .overlay(Circle().stroke(Theme.gold, lineWidth: 2))
                         Text(data.username)
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(size: 11.0, weight: .bold))
                             .foregroundStyle(.white).lineLimit(1)
                             .frame(maxWidth: 92)
                     }
@@ -106,17 +106,17 @@ struct SharePosterView: View {
                             colors: [Theme.cyan, Theme.gold],
                             startPoint: .topLeading, endPoint: .bottomTrailing))
                         Text(String(data.symbol.prefix(1)))
-                            .font(.system(size: 18, weight: .heavy))
+                            .font(.system(size: 16.0, weight: .heavy))
                             .foregroundStyle(.black)
                     }
                     .frame(width: 38, height: 38)
                     Text(data.symbol)
-                        .font(.system(size: 23, weight: .heavy))
+                        .font(.system(size: 20.0, weight: .heavy))
                         .foregroundStyle(.white).lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                     Spacer()
                     Text(dateText)
-                        .font(.system(size: 11).monospacedDigit())
+                        .font(.system(size: 11.0).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.5))
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
@@ -135,16 +135,16 @@ struct SharePosterView: View {
                 .padding(.top, 26)
                 // 收益率大字
                 Text("收益率")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12.0, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                     .padding(.top, 22)
                 Text(L10n.t(roeText))
-                    .font(.system(size: 64, weight: .heavy).monospacedDigit())
+                    .font(.system(size: 50, weight: .heavy).monospacedDigit())
                     .foregroundStyle(accent)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .shadow(color: accent.opacity(0.45), radius: 18)
                 Text(L10n.t(pnlText))
-                    .font(.system(size: 17, weight: .bold).monospacedDigit())
+                    .font(.system(size: 15.0, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.top, 2)
                 Spacer(minLength: 16)
@@ -158,10 +158,10 @@ struct SharePosterView: View {
                     Divider().frame(height: 38)
                         .overlay(Color.white.opacity(0.15))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("保证金").font(.system(size: 12))
+                        Text("保证金").font(.system(size: 11.0))
                             .foregroundStyle(.white.opacity(0.55))
                         Text(Fmt.money(data.margin))
-                            .font(.system(size: 16, weight: .bold).monospacedDigit())
+                            .font(.system(size: 14.0, weight: .bold).monospacedDigit())
                             .foregroundStyle(.white).lineLimit(1)
                             .minimumScaleFactor(0.65)
                     }
@@ -177,14 +177,14 @@ struct SharePosterView: View {
                 HStack(spacing: 8) {
                     TidexLogoMark(size: 22)
                     Text("TIDEX")
-                        .font(.system(size: 16, weight: .heavy)).tracking(1.5)
+                        .font(.system(size: 14.0, weight: .heavy)).tracking(1.5)
                         .foregroundStyle(.white)
                     Text("开源免费 · 学交易练手")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11.0, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.65))
                     Spacer()
                     Image(systemName: up ? "arrow.up.right" : "arrow.down.right")
-                        .font(.system(size: 20, weight: .heavy))
+                        .font(.system(size: 17.0, weight: .heavy))
                         .foregroundStyle(accent)
                 }
                 .padding(.top, 16)
@@ -197,7 +197,7 @@ struct SharePosterView: View {
 
     private func tag(_ text: String, _ color: Color) -> some View {
         Text(L10n.t(text))
-            .font(.system(size: 12, weight: .bold))
+            .font(.system(size: 11.0, weight: .bold))
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(color)
@@ -208,10 +208,10 @@ struct SharePosterView: View {
 
     private func priceCell(_ title: String, _ value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L10n.t(title)).font(.system(size: 12))
+            Text(L10n.t(title)).font(.system(size: 11.0))
                 .foregroundStyle(.white.opacity(0.55))
             Text(Fmt.price(value))
-                .font(.system(size: 16, weight: .bold).monospacedDigit())
+                .font(.system(size: 14.0, weight: .bold).monospacedDigit())
                 .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -231,11 +231,11 @@ struct SharePosterSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Text("分享图").font(.system(size: 17, weight: .bold))
+                Text("分享图").font(.system(size: 15.0, weight: .bold))
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary).font(.title3)
+                        .foregroundStyle(.secondary).font(.headline)
                 }
                 .buttonStyle(PressableButtonStyle())
             }
@@ -266,7 +266,7 @@ struct SharePosterSheet: View {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.down")
                         Text(saving ? "保存中" : "保存到相册")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.system(size: 13.0, weight: .bold))
                     }
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -280,7 +280,7 @@ struct SharePosterSheet: View {
                     ShareLink(item: fileURL) {
                         HStack(spacing: 6) {
                             Image(systemName: "square.and.arrow.up")
-                            Text("分享图片").font(.system(size: 15, weight: .bold))
+                            Text("分享图片").font(.system(size: 13.0, weight: .bold))
                         }
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -290,7 +290,7 @@ struct SharePosterSheet: View {
                     .buttonStyle(PressableButtonStyle())
                 } else {
                     Button { render() } label: {
-                        Text("生成图片").font(.system(size: 15, weight: .bold))
+                        Text("生成图片").font(.system(size: 13.0, weight: .bold))
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
                             .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -486,13 +486,13 @@ struct AnnouncementBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "megaphone.fill")
-                .font(.system(size: 13)).foregroundStyle(Theme.gold)
+                .font(.system(size: 12.0)).foregroundStyle(Theme.gold)
             Text(L10n.t(text)).font(UI.small)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button { onClose() } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 11.0, weight: .bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
@@ -524,11 +524,11 @@ struct AccountSwitchSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("切换账号").font(.system(size: 17, weight: .bold))
+                Text("切换账号").font(.system(size: 15.0, weight: .bold))
                 Spacer()
                 Button { dismiss() } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary).font(.title3)
+                        .foregroundStyle(.secondary).font(.headline)
                 }
                 .buttonStyle(PressableButtonStyle())
             }
