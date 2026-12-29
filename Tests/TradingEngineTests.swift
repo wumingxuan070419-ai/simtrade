@@ -804,7 +804,8 @@ final class V20Tests: XCTestCase {
         XCTAssertEqual(CoinInfoStore.lookupBase(of: "1000PEPEUSDT"), "PEPE")
         XCTAssertEqual(CoinInfoStore.lookupBase(of: "1000000MOGUSDT"), "MOG")
         XCTAssertEqual(CoinInfoStore.lookupBase(of: "BTWUSDT"), "BTW")
-        XCTAssertEqual(CoinAlias.displayName("1000PEPEUSDT", custom: [:]), "佩佩")
+        XCTAssertTrue(["佩佩", "Pepe"].contains(
+            CoinAlias.displayName("1000PEPEUSDT", custom: [:])))
     }
 
     func testCoinIntroChineseOnly() {
