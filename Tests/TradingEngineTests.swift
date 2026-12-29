@@ -773,6 +773,25 @@ final class V20Tests: XCTestCase {
                            history.last?.equity ?? -1, accuracy: 0.001)
         }
     }
+    func testTrancheCloseFractionOriginalBasis() {
+        // 25%+25%+50% 按设置时数量：先后触发正好全部离场
+        var qty: Double = 100
+        let f1: Double = TradingEngine.trancheCloseFraction(
+            closeQuantity: 25, currentQuantity: qty)
+        XCTAssertEqual(f1, 0.25, accuracy: 0.0001)
+        qty -= qty * f1
+        let f2: Double = TradingEngine.trancheCloseFraction(
+            closeQuantity: 25, currentQuantity: qty)
+        XCTAssertEqual(f2, 25.0 / 75.0, accuracy: 0.0001)
+        qty -= qty * f2
+        let f3: Double = TradingEngine.trancheCloseFraction(
+            closeQuantity: 50, currentQuantity: qty)
+        XCTAssertEqual(f3, 1.0, accuracy: 0.0001)
+        // 档位数量超过剩余（手动平过一部分）钳到全部
+        XCTAssertEqual(TradingEngine.trancheCloseFraction(
+            closeQuantity: 80, currentQuantity: 50), 1.0, accuracy: 0.0001)
+    }
+
     func testPerpOnlySymbolsAndLookupBase() {
         let spot: Set<String> = ["BTCUSDT", "PEPEUSDT"]
         let perp: Set<String> = ["BTCUSDT", "BTWUSDT", "1000PEPEUSDT"]

@@ -350,6 +350,23 @@ enum KlineOverlays {
             if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
             // 止盈/止损按价格/金额/收益率任一设置都换算成触发价画线，
             // 标签带触发时预计净盈亏（按平仓比例、扣平仓手续费）。
+            // 分批止盈多线：每档一条，标签带档位、比例和预计净盈亏U。
+            let tranches = (position.takeProfitTranches ?? [])
+                .sorted { position.isLong ? $0.price < $1.price
+                                          : $0.price > $1.price }
+            for (index, tranche) in tranches.enumerated() {
+                let gross = TradingEngine.contractPnL(
+                    isLong: position.isLong, entryPrice: position.entryPrice,
+                    markPrice: tranche.price,
+                    quantity: min(tranche.closeQuantity, position.quantity))
+                let fee = tranche.price
+                    * min(tranche.closeQuantity, position.quantity)
+                    * account.contractTakerRate
+                let net = gross - fee
+                lines.append((tranche.price,
+                              "止盈\(index + 1) \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net)))U \(Int(tranche.closePercent.rounded()))%",
+                              "#2ebd85"))
+            }
             var seenTP: Set<Int> = []
             for price in triggerPrices(position, takeProfit: true)
             where seenTP.insert(Int((price * 1e8).rounded())).inserted {

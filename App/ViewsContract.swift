@@ -1008,7 +1008,7 @@ struct PositionCardView: View {
                      Fmt.price(liqPrice))
                 cell("开仓保证金", Fmt.money(live.displayMargin))
                 cell("止盈/止损",
-                     "\(live.takeProfit.map { Fmt.price($0) } ?? "-") / \(live.stopLoss.map { Fmt.price($0) } ?? "-")")
+                     "\(live.takeProfitTranches.map { "分批\($0.count)档" } ?? live.takeProfit.map { Fmt.price($0) } ?? "-") / \(live.stopLoss.map { Fmt.price($0) } ?? "-")")
             }
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { showDetails.toggle() }
@@ -1379,7 +1379,8 @@ struct PositionMoreSheet: View {
                             autoAddPercent: Double(autoPercentText),
                             markPrice: mark,
                             takeProfitCloseFraction: current.takeProfitCloseFraction,
-                            stopLossCloseFraction: current.stopLossCloseFraction)
+                            stopLossCloseFraction: current.stopLossCloseFraction,
+                            takeProfitTranches: current.takeProfitTranches)
                         message = Double(autoPriceText) == nil
                             ? "先填触发价" : "自动加仓已保存"
                     }
@@ -1694,6 +1695,14 @@ struct TPSLSheet: View {
     @State private var message: String? = nil
     @State private var syncing = false
     @State private var loaded = false
+    // 分批止盈草稿：每档触发价 + 平仓比例，各档独立
+    struct TrancheDraft: Identifiable {
+        var id: UUID = UUID()
+        var priceText: String = ""
+        var percent: Double = 25
+    }
+    @State private var trancheOn = false
+    @State private var tranches: [TrancheDraft] = []
 
     private var live: ContractPosition {
         appStore.current?.contractPositions.first(where: { $0.id == position.id }) ?? position
@@ -1725,6 +1734,7 @@ struct TPSLSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     header
                     card(isTP: true)
+                    trancheSection
                     card(isTP: false)
                     advancedSection
                     if let message {
@@ -1890,6 +1900,87 @@ struct TPSLSheet: View {
         .padding(.top, 2)
     }
 
+    /// 分批止盈：多档触发价 + 各档平仓比例独立，合计不超过 100%。
+    /// 开了分批就代替上面单档止盈；K 线上每档一条线。
+    private var trancheSection: some View {
+        let accent: Color = Theme.up(redUp: redUp)
+        let totalPercent: Double = tranches.reduce(0) { $0 + $1.percent }
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("分批止盈").font(UI.bodyBold)
+                Text("多档触发价·比例独立").font(UI.small)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Toggle("", isOn: $trancheOn).labelsHidden().tint(.cyan)
+            }
+            if trancheOn {
+                ForEach($tranches) { $draft in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text("触发价").font(UI.small)
+                                .foregroundStyle(.secondary).noWrap()
+                            TextField("价格", text: $draft.priceText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .font(UI.numSmall)
+                            Button {
+                                tranches.removeAll { $0.id == draft.id }
+                            } label: {
+                                Image(systemName: "minus.circle.fill")
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                        HStack(spacing: 6) {
+                            Text("平仓 \(Int(draft.percent.rounded()))%")
+                                .font(UI.small).noWrap()
+                            PercentSlider(value: $draft.percent)
+                        }
+                        if let price: Double = Double(draft.priceText),
+                           price > 0 {
+                            let estimate = TradingEngine.tpslEstimate(
+                                isLong: live.isLong,
+                                entryPrice: live.entryPrice,
+                                triggerPrice: price,
+                                quantity: live.quantity, margin: live.margin,
+                                closeFraction: draft.percent / 100.0,
+                                takerRate: appStore.current?
+                                    .contractTakerRate ?? 0.0005)
+                            Text("触发预计 \(estimate.net >= 0 ? "赚" : "亏") \(Fmt.money(abs(estimate.net))) U")
+                                .font(UI.smallBold)
+                                .foregroundStyle(estimate.net >= 0
+                                                 ? accent : .red)
+                        }
+                    }
+                    .padding(8)
+                    .background(Color.primary.opacity(0.04),
+                                in: RoundedRectangle(cornerRadius: 8))
+                }
+                HStack {
+                    if tranches.count < 5 {
+                        Button("加一档") {
+                            tranches.append(TrancheDraft())
+                        }
+                        .font(UI.smallBold).foregroundStyle(.cyan)
+                    }
+                    Spacer()
+                    Text("合计平仓 \(Int(totalPercent.rounded()))%")
+                        .font(UI.smallBold)
+                        .foregroundStyle(totalPercent > 100 ? .red
+                                         : .secondary)
+                }
+            }
+        }
+        .padding(12)
+        .background(Color.primary.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 14))
+        .onChange(of: trancheOn) { _, on in
+            if on && tranches.isEmpty {
+                tranches = [TrancheDraft(percent: 50),
+                            TrancheDraft(percent: 50)]
+            }
+        }
+    }
+
     private var advancedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
@@ -1980,6 +2071,13 @@ struct TPSLSheet: View {
         loaded = true
         let p = live
         tpOn = p.takeProfit != nil || p.takeProfitAmount != nil || p.takeProfitPercent != nil
+        if let saved = p.takeProfitTranches, !saved.isEmpty {
+            trancheOn = true
+            tranches = saved.map {
+                TrancheDraft(priceText: Fmt.price($0.price),
+                             percent: min(100.0, max(1.0, $0.closePercent)))
+            }
+        }
         slOn = p.stopLoss != nil || p.stopLossAmount != nil || p.stopLossPercent != nil
         tpPriceText = p.takeProfit.map { Fmt.price($0) } ?? ""
         slPriceText = p.stopLoss.map { Fmt.price($0) } ?? ""
@@ -2012,9 +2110,47 @@ struct TPSLSheet: View {
 
     private func confirm() {
         message = nil
-        let tpPrice: Double? = tpOn ? Double(tpPriceText) : nil
+        var builtTranches: [TakeProfitTranche]? = nil
+        if trancheOn {
+            var built: [TakeProfitTranche] = []
+            var total: Double = 0
+            for draft in tranches {
+                guard let price: Double = Double(draft.priceText),
+                      price > 0 else {
+                    message = "分批止盈每档都要填触发价"
+                    Haptics.error(); return
+                }
+                if mark > 0 {
+                    let immediate: Bool = live.isLong ? price <= mark
+                                                      : price >= mark
+                    if immediate {
+                        message = "分批止盈有触发价会立即触发，改到现价\(live.isLong ? "上方" : "下方")"
+                        Haptics.error(); return
+                    }
+                }
+                total += draft.percent
+                built.append(TakeProfitTranche(
+                    price: price,
+                    closeQuantity: live.quantity * draft.percent / 100.0,
+                    closePercent: draft.percent))
+            }
+            if built.isEmpty {
+                message = "分批止盈至少一档"
+                Haptics.error(); return
+            }
+            if total > 100.5 {
+                message = "分批止盈合计 \(Int(total.rounded()))% 超过 100%"
+                Haptics.error(); return
+            }
+            built.sort { live.isLong ? $0.price < $1.price
+                                     : $0.price > $1.price }
+            builtTranches = built
+        }
+        let useTranche: Bool = builtTranches != nil
+        let tpPrice: Double? = (!useTranche && tpOn)
+            ? Double(tpPriceText) : nil
         let slPrice: Double? = slOn ? Double(slPriceText) : nil
-        if tpOn && tpPrice == nil && Double(tpAmountText) == nil && tpPercent <= 0 {
+        if !useTranche && tpOn && tpPrice == nil && Double(tpAmountText) == nil && tpPercent <= 0 {
             message = "止盈开了开关，要填触发价或拖滑块"
             Haptics.error(); return
         }
@@ -2047,16 +2183,17 @@ struct TPSLSheet: View {
             id: position.id,
             takeProfit: tpPrice,
             stopLoss: slPrice,
-            takeProfitAmount: tpOn ? Double(tpAmountText) : nil,
-            takeProfitPercent: tpOn && tpPercent > 0 ? tpPercent : nil,
+            takeProfitAmount: !useTranche && tpOn ? Double(tpAmountText) : nil,
+            takeProfitPercent: !useTranche && tpOn && tpPercent > 0 ? tpPercent : nil,
             stopLossAmount: slOn ? Double(slAmountText) : nil,
             stopLossPercent: slOn && slPercent > 0 ? slPercent : nil,
             autoAddTriggerPrice: live.autoAddTriggerPrice,
             autoAddMargin: live.autoAddMargin,
             autoAddPercent: live.autoAddPercent,
             markPrice: mark,
-            takeProfitCloseFraction: tpOn ? tpClosePercent / 100.0 : nil,
-            stopLossCloseFraction: slOn ? slClosePercent / 100.0 : nil)
+            takeProfitCloseFraction: !useTranche && tpOn ? tpClosePercent / 100.0 : nil,
+            stopLossCloseFraction: slOn ? slClosePercent / 100.0 : nil,
+            takeProfitTranches: builtTranches)
         Haptics.success()
         dismiss()
     }

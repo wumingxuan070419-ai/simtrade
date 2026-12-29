@@ -241,7 +241,8 @@ extension AppStore {
                                autoAddTriggerPrice: Double? = nil, autoAddMargin: Double? = nil,
                                autoAddPercent: Double? = nil, markPrice: Double = 0,
                                takeProfitCloseFraction: Double? = nil,
-                               stopLossCloseFraction: Double? = nil) {
+                               stopLossCloseFraction: Double? = nil,
+                               takeProfitTranches: [TakeProfitTranche]? = nil) {
         guard var account = current,
               let i = account.contractPositions.firstIndex(where: { $0.id == id }) else { return }
         account.contractPositions[i].takeProfit = takeProfit
@@ -255,6 +256,8 @@ extension AppStore {
         account.contractPositions[i].autoAddPercent = autoAddPercent
         account.contractPositions[i].takeProfitCloseFraction = takeProfitCloseFraction
         account.contractPositions[i].stopLossCloseFraction = stopLossCloseFraction
+        account.contractPositions[i].takeProfitTranches =
+            (takeProfitTranches?.isEmpty ?? true) ? nil : takeProfitTranches
         if let trigger = autoAddTriggerPrice, markPrice > 0 {
             account.contractPositions[i].autoAddAbove = trigger >= markPrice
         } else if autoAddTriggerPrice == nil {
@@ -607,6 +610,35 @@ extension AppStore {
                     changed = true
                 }
             }
+            // 分批止盈：跳空穿过几档就连平几档，各档数量独立。
+            let hitTranches = (position.takeProfitTranches ?? [])
+                .filter { position.isLong ? price >= $0.price : price <= $0.price }
+                .sorted { position.isLong ? $0.price < $1.price
+                                          : $0.price > $1.price }
+            if !hitTranches.isEmpty {
+                for tranche in hitTranches {
+                    guard let current = account.contractPositions
+                        .first(where: { $0.id == id }) else { break }
+                    let fraction = TradingEngine.trancheCloseFraction(
+                        closeQuantity: tranche.closeQuantity,
+                        currentQuantity: current.quantity)
+                    guard fraction > 0 else { continue }
+                    closePositionInAccount(
+                        &account, id: id, fraction: fraction, price: price,
+                        reason: "止盈分批", at: time)
+                    changed = true
+                    if fraction < 0.999999,
+                       let j = account.contractPositions
+                        .firstIndex(where: { $0.id == id }) {
+                        var rest = account.contractPositions[j]
+                            .takeProfitTranches ?? []
+                        rest.removeAll { $0.id == tranche.id }
+                        account.contractPositions[j].takeProfitTranches =
+                            rest.isEmpty ? nil : rest
+                    }
+                }
+                continue
+            }
             var reason: String? = nil
             var closePrice = price
             let tpHit: Bool = takeProfitPrices(position).contains {
@@ -750,6 +782,38 @@ extension AppStore {
                         closePrice = sl
                         break
                     }
+                }
+                // 分批止盈离线补算：这根 K 线穿过几档连平几档，
+                // 按各档触发价成交，剩下的档位留着等后面的 K 线。
+                let hitTranches = (current.takeProfitTranches ?? [])
+                    .filter { current.isLong ? favorable >= $0.price
+                                             : favorable <= $0.price }
+                    .sorted { current.isLong ? $0.price < $1.price
+                                             : $0.price > $1.price }
+                if reason == nil, !hitTranches.isEmpty {
+                    for tranche in hitTranches {
+                        guard let now = account.contractPositions
+                            .first(where: { $0.id == id }) else { break }
+                        let fraction = TradingEngine.trancheCloseFraction(
+                            closeQuantity: tranche.closeQuantity,
+                            currentQuantity: now.quantity)
+                        guard fraction > 0 else { continue }
+                        closePositionInAccount(
+                            &account, id: id, fraction: fraction,
+                            price: tranche.price,
+                            reason: "止盈分批（离线补算）", at: candle.time)
+                        changed = true
+                        if fraction < 0.999999,
+                           let j = account.contractPositions
+                            .firstIndex(where: { $0.id == id }) {
+                            var rest = account.contractPositions[j]
+                                .takeProfitTranches ?? []
+                            rest.removeAll { $0.id == tranche.id }
+                            account.contractPositions[j].takeProfitTranches =
+                                rest.isEmpty ? nil : rest
+                        }
+                    }
+                    continue
                 }
                 if reason == nil {
                     for tp in takeProfitPrices(current)

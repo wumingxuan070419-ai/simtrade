@@ -113,6 +113,15 @@ struct EquityPoint: Codable, Equatable {
 
 enum MarginMode: String, Codable { case isolated, cross }
 
+/// 分批止盈一档：触发价 + 平掉的数量（按设置时仓位数量算，
+/// 各档比例独立、合计 100% 就是全部止盈离场）。
+struct TakeProfitTranche: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var price: Double
+    var closeQuantity: Double
+    var closePercent: Double // 设置时占仓位百分比（显示用）
+}
+
 struct ContractPosition: Codable, Identifiable, Equatable {
     var id: UUID = UUID()
     var symbol: String
@@ -135,6 +144,7 @@ struct ContractPosition: Codable, Identifiable, Equatable {
     var autoAddAbove: Bool? = nil          // true 涨到触发，false 跌到触发
     var takeProfitCloseFraction: Double? = nil // 止盈触发平仓比例 0~1，nil=全部
     var stopLossCloseFraction: Double? = nil   // 止损触发平仓比例 0~1，nil=全部
+    var takeProfitTranches: [TakeProfitTranche]? = nil // 分批止盈（老数据没有）
     // v1.9 追踪止损 / 资金费 / 笔记（老数据没有，optional 解码为 nil）
     var trailingPercent: Double? = nil  // 从极值回撤该 % 触发
     var trailingAmount: Double? = nil   // 从极值浮盈回撤该 USDT 触发

@@ -675,6 +675,14 @@ extension TradingEngine {
 
 extension TradingEngine {
     /// 平仓比例归一：nil（老数据/没设）= 100% 全部平，超出范围钳到 0~1。
+    /// 分批止盈一档触发时平掉当前仓位的比例：按设置时定下的数量算，
+    /// 25%+25%+50% 三档先后触发正好全部离场（不是每档平剩余的比例）。
+    nonisolated static func trancheCloseFraction(closeQuantity: Double,
+                                                 currentQuantity: Double) -> Double {
+        guard closeQuantity > 0, currentQuantity > 0 else { return 0 }
+        return min(1.0, closeQuantity / currentQuantity)
+    }
+
     nonisolated static func normalizedCloseFraction(_ fraction: Double?) -> Double {
         guard let fraction else { return 1.0 }
         return min(max(fraction, 0.0), 1.0)
