@@ -181,6 +181,7 @@ struct MainTabView: View {
         }
         .appBackground()
         .tint(Theme.cyan)
+        .toggleStyle(GlassToggleStyle())
         .onChange(of: tab) { _, newTab in visited.insert(newTab) }
         .onChange(of: market.jumpToTradeToken) { _, _ in
             tab = 2 // 点持仓币头像/名字跳交易页

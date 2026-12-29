@@ -489,11 +489,11 @@ struct HomeView: View {
                 }
             }
             HStack(alignment: .center, spacing: 10) {
-                Text(hideAmounts ? "••••••" : Fmt.money(equity))
-                    .font(.system(size: 41, weight: .semibold).monospacedDigit())
+                RollingNumber(
+                    text: hideAmounts ? "••••••" : Fmt.money(equity),
+                    font: .system(size: 41, weight: .semibold))
                     .tracking(-1.2)
                     .foregroundStyle(.primary)
-                    .transaction { $0.animation = nil }
                     .noWrap()
                 Spacer()
                 ChangeBadge(text: hideAmounts ? "•••%" : Fmt.pct(todayPct), value: todayPnL,

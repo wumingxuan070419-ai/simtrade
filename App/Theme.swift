@@ -713,7 +713,7 @@ struct SectionHeader: View {
     var subtitle: String? = nil
     var body: some View {
         HStack(spacing: 6) {
-            Text(L10n.t(title)).font(.system(size: 14.0, weight: .bold))
+            Text(L10n.t(title)).font(.system(size: 14, weight: .bold)).entrance()
             if let subtitle {
                 Text(L10n.t(subtitle)).font(UI.small).foregroundStyle(.secondary)
             }
@@ -771,5 +771,83 @@ struct QuickEntry: View {
         }
         .buttonStyle(PressableButtonStyle())
         .solidCard(cornerRadius: 22)
+    }
+}
+
+// MARK: - 动效系统（学主流 UI 动效库核心，原生 SwiftUI 实现）
+// 弹簧物理、数字滚动、拖拽开关、文字入场、微交互、缓动曲线。
+
+enum Motion {
+    static let spring = Animation.spring(response: 0.38, dampingFraction: 0.72)
+    static let bouncy = Animation.spring(response: 0.45, dampingFraction: 0.55)
+    static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.85)
+    static let easeOut = Animation.timingCurve(0.16, 1.0, 0.3, 1.0, duration: 0.45)
+    static let easeInOut = Animation.timingCurve(0.65, 0.0, 0.35, 1.0, duration: 0.35)
+}
+
+/// 数字滚动：数值变化时逐位滚动过渡（总资产大数字）。
+struct RollingNumber: View {
+    var text: String
+    var font: Font
+    var body: some View {
+        Text(text)
+            .font(font)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .animation(Motion.easeOut, value: text)
+    }
+}
+
+/// 液态玻璃拖拽开关：可拖可点，玻璃轨道 + 弹簧滑块。
+struct GlassToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack {
+            configuration.label
+            Spacer()
+            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
+                Capsule()
+                    .fill(configuration.isOn
+                          ? Theme.cyan.opacity(0.55)
+                          : Color.primary.opacity(0.14))
+                    .frame(width: 50, height: 30)
+                    .overlay(Capsule().stroke(
+                        Color.white.opacity(0.35), lineWidth: 0.8))
+                Circle()
+                    .fill(.white)
+                    .frame(width: 24, height: 24)
+                    .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                    .padding(.horizontal, 3)
+            }
+            .animation(Motion.bouncy, value: configuration.isOn)
+            .gesture(DragGesture(minimumDistance: 0).onEnded { drag in
+                if abs(drag.translation.width) > 12 {
+                    configuration.isOn = drag.translation.width > 0
+                } else {
+                    configuration.isOn.toggle()
+                }
+                Haptics.tap()
+            })
+        }
+    }
+}
+
+/// 文字入场：上浮 + 淡入 + 轻微缩放，缓动收尾。
+struct EntranceModifier: ViewModifier {
+    @State private var shown = false
+    var delay: Double = 0
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 14)
+            .scaleEffect(shown ? 1 : 0.98)
+            .onAppear {
+                withAnimation(Motion.easeOut.delay(delay)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func entrance(delay: Double = 0) -> some View {
+        modifier(EntranceModifier(delay: delay))
     }
 }
