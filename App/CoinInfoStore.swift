@@ -9,7 +9,8 @@ struct CoinInfo: Codable, Equatable {
     var circulatingSupply: Double?
     var totalSupply: Double?
     var homepage: String?
-    var descriptionTranslated: Bool? = nil // true=无官方中文版，机器翻译兜底
+    var descriptionTranslated: Bool? = nil // true=无系统语言版，机器翻译兜底
+    var descriptionLanguage: String? = nil // 简介语言，跟随手机系统语言
     var descriptionNeedsTranslation: Bool? = nil // 仅解析时用，缓存前清掉
     var iconURL: String? = nil // 详情接口带回的头像，缓存前清掉
 }
@@ -64,6 +65,15 @@ final class CoinInfoStore: ObservableObject {
         }
         return base
     }
+
+    /// 手机系统语言：中文系统取中文简介，英文系统取英文简介，
+    /// 其他语言取对应语言版，没有就翻译兜底。
+    nonisolated static var systemLanguage: String {
+        let preferred = Locale.preferredLanguages.first ?? "en"
+        let code = preferred.split(separator: "-").first.map(String.init) ?? "en"
+        return code.lowercased()
+    }
+    nonisolated static var isChineseSystem: Bool { systemLanguage == "zh" }
 
     func iconURL(symbol: String) -> URL? {
         guard let s = icons[Self.lookupBase(of: symbol)] else { return nil }
@@ -178,12 +188,13 @@ final class CoinInfoStore: ObservableObject {
     }
 
     /// 打开详情时取简介：当前币插队，不排在全市场补缺后面。
-    /// 简介只要中文：官方中文版优先，没有就翻译英文版并标明，
-    /// 翻译失败宁可显示暂无，也不显示英文。
+    /// 简介跟随手机系统语言：中文系统中文、英文系统英文，
+    /// 没有对应语言版就翻译兜底并标明。
     func requestInfo(symbol: String) {
         let base = Self.lookupBase(of: symbol)
-        if let cached = infos[base],
-           Self.isChineseOnly(cached.description) { return }
+        if let cached = infos[base], !cached.description.isEmpty,
+           (cached.descriptionLanguage ?? Self.inferredLanguage(cached.description))
+            == Self.systemLanguage { return }
         if infoRequested.contains(base) { return }
         infoRequested.insert(base)
         loadingInfo.insert(base)
@@ -209,20 +220,25 @@ final class CoinInfoStore: ObservableObject {
         let urlString = "https://api.coingecko.com/api/v3/coins/\(id)?localization=true&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false"
         guard let url = URL(string: urlString),
               let data = await fetchQueued(url, urgent: true),
-              var info = Self.parseCoin(data: data, fallbackID: id) else {
+              var info = Self.parseCoin(data: data, fallbackID: id,
+                                        language: Self.systemLanguage) else {
             loadingInfo.remove(base)
             infoRequested.remove(base)
             return
         }
         if info.descriptionNeedsTranslation == true {
-            if let translated = await Self.translateToChinese(info.description) {
+            let from = Self.isChineseSystem ? "en" : "zh-CN"
+            let to = Self.isChineseSystem ? "zh-CN" : Self.systemLanguage
+            if let translated = await Self.translate(
+                info.description, from: from, to: to) {
                 info.description = translated
                 info.descriptionTranslated = true
             } else {
-                info.description = "" // 翻译失败不留英文，下次打开重试
+                info.description = "" // 翻译失败不串语言，下次打开重试
                 info.descriptionTranslated = nil
             }
         }
+        info.descriptionLanguage = Self.systemLanguage
         info.descriptionNeedsTranslation = nil
         if let icon = info.iconURL, !icon.isEmpty, icons[base] == nil {
             cache.icons[base] = icon
@@ -269,10 +285,16 @@ final class CoinInfoStore: ObservableObject {
         return cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// 无官方中文版时翻译英文简介（免 Key 翻译接口，分句分段）。
-    /// 任一段失败或结果不是中文就整体放弃，绝不回退显示英文。
-    nonisolated static func translateToChinese(_ english: String) async -> String? {
-        let source = english.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// 推断老缓存简介语言（没有语言字段时）。
+    nonisolated static func inferredLanguage(_ text: String) -> String {
+        isChineseOnly(text) ? "zh" : "en"
+    }
+
+    /// 无系统语言版时翻译简介（免 Key 翻译接口，分句分段）。
+    /// 任一段失败就整体放弃，绝不串语言显示。
+    nonisolated static func translate(_ text: String, from: String,
+                                      to: String) async -> String? {
+        let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !source.isEmpty else { return nil }
         var chunks: [String] = []
         var current = ""
@@ -292,7 +314,7 @@ final class CoinInfoStore: ObservableObject {
                 string: "https://api.mymemory.translated.net/get")
             components?.queryItems = [
                 URLQueryItem(name: "q", value: chunk),
-                URLQueryItem(name: "langpair", value: "en|zh-CN"),
+                URLQueryItem(name: "langpair", value: "\(from)|\(to)"),
             ]
             guard let url = components?.url else { return nil }
             var request = URLRequest(url: url)
@@ -308,8 +330,17 @@ final class CoinInfoStore: ObservableObject {
             else { return nil }
             parts.append(translated)
         }
-        let result = chineseOnly(parts.joined(separator: ""))
-        return isChineseOnly(result) ? result : nil
+        let joined = parts.joined(separator: to.hasPrefix("zh") ? "" : " ")
+        if to.hasPrefix("zh") {
+            let result = chineseOnly(joined)
+            return isChineseOnly(result) ? result : nil
+        }
+        // 英文/其他语言：清掉残留汉字，保证不串中文
+        let result = joined.replacingOccurrences(
+            of: "[\\u4E00-\\u9FFF]+", with: "",
+            options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return result.isEmpty ? nil : result
     }
 
     // MARK: - 串行队列 + 限流
@@ -410,7 +441,8 @@ final class CoinInfoStore: ObservableObject {
         }
     }
 
-    nonisolated static func parseCoin(data: Data, fallbackID: String) -> CoinInfo? {
+    nonisolated static func parseCoin(data: Data, fallbackID: String,
+                                      language: String = "zh") -> CoinInfo? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let name = root["name"] as? String ?? fallbackID
         var description = ""
@@ -420,10 +452,23 @@ final class CoinInfoStore: ObservableObject {
                 .trimmingCharacters(in: .whitespacesAndNewlines))
             let en = stripHTML((desc["en"] as? String ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines))
-            if isChineseOnly(zh) || zh.contains(where: { $0.isLetter }) && !chineseOnly(zh).isEmpty {
-                description = chineseOnly(zh) // 官方中文版，残留英文清掉
-            } else if !en.isEmpty {
+            let local = language == "zh" ? zh
+                : stripHTML((desc[language] as? String ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines))
+            if language == "zh" {
+                if !chineseOnly(zh).isEmpty && zh.contains(where: { $0.isLetter }) {
+                    description = chineseOnly(zh) // 中文系统：中文版，残留英文清掉
+                } else if !en.isEmpty {
+                    description = en
+                    needsTranslation = true
+                }
+            } else if !local.isEmpty {
+                description = local // 英文/其他系统：对应语言版
+            } else if !en.isEmpty && language != "en" {
                 description = en
+                needsTranslation = true
+            } else if !zh.isEmpty {
+                description = zh
                 needsTranslation = true
             }
         }
@@ -483,13 +528,17 @@ final class CoinInfoStore: ObservableObject {
             cache = decoded
             icons = decoded.icons
             names = decoded.names ?? [:]
-            // 老缓存英文简介不许再显示：清掉描述，打开时重新取中文版
-            for (base, info) in cache.infos
-            where !info.description.isEmpty
-                && !Self.isChineseOnly(info.description) {
-                let cleaned = Self.chineseOnly(info.description)
-                cache.infos[base]?.description =
-                    Self.isChineseOnly(cleaned) ? cleaned : ""
+            // 缓存简介语言与系统不一致不许闪现：清掉描述，打开时按系统语言重取
+            for (base, info) in cache.infos where !info.description.isEmpty {
+                let lang = info.descriptionLanguage
+                    ?? Self.inferredLanguage(info.description)
+                if lang != Self.systemLanguage {
+                    cache.infos[base]?.description = ""
+                    cache.infos[base]?.descriptionLanguage = nil
+                } else if lang == "zh" {
+                    cache.infos[base]?.description =
+                        Self.chineseOnly(info.description)
+                }
             }
             infos = cache.infos
         }

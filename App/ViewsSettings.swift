@@ -47,7 +47,7 @@ struct SettingsView: View {
                 section(title: "其他") { otherRows }
                 dangerCard
                 if let message {
-                    Text(message)
+                    Text(L10n.t(message))
                         .font(UI.smallBold).foregroundStyle(.cyan)
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .contentShape(Rectangle())
@@ -77,7 +77,7 @@ struct SettingsView: View {
     private func section<Content: View>(title: String,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 4)
@@ -284,7 +284,7 @@ struct SettingsView: View {
 
     private func feeRow(_ title: String, text: Binding<String>) -> some View {
         HStack(spacing: 10) {
-            Text(title).font(UI.body)
+            Text(L10n.t(title)).font(UI.body)
             Spacer()
             TextField("0.10", text: text)
                 .keyboardType(.decimalPad)
@@ -454,7 +454,7 @@ struct SettingsView: View {
         .padding(.vertical, 12)
         .disabled(checkingUpdate)
         if let updateText {
-            Text(updateText)
+            Text(L10n.t(updateText))
                 .font(.caption)
                 .foregroundStyle(newerVersion == nil ? Color.secondary : Color.orange)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -522,7 +522,7 @@ struct SettingsView: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(title).font(UI.body).foregroundStyle(.primary)
+                Text(L10n.t(title)).font(UI.body).foregroundStyle(.primary)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
@@ -536,7 +536,7 @@ struct SettingsView: View {
 
     private func valueRow(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).font(UI.body)
+            Text(L10n.t(title)).font(UI.body)
             Spacer()
             Text(value).font(UI.numSmall).foregroundStyle(.secondary).noWrap()
         }
@@ -544,7 +544,7 @@ struct SettingsView: View {
     }
 
     private func footnote(_ text: String) -> some View {
-        Text(text)
+        Text(L10n.t(text))
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -637,7 +637,7 @@ struct LockGateView: View {
                 .font(UI.body)
                 .foregroundStyle(.secondary)
             if let message {
-                Text(message)
+                Text(L10n.t(message))
                     .font(UI.smallBold)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)

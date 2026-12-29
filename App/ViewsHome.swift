@@ -105,7 +105,7 @@ struct AuthView: View {
             Haptics.tap()
         } label: {
             VStack(spacing: 5) {
-                Text(title)
+                Text(L10n.t(title))
                     .font(.system(size: 15, weight: selected ? .bold : .regular))
                     .foregroundStyle(selected ? Theme.cyan : fg.opacity(0.55))
                 Capsule().fill(selected ? Theme.cyan : Color.clear)
@@ -151,7 +151,7 @@ struct AuthView: View {
             if let error {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.circle.fill")
-                    Text(error).font(UI.smallBold)
+                    Text(L10n.t(error)).font(UI.smallBold)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                 }
@@ -217,12 +217,12 @@ struct AuthView: View {
             Group {
                 if secure {
                     SecureField("", text: text,
-                                prompt: Text(placeholder)
+                                prompt: Text(L10n.t(placeholder))
                                     .foregroundStyle(fg.opacity(0.42)))
                         .textContentType(.oneTimeCode)
                 } else {
                     TextField("", text: text,
-                              prompt: Text(placeholder)
+                              prompt: Text(L10n.t(placeholder))
                                   .foregroundStyle(fg.opacity(0.42)))
                         .textContentType(.oneTimeCode)
                 }
@@ -520,7 +520,7 @@ struct HomeView: View {
 
     private func balanceCell(_ title: String, _ value: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(.caption2).foregroundStyle(.secondary).noWrap()
             Text(hideAmounts ? "••••" : Fmt.money(value))
                 .font(UI.num).noWrap()
         }
@@ -563,7 +563,7 @@ struct HomeView: View {
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(tint)
             }
-            Text(title).font(UI.small).foregroundStyle(.primary).noWrap()
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -783,11 +783,11 @@ struct MarketView: View {
                           selected: $mode)
             Menu {
                 ForEach(["成交额", "涨幅", "跌幅", "价格"], id: \.self) { item in
-                    Button(item) { sortMode = item }
+                    Button(L10n.t(item)) { sortMode = item }
                 }
             } label: {
                 HStack(spacing: 3) {
-                    Text(sortMode).font(UI.smallBold).noWrap()
+                    Text(L10n.t(sortMode)).font(UI.smallBold).noWrap()
                     Image(systemName: "arrow.up.arrow.down")
                         .font(.system(size: 11, weight: .semibold))
                 }

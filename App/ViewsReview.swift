@@ -110,11 +110,11 @@ struct ReviewView: View {
                       pick: @escaping (String) -> Void) -> some View {
         Menu {
             ForEach(options, id: \.self) { option in
-                Button(option) { pick(option) }
+                Button(L10n.t(option)) { pick(option) }
             }
         } label: {
             HStack(spacing: 3) {
-                Text(title).font(UI.smallBold).noWrap()
+                Text(L10n.t(title)).font(UI.smallBold).noWrap()
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .bold))
             }
@@ -163,7 +163,7 @@ struct ReviewView: View {
 
     private func metric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(.caption2).foregroundStyle(.secondary).noWrap()
             Text(value).font(UI.num).noWrap()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -210,9 +210,9 @@ struct ReviewView: View {
     static func durationText(_ seconds: Double) -> String {
         if seconds < 3600 { return "\(Int(seconds / 60)) 分钟" }
         if seconds < 24 * 3600 {
-            return String(format: "%.1f 小时", seconds / 3600)
+            return String(format: L10n.t("%.1f 小时"), seconds / 3600)
         }
-        return String(format: "%.1f 天", seconds / 86400)
+        return String(format: L10n.t("%.1f 天"), seconds / 86400)
     }
 }
 
@@ -271,7 +271,7 @@ struct ClosedDetailView: View {
                     Text("记录不存在").font(UI.body).foregroundStyle(.secondary)
                 }
                 if let message {
-                    Text(message).font(UI.smallBold).foregroundStyle(.cyan)
+                    Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.cyan)
                 }
             }
             .padding(18)
@@ -405,7 +405,7 @@ struct ClosedDetailView: View {
 
     private func row(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).font(UI.small).foregroundStyle(.secondary)
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary)
             Spacer()
             Text(value).font(UI.numSmall).noWrap()
         }
@@ -482,7 +482,7 @@ struct TradeDetailView: View {
             }
             .font(UI.bodyBold).foregroundStyle(.cyan)
             if let message {
-                Text(message).font(UI.smallBold).foregroundStyle(.cyan)
+                Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.cyan)
             }
             Spacer()
         }
@@ -495,7 +495,7 @@ struct TradeDetailView: View {
 
     private func row(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).font(UI.small).foregroundStyle(.secondary)
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary)
             Spacer()
             Text(value).font(UI.numSmall).noWrap()
         }

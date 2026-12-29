@@ -154,7 +154,7 @@ struct OrdersView: View {
     private func scopeButton(_ title: String, selected: Bool,
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 13, weight: selected ? .bold : .regular))
                 .noWrap()
                 .foregroundStyle(selected ? Theme.cyan : .secondary)
@@ -171,14 +171,14 @@ struct OrdersView: View {
             Menu {
                 ForEach(["全部", "买入", "卖出", "多", "空", "市价", "限价",
                          "止盈", "止损", "强平"], id: \.self) { item in
-                    Button(item) { typeFilter = item }
+                    Button(L10n.t(item)) { typeFilter = item }
                 }
             } label: {
                 filterPill("类型：\(typeFilter)")
             }
             Menu {
                 ForEach(["全部", "今天", "7天", "30天"], id: \.self) { item in
-                    Button(item) { timeFilter = item }
+                    Button(L10n.t(item)) { timeFilter = item }
                 }
             } label: {
                 filterPill(timeFilter)
@@ -192,7 +192,7 @@ struct OrdersView: View {
     /// 筛选按钮无外层底色，只留文字+箭头，整块可点。
     private func filterPill(_ title: String) -> some View {
         HStack(spacing: 3) {
-            Text(title).font(UI.smallBold).noWrap()
+            Text(L10n.t(title)).font(UI.smallBold).noWrap()
             Image(systemName: "chevron.down")
                 .font(.system(size: 9, weight: .bold))
         }
@@ -382,7 +382,7 @@ struct OrdersView: View {
                         .foregroundStyle(order.side == .buy ? .green : .red)
                     Text(typeName(order)).font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(order.status.label).font(.caption.bold())
+                    Text(L10n.t(order.status.label)).font(.caption.bold())
                         .foregroundStyle(order.status == .filled ? .green
                                          : order.status == .partialFilled ? .orange
                                          : order.status == .open ? Theme.cyan
@@ -429,7 +429,7 @@ struct OrdersView: View {
                     Text(trade.side == .buy ? "买入" : "卖出")
                         .font(.caption.bold())
                         .foregroundStyle(trade.side == .buy ? .green : .red)
-                    Text(trade.kind).font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.t(trade.kind)).font(.caption).foregroundStyle(.secondary)
                     Text("已成交").font(.caption).foregroundStyle(.cyan)
                 }
                 Text("价 \(Fmt.price(trade.price)) · 量 \(Fmt.qty(trade.quantity)) · 手续费 \(Fmt.money(trade.fee))")
@@ -702,7 +702,7 @@ struct AssetsView: View {
 
     private func contractRow(_ title: String, _ value: Double) -> some View {
         HStack {
-            Text(title).font(UI.body)
+            Text(L10n.t(title)).font(UI.body)
             Spacer()
             Text("\(hideAmounts ? "••••" : Fmt.money(value)) USDT")
                 .font(UI.num).noWrap()

@@ -58,9 +58,22 @@ struct SelectedPillGlass: ViewModifier {
     var selected: Bool
     func body(content: Content) -> some View {
         if selected {
-            content.liquidGlass(cornerRadius: 22,
-                                tint: Color(red: 0.10, green: 0.62, blue: 0.98),
-                                interactive: true)
+            content
+                .liquidGlass(cornerRadius: 22,
+                             tint: Color(red: 0.10, green: 0.62, blue: 0.98),
+                             interactive: true)
+                // 液态金属胶囊：顶部镜面高光 + 底部暗边
+                .overlay(
+                    Capsule().stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.75),
+                                     Color.white.opacity(0.12),
+                                     Color.black.opacity(0.25)],
+                            startPoint: .top, endPoint: .bottom),
+                        lineWidth: 1)
+                    .allowsHitTesting(false))
+                .shadow(color: Color(red: 0.10, green: 0.62, blue: 0.98)
+                    .opacity(0.45), radius: 10, y: 3)
         } else {
             content
         }
@@ -71,9 +84,10 @@ struct SelectedPillGlass: ViewModifier {
 struct PressableButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-            .opacity(configuration.isPressed ? 0.82 : 1.0)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.955 : 1.0)
+            .opacity(configuration.isPressed ? 0.85 : 1.0)
+            .animation(.spring(response: 0.28, dampingFraction: 0.72),
+                       value: configuration.isPressed)
     }
 }
 
@@ -128,26 +142,39 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
+/// 液态金属卡片（参考 stringers 的 iOS 26 Liquid Glass + 石墨实体卡）：
+/// 深蓝石墨斜向金属渐变、顶部镜面高光线、青金边缘反光、柔和投影。
 struct SolidCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 12
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let radius = max(cornerRadius, 18)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if colorScheme == .dark {
             content
                 .background(
                     LinearGradient(
-                        colors: [Color(red: 0.07, green: 0.13, blue: 0.24),
-                                 Color(red: 0.03, green: 0.06, blue: 0.13)],
+                        colors: [Color(red: 0.10, green: 0.17, blue: 0.30),
+                                 Color(red: 0.05, green: 0.09, blue: 0.19),
+                                 Color(red: 0.02, green: 0.04, blue: 0.10)],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: shape)
+                .overlay(
+                    // 顶部镜面高光，金属面反光
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.14), .clear],
+                        startPoint: .top, endPoint: .center)
+                    .clipShape(shape)
+                    .allowsHitTesting(false))
                 .overlay(shape.stroke(
-                    LinearGradient(colors: [Theme.cyan.opacity(0.35),
-                                            Theme.gold.opacity(0.18),
-                                            Color.white.opacity(0.05)],
+                    LinearGradient(colors: [Color.white.opacity(0.45),
+                                            Theme.cyan.opacity(0.35),
+                                            Theme.gold.opacity(0.20),
+                                            Color.white.opacity(0.04)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.8))
-                .shadow(color: Color.black.opacity(0.38), radius: 10, y: 4)
+                    lineWidth: 0.9)
+                    .allowsHitTesting(false))
+                .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
         } else {
             // 浅色：白卡 + 淡蓝描边 + 柔和阴影（浅色设计稿方向）
             content
@@ -176,6 +203,10 @@ struct AppBackgroundModifier: ViewModifier {
                     .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Theme.gold.opacity(0.10), .clear],
                                center: .topTrailing, startRadius: 0, endRadius: 360)
+                    .ignoresSafeArea().allowsHitTesting(false)
+                RadialGradient(colors: [Color(red: 0.35, green: 0.45, blue: 0.95)
+                                            .opacity(0.10), .clear],
+                               center: .bottomLeading, startRadius: 0, endRadius: 460)
                     .ignoresSafeArea().allowsHitTesting(false)
             } else {
                 LinearGradient(
@@ -631,7 +662,7 @@ struct ChangeBadge: View {
             Image(systemName: value >= 0 ? "arrowtriangle.up.fill"
                                          : "arrowtriangle.down.fill")
                 .font(.system(size: 8, weight: .bold))
-            Text(text)
+            Text(L10n.t(text))
                 .font(.system(size: 12, weight: .bold).monospacedDigit())
                 .noWrap()
         }
@@ -660,7 +691,7 @@ struct UnderlineTabs: View {
             Haptics.tap()
         } label: {
             VStack(spacing: 5) {
-                Text(title)
+                Text(L10n.t(title))
                     .font(.system(size: fontSize,
                                   weight: selected == index ? .bold : .regular))
                     .foregroundStyle(selected == index ? Color.primary
@@ -687,9 +718,9 @@ struct SectionHeader: View {
     var subtitle: String? = nil
     var body: some View {
         HStack(spacing: 6) {
-            Text(title).font(.system(size: 16, weight: .bold))
+            Text(L10n.t(title)).font(.system(size: 16, weight: .bold))
             if let subtitle {
-                Text(subtitle).font(UI.small).foregroundStyle(.secondary)
+                Text(L10n.t(subtitle)).font(UI.small).foregroundStyle(.secondary)
             }
             Spacer()
         }
@@ -710,8 +741,8 @@ struct EmptyStateView: View {
                     .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.cyan)
             }
-            Text(title).font(UI.bodyBold)
-            Text(subtitle).font(UI.small).foregroundStyle(.secondary)
+            Text(L10n.t(title)).font(UI.bodyBold)
+            Text(L10n.t(subtitle)).font(UI.small).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -737,7 +768,7 @@ struct QuickEntry: View {
                         .font(.system(size: 19, weight: .semibold))
                         .foregroundStyle(tint)
                 }
-                Text(title).font(UI.small).foregroundStyle(.primary).noWrap()
+                Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())

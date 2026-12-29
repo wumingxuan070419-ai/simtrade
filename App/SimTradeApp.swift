@@ -235,7 +235,16 @@ struct TidexTabBar: View {
                     startPoint: .topLeading, endPoint: .bottomTrailing),
                         lineWidth: 0.8)
                 .allowsHitTesting(false))
-            .shadow(color: Color.black.opacity(0.28), radius: 16, y: 6)
+            .overlay(
+                // 液态金属胶囊顶部镜面高光线
+                Capsule().stroke(
+                    LinearGradient(colors: [Color.white.opacity(0.65),
+                                            Color.white.opacity(0.05),
+                                            Color.black.opacity(0.20)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1)
+                .allowsHitTesting(false))
+            .shadow(color: Color.black.opacity(0.35), radius: 18, y: 8)
         }
         .padding(.horizontal, 14)
         .padding(.top, 18)
@@ -254,7 +263,7 @@ struct TidexTabBar: View {
                 Image(systemName: icon)
                     .font(.system(size: 19, weight: .semibold))
                     .scaleEffect(selected ? 1.08 : 1.0)
-                Text(title)
+                Text(L10n.t(title))
                     .font(.system(size: 10,
                                   weight: selected ? .bold : .semibold))
             }

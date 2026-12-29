@@ -198,7 +198,7 @@ struct EquityChartView: View {
                                   (axisTimeLabel(midTime), size.width / 2),
                                   (axisTimeLabel(domain.end),
                                    max(size.width - 30, 30))] {
-                    context.draw(Text(text)
+                    context.draw(Text(L10n.t(text))
                         .font(.system(size: 9).monospacedDigit())
                         .foregroundColor(.secondary),
                         at: CGPoint(x: x, y: plotH + 9))
@@ -330,7 +330,7 @@ struct EquityChartView: View {
             ]
             for (text, x) in labels {
                 context.draw(
-                    Text(text).font(.system(size: 9).monospacedDigit())
+                    Text(L10n.t(text)).font(.system(size: 9).monospacedDigit())
                         .foregroundColor(.secondary),
                     at: CGPoint(x: x, y: plotH + axisBottomInset / 2 + 1))
             }
@@ -374,7 +374,7 @@ struct EquityRangePicker: View {
                     range = item
                     Haptics.tap()
                 } label: {
-                    Text(item.rawValue)
+                    Text(L10n.t(item.rawValue))
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                         .frame(maxWidth: .infinity)
@@ -533,7 +533,7 @@ struct PnLAnalysisView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7),
                       spacing: 4) {
                 ForEach(["日", "一", "二", "三", "四", "五", "六"], id: \.self) { label in
-                    Text(label).font(.caption2).foregroundStyle(.secondary)
+                    Text(L10n.t(label)).font(.caption2).foregroundStyle(.secondary)
                 }
                 ForEach(0..<blanks, id: \.self) { _ in
                     Color.clear.frame(height: 40)

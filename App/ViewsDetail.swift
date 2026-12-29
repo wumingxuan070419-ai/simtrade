@@ -228,7 +228,7 @@ struct DetailView: View {
                                 .monospacedDigit())
                             .foregroundStyle(Theme.changeColor(
                                 ticker.changePercent, redUp: redUp))
-                        Text(market.status)
+                        Text(L10n.t(market.status))
                             .font(.caption2).foregroundStyle(.secondary).noWrap()
                     }
                 } else {
@@ -249,7 +249,7 @@ struct DetailView: View {
 
     private func statRow(_ title: String, _ value: String) -> some View {
         HStack(spacing: 10) {
-            Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(.caption2).foregroundStyle(.secondary).noWrap()
             Text(value).font(UI.numSmall).noWrap()
                 .frame(minWidth: 72, alignment: .trailing)
         }
@@ -475,7 +475,7 @@ struct TradePanelView: View {
                     .font(.caption2).foregroundStyle(.orange)
             }
             if let message {
-                Text(message)
+                Text(L10n.t(message))
                     .font(.footnote.bold())
                     .foregroundStyle(isError ? .red : .green)
                     .fixedSize(horizontal: false, vertical: true)
@@ -509,7 +509,7 @@ struct TradePanelView: View {
             Button("确认下单") { place() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text(confirmDetail)
+            Text(L10n.t(confirmDetail))
         }
         .onAppear { fillPriceIfNeeded() }
         .onChange(of: symbol) { _, _ in
@@ -523,7 +523,7 @@ struct TradePanelView: View {
     private func sideButton(_ title: String, selected: Bool, color: Color,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 16, weight: .bold)).noWrap()
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(selected ? color : Color.primary.opacity(0.06),
@@ -539,7 +539,7 @@ struct TradePanelView: View {
             type = value
             Haptics.tap()
         } label: {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 13,
                               weight: type == value ? .bold : .regular))
                 .noWrap()
@@ -664,11 +664,11 @@ struct CoinIntroView: View {
             if let info {
                 if info.descriptionTranslated == true
                     && !info.description.isEmpty {
-                    Text("中文翻译")
+                    Text("翻译简介")
                         .font(.caption.bold()).foregroundStyle(.cyan)
                 }
                 Text(info.description.isEmpty
-                     ? "暂无中文简介" : info.description)
+                     ? "暂无简介" : info.description)
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Divider()
@@ -689,7 +689,7 @@ struct CoinIntroView: View {
             } else if coinInfo.loadingInfo.contains(base) {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("正在优先取这个币的中文简介…")
+                    Text("正在优先取这个币的简介…")
                         .font(UI.body).foregroundStyle(.secondary)
                 }
             } else {
@@ -758,7 +758,7 @@ struct CoinIntroView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let localMessage {
-                Text(localMessage).font(UI.smallBold).foregroundStyle(.cyan)
+                Text(L10n.t(localMessage)).font(UI.smallBold).foregroundStyle(.cyan)
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .contentShape(Rectangle())
             }
@@ -780,7 +780,7 @@ struct CoinIntroView: View {
 
     private func infoRow(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(L10n.t(title)).foregroundStyle(.secondary)
             Spacer()
             Text(value).font(UI.numSmall)
         }

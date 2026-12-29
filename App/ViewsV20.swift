@@ -138,12 +138,12 @@ struct SharePosterView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                     .padding(.top, 22)
-                Text(roeText)
+                Text(L10n.t(roeText))
                     .font(.system(size: 64, weight: .heavy).monospacedDigit())
                     .foregroundStyle(accent)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .shadow(color: accent.opacity(0.45), radius: 18)
-                Text(pnlText)
+                Text(L10n.t(pnlText))
                     .font(.system(size: 17, weight: .bold).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.top, 2)
@@ -196,7 +196,7 @@ struct SharePosterView: View {
     }
 
     private func tag(_ text: String, _ color: Color) -> some View {
-        Text(text)
+        Text(L10n.t(text))
             .font(.system(size: 12, weight: .bold))
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
@@ -208,7 +208,7 @@ struct SharePosterView: View {
 
     private func priceCell(_ title: String, _ value: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 12))
+            Text(L10n.t(title)).font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.55))
             Text(Fmt.price(value))
                 .font(.system(size: 16, weight: .bold).monospacedDigit())
@@ -254,7 +254,7 @@ struct SharePosterSheet: View {
                 }
             }
             if let message {
-                Text(message).font(UI.smallBold)
+                Text(L10n.t(message)).font(UI.smallBold)
                     .foregroundStyle(message.contains("失败") || message.contains("没权限")
                                      ? Color.red : Color.cyan)
                     .multilineTextAlignment(.center)
@@ -383,7 +383,7 @@ struct OrderProgressView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text(status.label).font(.caption.bold()).foregroundStyle(color)
+                Text(L10n.t(status.label)).font(.caption.bold()).foregroundStyle(color)
                 Text("成交 \(String(format: "%.0f", progress * 100))%")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 if let filled = filledQuantity, totalQuantity > 0 {
@@ -487,7 +487,7 @@ struct AnnouncementBar: View {
         HStack(spacing: 8) {
             Image(systemName: "megaphone.fill")
                 .font(.system(size: 13)).foregroundStyle(Theme.gold)
-            Text(text).font(UI.small)
+            Text(L10n.t(text)).font(UI.small)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button { onClose() } label: {
@@ -653,7 +653,7 @@ struct AccountSwitchSheet: View {
                 .solidCard(cornerRadius: 14)
             }
             if let message {
-                Text(message).font(UI.smallBold).foregroundStyle(.red)
+                Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.red)
             }
             Spacer()
         }

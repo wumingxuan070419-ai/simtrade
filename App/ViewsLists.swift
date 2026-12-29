@@ -65,7 +65,7 @@ struct RankTabBar: View {
                         Haptics.tap()
                     } label: {
                         VStack(spacing: 3) {
-                            Text(tab.rawValue)
+                            Text(L10n.t(tab.rawValue))
                                 .font(.system(size: 13,
                                               weight: selected == tab ? .bold : .regular))
                                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)

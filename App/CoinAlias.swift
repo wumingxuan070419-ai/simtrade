@@ -49,7 +49,12 @@ enum CoinAlias {
     /// 没有通用叫法的只显示代码，不再拿英文名凑数。
     static func displayName(_ symbol: String, custom: [String: String]) -> String {
         if let name = custom[symbol], !name.isEmpty { return name }
-        if let e = entry(symbol), !e.zh.isEmpty { return e.zh }
+        // 跟随系统语言：中文系统中文名，英文系统英文名
+        if CoinInfoStore.isChineseSystem {
+            if let e = entry(symbol), !e.zh.isEmpty { return e.zh }
+        } else if let e = entry(symbol), !e.en.isEmpty {
+            return e.en
+        }
         return CoinInfoStore.base(of: symbol)
     }
 

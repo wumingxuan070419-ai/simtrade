@@ -773,7 +773,7 @@ struct KlineFullView: View {
             action()
             Haptics.tap()
         } label: {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -790,7 +790,7 @@ struct KlineFullView: View {
             action()
             Haptics.tap()
         } label: {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 10).padding(.vertical, 5)

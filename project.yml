@@ -13,6 +13,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: TIDEX
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations: [en, zh-Hans]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
@@ -28,8 +30,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wumingxuan.simtrade
-        MARKETING_VERSION: "2.2.6"
-        CURRENT_PROJECT_VERSION: "29"
+        MARKETING_VERSION: "2.3.0"
+        CURRENT_PROJECT_VERSION: "30"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

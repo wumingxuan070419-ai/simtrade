@@ -828,6 +828,11 @@ final class V20Tests: XCTestCase {
         XCTAssertFalse(CoinInfoStore.isChineseOnly(enInfo!.description))
         XCTAssertEqual(CoinInfoStore.chineseOnly("DeFi 平台 TVL 增长"),
                        "平台 增长")
+        // 英文系统取英文版，不翻译
+        let enSys = CoinInfoStore.parseCoin(
+            data: Data(zhJSON.utf8), fallbackID: "home", language: "en")
+        XCTAssertEqual(enSys!.description, "English text.")
+        XCTAssertEqual(enSys!.descriptionNeedsTranslation, false)
     }
     func testCrossEquityNoDoubleCount() {
         var account = UserAccount(username: "t", salt: "s", passwordHash: "h")

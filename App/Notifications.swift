@@ -15,8 +15,8 @@ enum Notifier {
 
     static func send(title: String, body: String, sound: Bool, haptic: Bool) {
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
+        content.title = L10n.t(title)
+        content.body = L10n.t(body)
         content.userInfo = ["title": title, "body": body]
         if sound { content.sound = .default }
         let request = UNNotificationRequest(

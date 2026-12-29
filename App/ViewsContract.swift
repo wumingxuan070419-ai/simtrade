@@ -123,7 +123,7 @@ struct ContractTradeView: View {
     private func tabButton(_ title: String, _ tag: Int) -> some View {
         Button { bottomTab = tag } label: {
             VStack(spacing: 3) {
-                Text(title)
+                Text(L10n.t(title))
                     .font(.system(size: 14, weight: bottomTab == tag ? .bold : .regular))
                     .foregroundStyle(bottomTab == tag ? .primary : .secondary)
                     .noWrap()
@@ -464,7 +464,7 @@ struct ContractOrderPanel: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
             if let message {
-                Text(message).font(UI.smallBold)
+                Text(L10n.t(message)).font(UI.smallBold)
                     .foregroundStyle(isError ? .red : .green)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -505,7 +505,7 @@ struct ContractOrderPanel: View {
             Button("确认下单") { open() }
             Button("取消", role: .cancel) {}
         } message: {
-            Text(confirmDetail)
+            Text(L10n.t(confirmDetail))
         }
         .sheet(isPresented: $showCalculator) {
             PositionCalculatorView(isLong: isLong, entryPrice: refPrice,
@@ -629,7 +629,7 @@ struct ContractOrderPanel: View {
     private func smallButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 3) {
-                Text(title).font(UI.smallBold).noWrap()
+                Text(L10n.t(title)).font(UI.smallBold).noWrap()
                 Image(systemName: "chevron.down").font(.caption2.bold())
             }
             .padding(.horizontal, 9).padding(.vertical, 6)
@@ -643,7 +643,7 @@ struct ContractOrderPanel: View {
     private func sideButton(_ title: String, selected: Bool, color: Color,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 16, weight: .bold)).noWrap()
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(selected ? color : Color.primary.opacity(0.06),
@@ -656,7 +656,7 @@ struct ContractOrderPanel: View {
     private func typeButton(_ title: String, selected: Bool,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(L10n.t(title))
                 .font(.system(size: 13, weight: selected ? .bold : .regular))
                 .noWrap()
                 .padding(.horizontal, 13).padding(.vertical, 6)
@@ -671,8 +671,8 @@ struct ContractOrderPanel: View {
     private func fieldRow(title: String, text: Binding<String>,
                           placeholder: String) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(UI.small).foregroundStyle(.secondary).noWrap()
-            TextField(placeholder, text: text)
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary).noWrap()
+            TextField(L10n.t(placeholder), text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .font(UI.num)
@@ -684,7 +684,7 @@ struct ContractOrderPanel: View {
 
     private func infoLine(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).font(UI.small).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary).noWrap()
             Spacer()
             Text(value).font(UI.numSmall).noWrap()
         }
@@ -825,8 +825,8 @@ struct MarginPercentField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(title).font(UI.small).foregroundStyle(.secondary).noWrap()
-                TextField(placeholder, text: $text)
+                Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary).noWrap()
+                TextField(L10n.t(placeholder), text: $text)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(UI.num)
@@ -1060,7 +1060,7 @@ struct PositionCardView: View {
                 Text("笔记：\(note)").font(UI.small).foregroundStyle(.secondary)
             }
             if let cardMessage {
-                Text(cardMessage).font(UI.smallBold).foregroundStyle(.orange)
+                Text(L10n.t(cardMessage)).font(UI.smallBold).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let trigger = live.autoAddTriggerPrice {
@@ -1126,7 +1126,7 @@ struct PositionCardView: View {
                                    text: $addMarginText,
                                    available: appStore.current?.contractCash ?? 0)
                 if let cardMessage {
-                    Text(cardMessage).font(UI.smallBold).foregroundStyle(.red)
+                    Text(L10n.t(cardMessage)).font(UI.smallBold).foregroundStyle(.red)
                 }
                 Button {
                     if let amount: Double = Double(addMarginText), amount > 0 {
@@ -1169,7 +1169,7 @@ struct PositionCardView: View {
 
     private func cardButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(UI.smallBold).noWrap()
+            Text(L10n.t(title)).font(UI.smallBold).noWrap()
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                 .background(Color.primary.opacity(0.07),
                             in: RoundedRectangle(cornerRadius: 9))
@@ -1180,7 +1180,7 @@ struct PositionCardView: View {
 
     private func cell(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(.caption2).foregroundStyle(.secondary).noWrap()
             Text(value)
                 .font(.system(size: 14, weight: .semibold).monospacedDigit())
                 .noWrap()
@@ -1244,7 +1244,7 @@ struct CloseSheet: View {
                 .font(UI.small).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let message {
-                Text(message).font(UI.smallBold).foregroundStyle(.red)
+                Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.red)
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .contentShape(Rectangle())
             }
@@ -1460,7 +1460,7 @@ struct PositionMoreSheet: View {
                     .font(UI.bodyBold).foregroundStyle(.cyan)
                 }
                 if let message {
-                    Text(message).font(UI.smallBold).foregroundStyle(.orange)
+                    Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.orange)
                 }
                 Spacer(minLength: 20)
             }
@@ -1483,7 +1483,7 @@ struct PositionMoreSheet: View {
 
     private func field(_ title: String, text: Binding<String>) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(UI.small).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary).noWrap()
             TextField("", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -1529,7 +1529,7 @@ struct ContractOrderRow: View {
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(Color.red.opacity(0.12), in: Capsule())
             } else {
-                Text(order.status.label)
+                Text(L10n.t(order.status.label))
                     .font(UI.small).foregroundStyle(.secondary).noWrap()
             }
         }
@@ -1581,7 +1581,7 @@ struct TransferView: View {
                         Image(systemName: succeeded
                               ? "checkmark.circle.fill"
                               : "exclamationmark.circle.fill")
-                        Text(message).font(.footnote.bold())
+                        Text(L10n.t(message)).font(.footnote.bold())
                         Spacer()
                     }
                     .foregroundStyle(succeeded ? .green : .red)
@@ -1651,7 +1651,7 @@ struct TransferView: View {
     private func directionButton(_ title: String, selected: Bool,
                                  action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(UI.bodyBold).noWrap()
+            Text(L10n.t(title)).font(UI.bodyBold).noWrap()
                 .frame(maxWidth: .infinity).padding(.vertical, 11)
                 .background(selected ? Theme.cyan.opacity(0.22)
                                      : Color.primary.opacity(0.06),
@@ -1664,7 +1664,7 @@ struct TransferView: View {
 
     private func balanceRow(_ title: String, _ value: Double) -> some View {
         HStack {
-            Text(title).foregroundStyle(.secondary)
+            Text(L10n.t(title)).foregroundStyle(.secondary)
             Spacer()
             Text("\(Fmt.money(value)) USDT").font(UI.num).noWrap()
                 .transaction { $0.animation = nil }
@@ -1738,7 +1738,7 @@ struct TPSLSheet: View {
                     card(isTP: false)
                     advancedSection
                     if let message {
-                        Text(message).font(UI.smallBold).foregroundStyle(.red)
+                        Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.red)
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .contentShape(Rectangle())
                             .fixedSize(horizontal: false, vertical: true)
@@ -1781,7 +1781,7 @@ struct TPSLSheet: View {
 
     private func headCell(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(.caption2).foregroundStyle(.secondary).noWrap()
             Text(value).font(UI.numSmall).noWrap()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1797,7 +1797,7 @@ struct TPSLSheet: View {
         let accent: Color = isTP ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text(title).font(UI.bodyBold)
+                Text(L10n.t(title)).font(UI.bodyBold)
                 Spacer()
                 Toggle("", isOn: on).labelsHidden().tint(.cyan)
             }
@@ -2254,7 +2254,7 @@ struct PositionCalculatorView: View {
                         .font(UI.small).foregroundStyle(.secondary)
                 }
                 if let message {
-                    Text(message).font(UI.smallBold).foregroundStyle(.red)
+                    Text(L10n.t(message)).font(UI.smallBold).foregroundStyle(.red)
                 }
                 Button {
                     guard let result else {
@@ -2284,7 +2284,7 @@ struct PositionCalculatorView: View {
 
     private func field(_ title: String, text: Binding<String>) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(UI.small).foregroundStyle(.secondary).noWrap()
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary).noWrap()
             TextField("", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
@@ -2297,7 +2297,7 @@ struct PositionCalculatorView: View {
 
     private func row(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(title).font(UI.small).foregroundStyle(.secondary)
+            Text(L10n.t(title)).font(UI.small).foregroundStyle(.secondary)
             Spacer()
             Text(value).font(UI.numSmall).noWrap()
         }
