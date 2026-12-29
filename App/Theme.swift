@@ -538,7 +538,7 @@ struct TidexWordmark: View {
         HStack(spacing: 7) {
             TidexLogoMark(size: markSize)
             HStack(spacing: 0) { Text("TIDE").foregroundStyle(Color.primary); Text("X").foregroundStyle(Theme.cyan) }
-                .font(.system(size: fontSize, weight: .heavy, design: .rounded)).italic()
+                .font(.system(size: fontSize, weight: .heavy, design: .rounded).italic())
                 .tracking(0.5)
         }
     }

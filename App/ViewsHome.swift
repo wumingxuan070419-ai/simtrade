@@ -546,7 +546,7 @@ struct HomeView: View {
         HStack(spacing: 10) {
             bigEntry("arrow.left.arrow.right", "划转", filled: true) { showTransfer = true }
             NavigationLink { PnLAnalysisView() } label: { bigLabel("chart.pie.fill", "盈亏分析", filled: false) }.buttonStyle(PressableButtonStyle())
-            NavigationLink { PositionCalculatorView(isLong: true, entryPrice: market.prices[market.detailSymbol] ?? 0, available: account?.contractCash ?? 0) { _, _ in } } label: { bigLabel("function", "仓位计算", filled: false) }.buttonStyle(PressableButtonStyle())
+            NavigationLink { PositionCalculatorView(isLong: true, entryPrice: market.prices[market.detailSymbol] ?? 0, available: account?.contractCash ?? 0, onApply: { _, _ in }) } label: { bigLabel("function", "仓位计算", filled: false) }.buttonStyle(PressableButtonStyle())
             NavigationLink { RankingView(tab: $tab, initial: .volume) } label: { bigLabel("list.number", "排行榜", filled: false) }.buttonStyle(PressableButtonStyle())
         }
     }
