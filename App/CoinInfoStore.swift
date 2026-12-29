@@ -234,11 +234,15 @@ final class CoinInfoStore: ObservableObject {
                 info.description = translated
                 info.descriptionTranslated = true
             } else {
-                info.description = "" // 翻译失败不串语言，下次打开重试
+                // 翻译失败绝不清空成「暂无简介」：先显示原文简介，
+                // 语言标成原文语言，下次打开自动重试翻译。
                 info.descriptionTranslated = nil
+                info.descriptionLanguage = Self.isChineseSystem ? "en" : "zh"
             }
         }
-        info.descriptionLanguage = Self.systemLanguage
+        if info.descriptionLanguage == nil {
+            info.descriptionLanguage = Self.systemLanguage
+        }
         info.descriptionNeedsTranslation = nil
         if let icon = info.iconURL, !icon.isEmpty, icons[base] == nil {
             cache.icons[base] = icon
@@ -251,7 +255,10 @@ final class CoinInfoStore: ObservableObject {
         cache.names?[base] = info.name
         names[base] = info.name
         loadingInfo.remove(base)
-        if info.description.isEmpty { infoRequested.remove(base) }
+        if info.description.isEmpty
+            || info.descriptionLanguage != Self.systemLanguage {
+            infoRequested.remove(base) // 没翻成下次打开重试
+        }
         saveCache()
     }
 
@@ -327,7 +334,15 @@ final class CoinInfoStore: ObservableObject {
                   let translated = responseData["translatedText"] as? String,
                   !translated.uppercased().contains("MYMEMORY WARNING"),
                   !translated.uppercased().contains("QUERY LENGTH LIMIT")
-            else { return nil }
+            else {
+                // MyMemory 免费额度用完时换 Lingva 备用源，别让简介变空
+                if let backup = await Self.translateLingva(
+                    chunk, from: from, to: to) {
+                    parts.append(backup)
+                    continue
+                }
+                return nil
+            }
             parts.append(translated)
         }
         let joined = parts.joined(separator: to.hasPrefix("zh") ? "" : " ")
@@ -341,6 +356,29 @@ final class CoinInfoStore: ObservableObject {
             options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return result.isEmpty ? nil : result
+    }
+
+    nonisolated static func translateLingva(_ text: String, from: String,
+                                            to: String) async -> String? {
+        let src = from.hasPrefix("zh") ? "zh" : from
+        let dst = to.hasPrefix("zh") ? "zh" : to
+        let encoded = text.addingPercentEncoding(
+            withAllowedCharacters: .urlPathAllowed) ?? text
+        for host in ["lingva.ml", "translate.igna.wtf",
+                     "lingva.thedaviddelta.com"] {
+            guard let url = URL(string:
+                "https://\(host)/api/v1/\(src)/\(dst)/\(encoded)") else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 15
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let root = try? JSONSerialization.jsonObject(with: data)
+                    as? [String: Any],
+                  let translated = root["translation"] as? String,
+                  !translated.isEmpty else { continue }
+            return translated
+        }
+        return nil
     }
 
     // MARK: - 串行队列 + 限流
@@ -533,8 +571,8 @@ final class CoinInfoStore: ObservableObject {
                 let lang = info.descriptionLanguage
                     ?? Self.inferredLanguage(info.description)
                 if lang != Self.systemLanguage {
-                    cache.infos[base]?.description = ""
-                    cache.infos[base]?.descriptionLanguage = nil
+                    // 不清空：先显示已有简介，打开时重试翻译成系统语言
+                    cache.infos[base]?.descriptionLanguage = lang
                 } else if lang == "zh" {
                     cache.infos[base]?.description =
                         Self.chineseOnly(info.description)
