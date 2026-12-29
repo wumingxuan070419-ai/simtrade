@@ -93,9 +93,20 @@ struct EquityChartView: View {
                             .sequenced(before: DragGesture(minimumDistance: 0))
                             .onChanged { value in
                                 guard case .second(true, let drag?) = value else { return }
-                                let ratio = drag.location.x / max(geo.size.width, 1)
-                                let index = Int((ratio * CGFloat(points.count - 1)).rounded())
-                                selected = min(max(index, 0), points.count - 1)
+                                // 按拉满后的实际 x 坐标找最近点，
+                                // 点疏密不均时也对得上手指位置
+                                let pts = coordinates(size: geo.size)
+                                guard !pts.isEmpty else { return }
+                                var best = 0
+                                var bestDist = CGFloat.greatestFiniteMagnitude
+                                for (index, point) in pts.enumerated() {
+                                    let dist = abs(point.x - drag.location.x)
+                                    if dist < bestDist {
+                                        bestDist = dist
+                                        best = index
+                                    }
+                                }
+                                selected = best
                             }
                             .onEnded { _ in selected = nil }
                     )
@@ -162,8 +173,8 @@ struct EquityChartView: View {
         .frame(height: height)
     }
 
-    // 绘图区给右侧数值轴和底部时间轴留位置
-    private var axisRightInset: CGFloat { 52 }
+    // 绘图区拉满整宽：数值刻度画在图内右上角，不再在右侧留 52pt
+    // 把曲线挤窄；只给底部时间轴留位置。
     private var axisBottomInset: CGFloat { 18 }
 
     private func valueRange() -> (lo: Double, hi: Double) {
@@ -175,20 +186,29 @@ struct EquityChartView: View {
         return (minV - pad, maxV + pad)
     }
 
-    /// 横轴窗口：24H/7D/30D 为 [现在-区间, 现在]，全部为 [首点, 现在]。
-    /// 数据不满区间时曲线只占右段，切换区间轴和曲线位置都会变。
+    /// 横轴窗口（v2.2.1）：按区间内实际数据首尾定宽，首点贴左边缘、
+    /// 末点贴右边缘，曲线拉满整宽。旧版按 [现在-区间, 现在] 定宽，
+    /// 数据只有一两天时 7D/30D 曲线只剩右边一小段挤着。
+    /// 区间过滤仍在 equityPoints 做：切区间进来的点不同、形状和
+    /// 时间轴标签（首/中/末实际时间）都跟着变。
     private var timeDomain: (start: Date, end: Date) {
-        let end = max(Date(), points.last?.time ?? Date())
-        if let seconds = range.seconds {
-            return (end.addingTimeInterval(-seconds), end)
+        if let first = points.first, let last = points.last,
+           last.time > first.time {
+            return (first.time, last.time)
         }
-        return (points.first?.time ?? end.addingTimeInterval(-24 * 3600), end)
+        if let only = points.first {
+            return (only.time.addingTimeInterval(-3600),
+                    only.time.addingTimeInterval(3600))
+        }
+        let end = Date()
+        let seconds = range.seconds ?? 24 * 3600
+        return (end.addingTimeInterval(-seconds), end)
     }
 
     private func coordinates(size: CGSize) -> [CGPoint] {
         guard points.count > 1 else { return [] }
         let range = valueRange()
-        let plotW = max(size.width - axisRightInset, 10)
+        let plotW = max(size.width, 10)
         let plotH = max(size.height - axisBottomInset, 10)
         let domain = timeDomain
         let t0 = domain.start.timeIntervalSince1970
@@ -238,9 +258,10 @@ struct EquityChartView: View {
     private func draw(context: GraphicsContext, size: CGSize) {
         let pts = coordinates(size: size)
         guard pts.count > 1, let first = pts.first, let last = pts.last else { return }
-        let plotW = max(size.width - axisRightInset, 10)
+        let plotW = max(size.width, 10)
         let plotH = max(size.height - axisBottomInset, 10)
-        // 数值轴：网格线 + 右侧刻度值
+        // 数值轴：网格线拉满整宽，刻度值画在图内右缘（右对齐），
+        // 不占绘图宽度，曲线两边都贴边。
         let range = valueRange()
         for i in 0...3 {
             let gy = plotH * CGFloat(i) / 3
@@ -254,9 +275,10 @@ struct EquityChartView: View {
                      : (signedAxis && value >= 0 ? "+\(Fmt.money(value))" : Fmt.money(value)))
                     .font(.system(size: 9).monospacedDigit())
                     .foregroundColor(.secondary),
-                at: CGPoint(x: plotW + axisRightInset / 2, y: gy))
+                at: CGPoint(x: plotW - 2, y: gy + (i == 0 ? 6 : -6)),
+                anchor: .trailing)
         }
-        // 时间轴：区间窗口的起 / 中 / 止，随 24H/7D/30D/全部变
+        // 时间轴：区间内数据首 / 中 / 末的实际时间，随 24H/7D/30D/全部变
         do {
             let domain = timeDomain
             let midTime = Date(timeIntervalSince1970:

@@ -14,6 +14,59 @@ struct GlassModifier: ViewModifier {
     }
 }
 
+/// 真液态玻璃（v2.2.1 底栏）：iOS 26+ 走系统 glassEffect
+/// （regular，可带 tint 着色、interactive 按压形变），
+/// 不是半透明色块冒充；低版本退回 ultraThinMaterial 毛玻璃 + tint 薄染，
+/// 透出底下滚动内容但不糊字。底栏本体、选中药丸、中间圆钮共用，
+/// 外层套 GlassGroup（GlassEffectContainer）让相邻玻璃融合形变。
+struct LiquidGlassModifier: ViewModifier {
+    var cornerRadius: CGFloat = 30
+    var tint: Color? = nil
+    var interactive: Bool = false
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            if let tint, interactive {
+                content.glassEffect(.regular.tint(tint).interactive(),
+                                    in: .rect(cornerRadius: cornerRadius))
+            } else if let tint {
+                content.glassEffect(.regular.tint(tint),
+                                    in: .rect(cornerRadius: cornerRadius))
+            } else if interactive {
+                content.glassEffect(.regular.interactive(),
+                                    in: .rect(cornerRadius: cornerRadius))
+            } else {
+                content.glassEffect(.regular,
+                                    in: .rect(cornerRadius: cornerRadius))
+            }
+        } else {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius,
+                                         style: .continuous)
+            content.background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    if let tint {
+                        shape.fill(tint.opacity(0.55))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 底栏选中药丸：选中时青色 tint 液态玻璃，未选中完全透明不垫底。
+struct SelectedPillGlass: ViewModifier {
+    var selected: Bool
+    func body(content: Content) -> some View {
+        if selected {
+            content.liquidGlass(cornerRadius: 22,
+                                tint: Color(red: 0.10, green: 0.62, blue: 0.98),
+                                interactive: true)
+        } else {
+            content
+        }
+    }
+}
+
 /// 全 App 统一按压反馈：按下轻微缩放+变淡，整块区域可点。
 struct PressableButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -27,6 +80,12 @@ struct PressableButtonStyle: ButtonStyle {
 extension View {
     func glassCard(cornerRadius: CGFloat = 16) -> some View {
         modifier(GlassModifier(cornerRadius: cornerRadius))
+    }
+    /// 真液态玻璃：iOS 26 glassEffect，低版本毛玻璃（见 LiquidGlassModifier）。
+    func liquidGlass(cornerRadius: CGFloat = 30, tint: Color? = nil,
+                     interactive: Bool = false) -> some View {
+        modifier(LiquidGlassModifier(cornerRadius: cornerRadius,
+                                     tint: tint, interactive: interactive))
     }
     /// 深蓝黑卡片：海军蓝渐变 + 青金细描边（设计稿方向）。
     func solidCard(cornerRadius: CGFloat = 12) -> some View {

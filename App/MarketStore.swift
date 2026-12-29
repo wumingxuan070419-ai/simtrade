@@ -25,7 +25,7 @@ final class MarketStore: ObservableObject {
     private var tradingSet: Set<String> = []
     @Published private(set) var status: String = "未连接"
     @Published private(set) var isConnected: Bool = false
-    @Published private(set) var lastUpdate: Date? = nil
+    private(set) var lastUpdate: Date? = nil // 界面不用，不发布，避免每秒多一次全页重绘
     @Published var detailSymbol: String = "BTCUSDT"
     @Published private(set) var bids: [BookLevel] = []
     @Published private(set) var asks: [BookLevel] = []
@@ -36,9 +36,9 @@ final class MarketStore: ObservableObject {
     /// 价格闪色方向：1 涨 / -1 跌
     @Published private(set) var flash: [String: Int] = [:]
 
-    var prices: [String: Double] {
-        tickers.mapValues { $0.price }
-    }
+    /// 价格字典缓存：随 tickers 批量更新一次，界面各处直接取，
+    /// 不再每次 body 都对五百多个币 mapValues 重建。
+    private(set) var prices: [String: Double] = [:]
 
     /// 持仓币种 aggTrade 回调（强平判断），离开交易页也持续订阅。
     var onAggTrade: ((String, Double) -> Void)? = nil
@@ -51,6 +51,8 @@ final class MarketStore: ObservableObject {
     private var marketGeneration = 0
     private var detailGeneration = 0
     private var pendingAgg: [AggTrade] = []
+    private var lastCandlePublish = Date.distantPast
+    private var pendingCandlePrice: Double? = nil
     private var flushTimer: Timer? = nil
     private var started = false
     /// candles 当前对应哪个 symbol|interval，避免切币/切周期时显示上一组。
@@ -97,6 +99,8 @@ final class MarketStore: ObservableObject {
         asks = []
         aggTrades = []
         pendingAgg = []
+        pendingCandlePrice = nil
+        lastCandlePublish = .distantPast
         applyCachedCandlesIfNeeded()
         connectDetail()
         Task { await loadCandles() }
@@ -104,6 +108,8 @@ final class MarketStore: ObservableObject {
 
     func setInterval(_ interval: String) {
         candleInterval = interval
+        pendingCandlePrice = nil
+        lastCandlePublish = .distantPast
         applyCachedCandlesIfNeeded()
         Task { await loadCandles() }
     }
@@ -140,8 +146,8 @@ final class MarketStore: ObservableObject {
                 guard let self, generation == self.marketGeneration else { return }
                 switch result {
                 case .success(let message):
-                    self.isConnected = true
-                    self.status = "实时行情已连接"
+                    if !self.isConnected { self.isConnected = true }
+                    if self.status != "实时行情已连接" { self.status = "实时行情已连接" }
                     if endpointName == EndpointManager.shared.wsName {
                         EndpointManager.shared.markWSSuccess()
                     }
@@ -188,16 +194,22 @@ final class MarketStore: ObservableObject {
     private func handleMiniTickerArray(_ text: String) {
         guard let data = text.data(using: .utf8),
               let array = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
+        // v2.2.1 丝滑：整批先写本地副本，最后只赋值一次。
+        // 旧版逐币写 tickers[symbol]，五百多个币每秒触发五百多次
+        // @Published，全页跟着重绘，就是卡卡的锁帧感。
+        var next = tickers
+        var nextPrices = prices
         var newFlash: [String: Int] = [:]
+        var detailPrice: Double? = nil
         for item in array {
             guard let symbol = item["s"] as? String, symbol.hasSuffix("USDT") else { continue }
             if !tradingSet.isEmpty && !tradingSet.contains(symbol) { continue }
             let price = Double(item["c"] as? String ?? "") ?? 0
             guard price > 0 else { continue }
-            if let old = tickers[symbol]?.price, old > 0, old != price {
+            if let old = next[symbol]?.price, old > 0, old != price {
                 newFlash[symbol] = price > old ? 1 : -1
             }
-            tickers[symbol] = Ticker(
+            next[symbol] = Ticker(
                 symbol: symbol,
                 price: price,
                 open: Double(item["o"] as? String ?? "") ?? 0,
@@ -206,12 +218,14 @@ final class MarketStore: ObservableObject {
                 volume: Double(item["v"] as? String ?? "") ?? 0,
                 quoteVolume: Double(item["q"] as? String ?? "") ?? 0
             )
-            if symbol == detailSymbol {
-                updateLastCandle(price: price)
-            }
+            nextPrices[symbol] = price
+            if symbol == detailSymbol { detailPrice = price }
         }
-        if !newFlash.isEmpty { flash = newFlash }
+        if next != tickers { tickers = next }
+        prices = nextPrices
+        if flash != newFlash { flash = newFlash }
         lastUpdate = Date()
+        if let detailPrice { updateLastCandle(price: detailPrice) }
     }
 
     // MARK: - WebSocket 详情 depth20 + aggTrade
@@ -269,8 +283,10 @@ final class MarketStore: ObservableObject {
               let stream = root["stream"] as? String,
               let payload = root["data"] as? [String: Any] else { return }
         if stream.contains("@depth") {
-            bids = parseLevels(payload["bids"])
-            asks = parseLevels(payload["asks"])
+            let newBids = parseLevels(payload["bids"])
+            let newAsks = parseLevels(payload["asks"])
+            if newBids != bids { bids = newBids }
+            if newAsks != asks { asks = newAsks }
         } else if stream.contains("@aggTrade") {
             let price = Double(payload["p"] as? String ?? "") ?? 0
             let qty = Double(payload["q"] as? String ?? "") ?? 0
@@ -299,7 +315,13 @@ final class MarketStore: ObservableObject {
         flushTimer?.invalidate()
         flushTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, !self.pendingAgg.isEmpty else { return }
+                guard let self else { return }
+                if let price = self.pendingCandlePrice {
+                    self.pendingCandlePrice = nil
+                    self.lastCandlePublish = .distantPast
+                    self.updateLastCandle(price: price)
+                }
+                guard !self.pendingAgg.isEmpty else { return }
                 self.aggTrades = Array((self.pendingAgg.reversed() + self.aggTrades).prefix(30))
                 self.pendingAgg = []
             }
@@ -310,10 +332,19 @@ final class MarketStore: ObservableObject {
 
     private func updateLastCandle(price: Double) {
         guard price > 0, let last = candles.last else { return }
+        // aggTrade 一秒可来几十笔，逐笔写 candles 会让 K 线和详情页
+        // 跟着高频重绘。节流到最多 4 次/秒，最后一笔由 flush 补上，
+        // 价格不丢、界面仍是 1 秒级刷新口径内。
+        let now = Date()
+        if now.timeIntervalSince(lastCandlePublish) < 0.25 {
+            pendingCandlePrice = price
+            return
+        }
+        lastCandlePublish = now
+        pendingCandlePrice = nil
         // 跨周期滚动：当前时间已超过最后一根的周期，追加新一根
         // （对齐到当前周期起点，离线多周期也不逐根补假K线）。
         let duration = Self.intervalSeconds(candleInterval)
-        let now = Date()
         if duration > 0, now.timeIntervalSince(last.time) >= duration {
             let steps = Int(now.timeIntervalSince(last.time) / duration)
             let newTime = last.time.addingTimeInterval(Double(steps) * duration)
@@ -581,6 +612,7 @@ final class MarketStore: ObservableObject {
             tradingSymbols = result.sorted()
             tradingSet = Set(result)
             tickers = tickers.filter { tradingSet.contains($0.key) }
+            prices = tickers.mapValues { $0.price }
         }
     }
 

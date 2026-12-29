@@ -315,13 +315,24 @@ struct HomeView: View {
         return todayPnL / base * 100.0
     }
     private var redUp: Bool { account?.redUp ?? true }
-    private var gainers: [Ticker] {
-        market.tickers.values.sorted { $0.changePercent > $1.changePercent }
-    }
+    // 只用前五名：线性挑前五，不再每秒对五百多个币全排序两遍。
+    private var gainers: [Ticker] { topFive { $0.changePercent } }
     private var hot: [Ticker] {
-        market.tickers.values
-            .filter { !CoinAlias.isStable($0.symbol) }
-            .sorted { $0.quoteVolume > $1.quoteVolume }
+        topFive(excludingStable: true) { $0.quoteVolume }
+    }
+    private func topFive(excludingStable: Bool = false,
+                         by key: (Ticker) -> Double) -> [Ticker] {
+        var top: [Ticker] = []
+        top.reserveCapacity(6)
+        for ticker in market.tickers.values {
+            if excludingStable && CoinAlias.isStable(ticker.symbol) { continue }
+            let value = key(ticker)
+            if top.count == 5, let last = top.last, value <= key(last) { continue }
+            let at = top.firstIndex { value > key($0) } ?? top.count
+            top.insert(ticker, at: at)
+            if top.count > 5 { top.removeLast() }
+        }
+        return top
     }
 
     var body: some View {

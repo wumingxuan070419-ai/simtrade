@@ -159,6 +159,9 @@ struct RootView: View {
 /// safeAreaInset 占位，页面底部留足空间不遮内容。
 struct MainTabView: View {
     @Binding var tab: Int
+    /// v2.2.1 丝滑：没打开过的页面先不建。旧版五页一启动全保活，
+    /// 隐藏页也跟着每秒行情重绘；打开过的仍保活，状态不丢。
+    @State private var visited: Set<Int> = [0]
     var body: some View {
         ZStack {
             page(0) { HomeView(tab: $tab) }
@@ -168,6 +171,7 @@ struct MainTabView: View {
             page(4) { AssetsView() }
         }
         .tint(Theme.cyan)
+        .onChange(of: tab) { _, newTab in visited.insert(newTab) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             TidexTabBar(tab: $tab)
         }
@@ -176,15 +180,19 @@ struct MainTabView: View {
     @ViewBuilder
     private func page<Content: View>(_ index: Int,
                                      @ViewBuilder content: () -> Content) -> some View {
-        content()
-            .opacity(tab == index ? 1 : 0)
-            .allowsHitTesting(tab == index)
-            .accessibilityHidden(tab != index)
+        if visited.contains(index) || tab == index {
+            content()
+                .opacity(tab == index ? 1 : 0)
+                .allowsHitTesting(tab == index)
+                .accessibilityHidden(tab != index)
+        }
     }
 }
 
-/// v2.2 底栏：悬浮胶囊、选中项青金渐变药丸、中间交易凸起圆钮带光环，
-/// 近不透明底，内容滚到下面不糊字；五项等宽、整块可点。
+/// v2.2.1 底栏：真液态玻璃。底栏本体、选中药丸、中间交易圆钮
+/// iOS 26+ 全部走系统 glassEffect（regular/tint/interactive），
+/// 外层 GlassEffectContainer 让三块玻璃融合形变；低版本毛玻璃。
+/// 不再用近不透明渐变冒充（v2.2.0 的问题）；五项等宽、整块可点。
 struct TidexTabBar: View {
     @Binding var tab: Int
     @Environment(\.colorScheme) private var colorScheme
@@ -198,46 +206,37 @@ struct TidexTabBar: View {
     ]
 
     var body: some View {
-        HStack(alignment: .center, spacing: 2) {
-            ForEach(Array(items.enumerated()), id: \.offset) { pair in
-                if pair.offset == 2 {
-                    centerButton
-                } else {
-                    tabButton(index: pair.offset,
-                              title: pair.element.0, icon: pair.element.1)
+        GlassGroup {
+            HStack(alignment: .center, spacing: 2) {
+                ForEach(Array(items.enumerated()), id: \.offset) { pair in
+                    if pair.offset == 2 {
+                        centerButton
+                    } else {
+                        tabButton(index: pair.offset,
+                                  title: pair.element.0, icon: pair.element.1)
+                    }
                 }
             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            // 底栏本体：真液态玻璃，透出底下内容并折射，
+            // 只留一圈极淡高光描边勾轮廓，不再垫不透明底。
+            .liquidGlass(cornerRadius: 30)
+            .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .stroke(LinearGradient(
+                    colors: [Color.white.opacity(colorScheme == .dark ? 0.28 : 0.55),
+                             Theme.cyan.opacity(0.18),
+                             Theme.gold.opacity(0.22)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 0.8)
+                .allowsHitTesting(false))
+            .shadow(color: Color.black.opacity(0.28), radius: 16, y: 6)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
-        .background(barBackground)
-        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous)
-            .stroke(LinearGradient(
-                colors: [Theme.cyan.opacity(0.55),
-                         Color.white.opacity(0.14),
-                         Theme.gold.opacity(0.45)],
-                startPoint: .leading, endPoint: .trailing),
-                    lineWidth: 1)
-            .allowsHitTesting(false))
-        .shadow(color: Color.black.opacity(0.42), radius: 16, y: 6)
-        .shadow(color: Theme.cyan.opacity(0.14), radius: 10, y: 2)
         .padding(.horizontal, 14)
         .padding(.top, 18)
         .padding(.bottom, 6)
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: tab)
-    }
-
-    private var barBackground: some View {
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-            .fill(LinearGradient(
-                colors: colorScheme == .dark
-                    ? [Color(red: 0.08, green: 0.12, blue: 0.20).opacity(0.98),
-                       Color(red: 0.04, green: 0.06, blue: 0.11).opacity(0.98)]
-                    : [Color.white.opacity(0.98),
-                       Color(red: 0.94, green: 0.97, blue: 1.0).opacity(0.98)],
-                startPoint: .top, endPoint: .bottom))
-            .allowsHitTesting(false)
     }
 
     private func tabButton(index: Int, title: String, icon: String) -> some View {
@@ -257,19 +256,10 @@ struct TidexTabBar: View {
             .foregroundStyle(selected ? Color.white : Color.secondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(
-                Group {
-                    if selected {
-                        Capsule().fill(LinearGradient(
-                            colors: [Theme.cyan,
-                                     Color(red: 0.12, green: 0.48, blue: 0.98)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .shadow(color: Theme.cyan.opacity(0.40),
-                                    radius: 7, y: 2)
-                    } else {
-                        Capsule().fill(Color.clear)
-                    }
-                })
+            // 选中药丸：青色 tint 液态玻璃（interactive 按压形变），
+            // 与底栏玻璃在同一 GlassEffectContainer 里融合；
+            // 未选中不垫任何底，纯图标文字浮在底栏玻璃上。
+            .modifier(SelectedPillGlass(selected: selected))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -281,24 +271,23 @@ struct TidexTabBar: View {
             Haptics.tap()
         } label: {
             VStack(spacing: 3) {
-                ZStack {
-                    Circle().fill(LinearGradient(
-                        colors: [Color(red: 0.16, green: 0.88, blue: 0.96),
-                                 Color(red: 0.10, green: 0.45, blue: 0.98),
-                                 Color(red: 0.42, green: 0.30, blue: 0.95)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 54, height: 54)
-                        .shadow(color: Theme.cyan.opacity(0.55), radius: 12, y: 4)
-                    Circle().stroke(LinearGradient(
-                        colors: [Color.white.opacity(0.65),
-                                 Theme.gold.opacity(0.55)],
+                // 中间交易圆钮：蓝色 tint 液态玻璃圆（interactive），
+                // 与底栏玻璃同容器融合；不再是实心渐变圆。
+                Image(systemName: "arrow.left.arrow.right")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 54, height: 54)
+                    .liquidGlass(cornerRadius: 27,
+                                 tint: Color(red: 0.10, green: 0.50, blue: 0.98),
+                                 interactive: true)
+                    .overlay(Circle().stroke(LinearGradient(
+                        colors: [Color.white.opacity(0.55),
+                                 Theme.gold.opacity(0.45)],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
-                        lineWidth: 1.2)
+                        lineWidth: 1)
                         .frame(width: 54, height: 54)
-                    Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 21, weight: .bold))
-                        .foregroundStyle(.white)
-                }
+                        .allowsHitTesting(false))
+                    .shadow(color: Theme.cyan.opacity(0.35), radius: 12, y: 4)
                 Text("交易")
                     .font(.system(size: 10,
                                   weight: tab == 2 ? .bold : .semibold))

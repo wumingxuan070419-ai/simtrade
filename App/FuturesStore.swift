@@ -22,7 +22,7 @@ final class FuturesStore: ObservableObject {
     @Published private(set) var futuresSymbols: Set<String> = []
     /// 合约过滤器（合约名 -> 过滤器，价格为合约单位）。
     @Published private(set) var futuresFilters: [String: SymbolFilter] = [:]
-    @Published private(set) var lastSuccess: Date? = nil
+    private(set) var lastSuccess: Date? = nil // 界面不用，不发布
     @Published private(set) var reachable: Bool = false
 
     private var started = false
@@ -110,7 +110,7 @@ final class FuturesStore: ObservableObject {
               let http = response as? HTTPURLResponse, http.statusCode == 200,
               let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
         else {
-            reachable = false
+            if reachable { reachable = false }
             return
         }
         // 原始合约数据：合约名 -> (标记价, 费率, 下次结算毫秒)
@@ -124,7 +124,7 @@ final class FuturesStore: ObservableObject {
             raw[symbol] = (mark, rate, nextMs)
         }
         guard !raw.isEmpty else {
-            reachable = false
+            if reachable { reachable = false }
             return
         }
         // 合约列表还没拉到时，先用 premiumIndex 出现的合约名做映射集合
@@ -154,7 +154,7 @@ final class FuturesStore: ObservableObject {
                 updatedAt: now)
         }
         marks = newMarks
-        reachable = true
+        if !reachable { reachable = true }
         lastSuccess = now
     }
 
