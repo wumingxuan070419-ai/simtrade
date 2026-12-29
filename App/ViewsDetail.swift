@@ -17,17 +17,17 @@ struct DetailView: View {
     private var isContract: Bool { tradeContract }
 
     var positionLines: [(price: Double, label: String, color: String)] {
-        guard let account = appStore.current else { return [] }
-        var lines: [(Double, String, String)] = []
-        for position in account.contractPositions where position.symbol == market.detailSymbol {
-            lines.append((position.entryPrice, "开仓", "#22d3ee"))
-            let liq = appStore.estimatedLiquidationPrice(position: position,
-                                                         prices: FuturesStore.shared.mergedPrices(spot: market.prices))
-            if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
-            if let tp = position.takeProfit { lines.append((tp, "止盈", "#2ebd85")) }
-            if let sl = position.stopLoss { lines.append((sl, "止损", "#f6465d")) }
+        KlineOverlays.positionLines(
+            account: appStore.current, symbol: market.detailSymbol
+        ) { position in
+            appStore.estimatedLiquidationPrice(
+                position: position,
+                prices: FuturesStore.shared.mergedPrices(spot: market.prices))
         }
-        return lines
+    }
+    var tradeMarkers: [(time: Date, price: Double, label: String, color: String)] {
+        KlineOverlays.tradeMarkers(account: appStore.current,
+                                   symbol: market.detailSymbol)
     }
 
     var body: some View {
@@ -145,6 +145,7 @@ struct DetailView: View {
                              mainIndicator: "MA",
                              subIndicators: ["VOL"],
                              positionLines: positionLines,
+                             tradeMarkers: tradeMarkers,
                              onNeedMore: { await market.loadMoreCandlesForChart() },
                              onCrosshair: { miniCrosshairText = $0 })
                     .frame(height: 200)

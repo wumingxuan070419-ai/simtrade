@@ -334,6 +334,132 @@ enum KlineDrawCommand {
     static let notification = Notification.Name("tidex.klineDraw")
 }
 
+
+/// K 线叠加层数据：持仓线（开仓/强平/止盈止损带盈亏U）+ 买卖点标记
+/// （历史成交 + 当前持仓）。没设止盈止损就不画那两条，只显示买卖点。
+enum KlineOverlays {
+    static func positionLines(
+        account: UserAccount?, symbol: String,
+        liquidationPrice: (ContractPosition) -> Double
+    ) -> [(price: Double, label: String, color: String)] {
+        guard let account else { return [] }
+        var lines: [(Double, String, String)] = []
+        for position in account.contractPositions where position.symbol == symbol {
+            lines.append((position.entryPrice, "开仓", "#22d3ee"))
+            let liq = liquidationPrice(position)
+            if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
+            // 止盈/止损按价格/金额/收益率任一设置都换算成触发价画线，
+            // 标签带触发时预计净盈亏（按平仓比例、扣平仓手续费）。
+            var seenTP: Set<Int> = []
+            for price in triggerPrices(position, takeProfit: true)
+            where seenTP.insert(Int((price * 1e8).rounded())).inserted {
+                lines.append((price,
+                              "止盈 \(pnlText(position, at: price, account: account, takeProfit: true))",
+                              "#2ebd85"))
+            }
+            var seenSL: Set<Int> = []
+            for price in triggerPrices(position, takeProfit: false)
+            where seenSL.insert(Int((price * 1e8).rounded())).inserted {
+                lines.append((price,
+                              "止损 \(pnlText(position, at: price, account: account, takeProfit: false))",
+                              "#f6465d"))
+            }
+        }
+        return lines
+    }
+
+    private static func triggerPrices(_ position: ContractPosition,
+                                      takeProfit: Bool) -> [Double] {
+        var result: [Double] = []
+        let direct = takeProfit ? position.takeProfit : position.stopLoss
+        if let direct, direct > 0 { result.append(direct) }
+        let amount = takeProfit ? position.takeProfitAmount
+            : position.stopLossAmount
+        if let amount, amount > 0 {
+            result.append(TradingEngine.pnlTriggerPrice(
+                isLong: position.isLong, isTakeProfit: takeProfit,
+                entryPrice: position.entryPrice, quantity: position.quantity,
+                amount: amount))
+        }
+        let percent = takeProfit ? position.takeProfitPercent
+            : position.stopLossPercent
+        if let percent, percent > 0 {
+            result.append(TradingEngine.roeTriggerPrice(
+                isLong: position.isLong, isTakeProfit: takeProfit,
+                entryPrice: position.entryPrice, quantity: position.quantity,
+                margin: position.margin, percent: percent))
+        }
+        return result.filter { $0 > 0 }
+    }
+
+    private static func pnlText(_ position: ContractPosition, at price: Double,
+                                account: UserAccount,
+                                takeProfit: Bool) -> String {
+        let fraction = TradingEngine.normalizedCloseFraction(
+            takeProfit ? position.takeProfitCloseFraction
+                : position.stopLossCloseFraction)
+        let gross = TradingEngine.contractPnL(
+            isLong: position.isLong, entryPrice: position.entryPrice,
+            markPrice: price, quantity: position.quantity * fraction)
+        let fee = price * position.quantity * fraction
+            * account.contractTakerRate
+        let net = gross - fee
+        return "\(net >= 0 ? "+" : "-")\(Fmt.money(abs(net)))U"
+    }
+
+    /// 买卖点：现货成交（买/卖）+ 合约成交（买开/卖开/加仓/平仓），
+    /// 历史和当前都在；老数据没有成交记录时用持仓/历史仓位补点。
+    /// 最多最近 60 个，避免标记挤满图。
+    static func tradeMarkers(
+        account: UserAccount?, symbol: String
+    ) -> [(time: Date, price: Double, label: String, color: String)] {
+        guard let account else { return [] }
+        var markers: [(Date, Double, String, String)] = []
+        for trade in account.trades where trade.symbol == symbol && trade.price > 0 {
+            markers.append((trade.time, trade.price,
+                            trade.side == .buy ? "买" : "卖",
+                            trade.side == .buy ? "#2ebd85" : "#f6465d"))
+        }
+        var hasContractTrade = false
+        for trade in account.contractTrades
+        where trade.symbol == symbol && trade.price > 0 {
+            hasContractTrade = true
+            let label: String
+            let color: String
+            if trade.kind.contains("平仓") {
+                label = trade.side == .buy ? "买平" : "卖平"
+                color = "#f59e0b"
+            } else if trade.kind.contains("加仓") {
+                label = trade.side == .buy ? "买加" : "卖加"
+                color = "#22d3ee"
+            } else if trade.kind.contains("开空") {
+                label = "卖开"; color = "#f6465d"
+            } else {
+                label = "买开"; color = "#2ebd85"
+            }
+            markers.append((trade.time, trade.price, label, color))
+        }
+        if !hasContractTrade {
+            for position in account.contractPositions
+            where position.symbol == symbol {
+                markers.append((position.createdAt, position.entryPrice,
+                                position.isLong ? "买开" : "卖开",
+                                position.isLong ? "#2ebd85" : "#f6465d"))
+            }
+            for closed in account.closedPositions where closed.symbol == symbol {
+                if let openedAt = closed.openedAt {
+                    markers.append((openedAt, closed.entryPrice,
+                                    closed.isLong ? "买开" : "卖开",
+                                    closed.isLong ? "#2ebd85" : "#f6465d"))
+                }
+                markers.append((closed.closedAt, closed.closePrice,
+                                closed.isLong ? "卖平" : "买平", "#f59e0b"))
+            }
+        }
+        return Array(markers.sorted { $0.0 < $1.0 }.suffix(60))
+    }
+}
+
 // MARK: - 独立行情页（v1.8.0：交易页点 K线 图标进入）
 // K线高度至少占屏幕 60%，底部固定买入/卖出（现货）或开多/开空（合约），
 // 点了回交易页对应方向；双指缩放、左右拖动、左滑加载历史、横屏全屏保留。
@@ -365,17 +491,17 @@ struct KlineFullView: View {
         return Array(list.prefix(2))
     }
     private var positionLines: [(price: Double, label: String, color: String)] {
-        guard let account = appStore.current else { return [] }
-        var lines: [(Double, String, String)] = []
-        for position in account.contractPositions where position.symbol == market.detailSymbol {
-            lines.append((position.entryPrice, "开仓", "#22d3ee"))
-            let liq = appStore.estimatedLiquidationPrice(position: position,
-                                                         prices: FuturesStore.shared.mergedPrices(spot: market.prices))
-            if liq > 0 { lines.append((liq, "强平", "#f59e0b")) }
-            if let tp = position.takeProfit { lines.append((tp, "止盈", "#2ebd85")) }
-            if let sl = position.stopLoss { lines.append((sl, "止损", "#f6465d")) }
+        KlineOverlays.positionLines(
+            account: appStore.current, symbol: market.detailSymbol
+        ) { position in
+            appStore.estimatedLiquidationPrice(
+                position: position,
+                prices: FuturesStore.shared.mergedPrices(spot: market.prices))
         }
-        return lines
+    }
+    private var tradeMarkers: [(time: Date, price: Double, label: String, color: String)] {
+        KlineOverlays.tradeMarkers(account: appStore.current,
+                                   symbol: market.detailSymbol)
     }
 
     var body: some View {
@@ -395,6 +521,7 @@ struct KlineFullView: View {
                              mainIndicator: mainIndicator,
                              subIndicators: subIndicators,
                              positionLines: positionLines,
+                             tradeMarkers: tradeMarkers,
                              onNeedMore: { await market.loadMoreCandlesForChart() },
                              onCrosshair: { crosshairText = $0 })
                     .frame(height: max(geo.size.height * 0.60,
