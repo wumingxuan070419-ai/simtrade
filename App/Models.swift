@@ -262,6 +262,17 @@ struct SymbolFilter: Codable, Equatable {
     var minNotional: Double = 0
 }
 
+/// v2.4 模拟充值/转账记录（虚拟资金，不接真钱）。
+struct FundRecord: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var kind: String        // deposit / transferOut
+    var amount: Double
+    var network: String
+    var address: String
+    var status: String      // 已完成
+    var time = Date()
+}
+
 struct UserAccount: Codable, Equatable {
     var username: String
     var salt: String
@@ -311,6 +322,7 @@ struct UserAccount: Codable, Equatable {
     var recentSymbols: [String] = []
     var notifyMove: Bool = true
     var moveAlertPercent: Double = 5
+    var fundRecords: [FundRecord] = [] // v2.4
     var avatarBase64: String? = nil // v2.1 自己头像（相册选图压缩后本地存）
 
     var spotMakerRate: Double { spotMakerFeeRate ?? feeRate }
@@ -330,7 +342,7 @@ struct UserAccount: Codable, Equatable {
              spotMakerFeeRate, spotTakerFeeRate,
              contractMakerFeeRate, contractTakerFeeRate,
              conditionalOrders, fundingRecords, fundingRateLog,
-             pinnedFavorites, recentSymbols, notifyMove, moveAlertPercent, avatarBase64
+             pinnedFavorites, recentSymbols, notifyMove, moveAlertPercent, avatarBase64, fundRecords
     }
 
     init(username: String, salt: String, passwordHash: String) {
@@ -386,6 +398,7 @@ struct UserAccount: Codable, Equatable {
         notifyMove = try c.decodeIfPresent(Bool.self, forKey: .notifyMove) ?? true
         moveAlertPercent = try c.decodeIfPresent(Double.self, forKey: .moveAlertPercent) ?? 5
         avatarBase64 = try c.decodeIfPresent(String.self, forKey: .avatarBase64)
+        fundRecords = try c.decodeIfPresent([FundRecord].self, forKey: .fundRecords) ?? []
     }
 
     func encode(to encoder: Encoder) throws {
@@ -435,6 +448,7 @@ struct UserAccount: Codable, Equatable {
         try c.encode(notifyMove, forKey: .notifyMove)
         try c.encode(moveAlertPercent, forKey: .moveAlertPercent)
         try c.encodeIfPresent(avatarBase64, forKey: .avatarBase64)
+        try c.encode(fundRecords, forKey: .fundRecords)
     }
 
     var frozenUSDT: Double {

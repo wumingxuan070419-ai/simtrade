@@ -194,6 +194,9 @@ struct MainTabView: View {
         if visited.contains(index) || tab == index {
             content()
                 .opacity(tab == index ? 1 : 0)
+                .offset(x: tab == index ? 0 : (index > tab ? 28 : -28))
+                .scaleEffect(tab == index ? 1 : 0.985)
+                .animation(Motion.spring, value: tab)
                 .allowsHitTesting(tab == index)
                 .accessibilityHidden(tab != index)
         }

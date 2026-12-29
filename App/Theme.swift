@@ -156,14 +156,12 @@ struct SolidCardModifier: ViewModifier {
                 ZStack {
                     if #available(iOS 26.0, *) {
                         Color.clear
-                            .glassEffect(.regular.tint(Theme.cyan.opacity(0.10)),
+                            .glassEffect(.regular.tint(Color.black.opacity(0.35)),
                                          in: .rect(cornerRadius: radius))
                     } else {
                         shape.fill(.ultraThinMaterial)
                         shape.fill(LinearGradient(
-                            colors: [Theme.cyan.opacity(0.14),
-                                     Color(red: 0.35, green: 0.45, blue: 0.95).opacity(0.10),
-                                     Theme.gold.opacity(0.08)],
+                            colors: [Color.white.opacity(0.05), Color.white.opacity(0.02)],
                             startPoint: .topLeading, endPoint: .bottomTrailing))
                     }
                     LinearGradient(colors: [Color.white.opacity(colorScheme == .dark ? 0.16 : 0.35), .clear],
@@ -172,10 +170,7 @@ struct SolidCardModifier: ViewModifier {
                 }
             }
             .overlay(shape.stroke(
-                LinearGradient(colors: [Color.white.opacity(0.55),
-                                        Theme.cyan.opacity(0.35),
-                                        Theme.gold.opacity(0.30),
-                                        Color.white.opacity(0.10)],
+                LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.05)],
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 lineWidth: 1)
                 .allowsHitTesting(false))
@@ -193,14 +188,13 @@ struct AppBackgroundModifier: ViewModifier {
                     colors: [Color.black, Color(red: 0.02, green: 0.03, blue: 0.05), Color.black],
                     startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Theme.cyan.opacity(0.34), .clear],
+                RadialGradient(colors: [Theme.cyan.opacity(0.16), .clear],
                                center: .topLeading, startRadius: 0, endRadius: 420)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Theme.gold.opacity(0.22), .clear],
+                RadialGradient(colors: [Color.clear, .clear],
                                center: .topTrailing, startRadius: 0, endRadius: 360)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Color(red: 0.35, green: 0.45, blue: 0.95)
-                                            .opacity(0.26), .clear],
+                RadialGradient(colors: [Color.clear, .clear],
                                center: .bottomLeading, startRadius: 0, endRadius: 460)
                     .ignoresSafeArea().allowsHitTesting(false)
             } else {
@@ -220,7 +214,7 @@ struct AppBackgroundModifier: ViewModifier {
 
 enum Theme {
     static let cyan = Color(red: 0.13, green: 0.83, blue: 0.93)
-    static let gold = Color(red: 0.91, green: 0.77, blue: 0.42)
+    static let gold = Color(red: 0.13, green: 0.83, blue: 0.93) // v2.4 纯黑青色统一，不再金色杂色
     static func up(redUp: Bool) -> Color {
         redUp ? Color(red: 0.96, green: 0.27, blue: 0.36)
               : Color(red: 0.18, green: 0.74, blue: 0.52)

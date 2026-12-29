@@ -304,6 +304,9 @@ struct HomeView: View {
     @State private var equityRange: EquityRange = .day
     @State private var hideAmounts = false
     @State private var showTransfer = false
+    @State private var showDeposit = false
+    @State private var showTransferOut = false
+    @State private var showSupport = false
     @AppStorage("tidex.announcementDismissedDay") private var announcementDay = ""
 
     private var account: UserAccount? { appStore.current }
@@ -364,6 +367,9 @@ struct HomeView: View {
             .appBackground()
             .navigationBarHidden(true)
             .sheet(isPresented: $showTransfer) { TransferView() }
+            .sheet(isPresented: $showDeposit) { DepositView() }
+            .sheet(isPresented: $showTransferOut) { TransferOutView() }
+            .sheet(isPresented: $showSupport) { SupportChatView() }
         }
     }
 
@@ -534,24 +540,14 @@ struct HomeView: View {
 
     private var quickEntries: some View {
         HStack(spacing: 10) {
+            QuickEntry(systemName: "arrow.down.circle.fill", title: "充值",
+                       tint: Theme.cyan) { showDeposit = true }
+            QuickEntry(systemName: "arrow.up.circle.fill", title: "转账",
+                       tint: Theme.cyan) { showTransferOut = true }
             QuickEntry(systemName: "arrow.left.arrow.right", title: "划转",
                        tint: Theme.cyan) { showTransfer = true }
-            QuickEntry(systemName: "star.fill", title: "自选",
-                       tint: Theme.gold) { tab = 1 }
-            NavigationLink {
-                RankingView(tab: $tab, initial: .gainers)
-            } label: {
-                quickLabel(systemName: "chart.bar.fill", title: "排行榜",
-                           tint: Color(red: 0.35, green: 0.75, blue: 0.45))
-            }
-            .buttonStyle(PressableButtonStyle())
-            NavigationLink {
-                SettingsView()
-            } label: {
-                quickLabel(systemName: "gearshape.fill", title: "设置",
-                           tint: Color(red: 0.55, green: 0.50, blue: 0.95))
-            }
-            .buttonStyle(PressableButtonStyle())
+            QuickEntry(systemName: "headset", title: "客服",
+                       tint: Theme.cyan) { showSupport = true }
         }
         .frame(maxWidth: .infinity)
     }
