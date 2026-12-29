@@ -2033,7 +2033,7 @@ struct TPSLSheet: View {
                     .contentShape(RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(PressableButtonStyle())
-            .padding(.horizontal, 16)
+            .padding(.horizontal, UI.pageMargin)
             .padding(.vertical, 10)
         }
         .background(.ultraThinMaterial)

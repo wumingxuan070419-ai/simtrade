@@ -90,7 +90,7 @@ struct OrdersView: View {
                     LazyVStack(spacing: 10) {
                         content
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, UI.pageMargin)
                     .padding(.bottom, 28)
                 }
             }
@@ -136,7 +136,7 @@ struct OrdersView: View {
             }
             .buttonStyle(PressableButtonStyle())
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, UI.pageMargin)
     }
 
     private var tabRow: some View {
@@ -148,7 +148,7 @@ struct OrdersView: View {
                 scopeButton("合约", selected: isContract) { isContract = true }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, UI.pageMargin)
     }
 
     private func scopeButton(_ title: String, selected: Bool,
@@ -186,7 +186,7 @@ struct OrdersView: View {
             Spacer()
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, UI.pageMargin)
     }
 
     /// 筛选按钮无外层底色，只留文字+箭头，整块可点。
@@ -505,7 +505,7 @@ struct AssetsView: View {
                         contractList
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, UI.pageMargin)
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }

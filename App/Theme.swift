@@ -113,7 +113,7 @@ extension View {
     /// 用在各页 ScrollView/List 上（safeAreaInset 之外再加一层保险，
     /// NavigationStack push 页的 safe area 传播在真机上不可靠）。
     func bottomBarClearance() -> some View {
-        contentMargins(.bottom, 108, for: .scrollContent)
+        contentMargins(.bottom, 24, for: .scrollContent)
     }
     func noWrap() -> some View {
         lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
@@ -127,7 +127,8 @@ enum UI {
     static let smallBold: Font = .system(size: 12, weight: .semibold)
     static let num: Font = .system(size: 14, weight: .semibold).monospacedDigit()
     static let numSmall: Font = .system(size: 12).monospacedDigit()
-    static let corner: CGFloat = 12
+    static let corner: CGFloat = 24
+    static let pageMargin: CGFloat = 20
 }
 
 /// iOS 26+ 用 GlassEffectContainer 把相邻玻璃元素成组，低版本直接透传。
@@ -148,33 +149,30 @@ struct SolidCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 12
     func body(content: Content) -> some View {
-        let radius = max(cornerRadius, 18)
+        let radius = max(cornerRadius, 26)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if colorScheme == .dark {
             content
                 .background(
                     LinearGradient(
-                        colors: [Color(red: 0.10, green: 0.17, blue: 0.30),
-                                 Color(red: 0.05, green: 0.09, blue: 0.19),
-                                 Color(red: 0.02, green: 0.04, blue: 0.10)],
+                        colors: [Color(red: 0.10, green: 0.11, blue: 0.13),
+                                 Color(red: 0.06, green: 0.07, blue: 0.09),
+                                 Color(red: 0.03, green: 0.04, blue: 0.05)],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: shape)
                 .overlay(
                     // 顶部镜面高光，金属面反光
                     LinearGradient(
-                        colors: [Color.white.opacity(0.14), .clear],
+                        colors: [Color.white.opacity(0.10), .clear],
                         startPoint: .top, endPoint: .center)
                     .clipShape(shape)
                     .allowsHitTesting(false))
                 .overlay(shape.stroke(
-                    LinearGradient(colors: [Color.white.opacity(0.45),
-                                            Theme.cyan.opacity(0.35),
-                                            Theme.gold.opacity(0.20),
-                                            Color.white.opacity(0.04)],
+                    LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.05)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 0.9)
+                    lineWidth: 1.2)
                     .allowsHitTesting(false))
-                .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
+                .shadow(color: Color.black.opacity(0.35), radius: 12, y: 6)
         } else {
             // 浅色：白卡 + 淡蓝描边 + 柔和阴影（浅色设计稿方向）
             content
@@ -193,9 +191,7 @@ struct AppBackgroundModifier: ViewModifier {
         ZStack {
             if colorScheme == .dark {
                 LinearGradient(
-                    colors: [Color(red: 0.01, green: 0.03, blue: 0.08),
-                             Color(red: 0.02, green: 0.06, blue: 0.14),
-                             Color(red: 0.01, green: 0.02, blue: 0.05)],
+                    colors: [Color.black, Color(red: 0.02, green: 0.03, blue: 0.05), Color.black],
                     startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Theme.cyan.opacity(0.16), .clear],
@@ -760,10 +756,10 @@ struct QuickEntry: View {
         Button(action: action) {
             VStack(spacing: 7) {
                 ZStack {
-                    Circle().fill(tint.opacity(0.14))
-                        .frame(width: 46, height: 46)
-                    Circle().stroke(tint.opacity(0.35), lineWidth: 0.8)
-                        .frame(width: 46, height: 46)
+                    Circle().fill(tint.opacity(0.20))
+                        .frame(width: 52, height: 52)
+                    Circle().stroke(tint.opacity(0.55), lineWidth: 1)
+                        .frame(width: 52, height: 52)
                     Image(systemName: systemName)
                         .font(.system(size: 19, weight: .semibold))
                         .foregroundStyle(tint)
@@ -771,8 +767,10 @@ struct QuickEntry: View {
                 Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()
             }
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
+        .solidCard(cornerRadius: 22)
     }
 }

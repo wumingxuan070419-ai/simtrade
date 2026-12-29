@@ -76,7 +76,7 @@ struct ReviewView: View {
                     .buttonStyle(PressableButtonStyle())
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, UI.pageMargin)
             .padding(.top, 10)
             .padding(.bottom, 28)
         }

@@ -338,7 +338,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 20) {
                     header
                     if let announcement {
                         AnnouncementBar(text: announcement) {
@@ -355,9 +355,10 @@ struct HomeView: View {
                                 tickers: Array(hot.prefix(5)),
                                 rankTab: .volume)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                .padding(.bottom, 28)
+                .padding(.horizontal, UI.pageMargin)
+                .padding(.top, 10)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .bottomBarClearance()
             .appBackground()
@@ -416,15 +417,19 @@ struct HomeView: View {
                                             ticker.changePercent, redUp: redUp))
                                 }
                                 .padding(12)
-                                .frame(width: 128, alignment: .leading)
+                                .frame(width: 150, alignment: .leading)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(PressableButtonStyle())
-                            .solidCard(cornerRadius: 15)
+                            .solidCard(cornerRadius: 24)
                         }
                     }
+                    .padding(.vertical, 2)
                 }
+                .frame(maxWidth: .infinity)
+                .clipped()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -485,7 +490,8 @@ struct HomeView: View {
             }
             HStack(alignment: .center, spacing: 10) {
                 Text(hideAmounts ? "••••••" : Fmt.money(equity))
-                    .font(.system(size: 33, weight: .bold).monospacedDigit())
+                    .font(.system(size: 52, weight: .semibold).monospacedDigit())
+                    .tracking(-1.2)
                     .foregroundStyle(.primary)
                     .transaction { $0.animation = nil }
                     .noWrap()
@@ -499,7 +505,7 @@ struct HomeView: View {
             EquityChartView(
                 points: equityPoints(in: account?.equityHistory ?? [],
                                      range: equityRange),
-                redUp: redUp, range: equityRange, height: 104,
+                redUp: redUp, range: equityRange, height: 150,
                 hideAmounts: hideAmounts)
             EquityRangePicker(range: $equityRange)
             Divider().opacity(0.5)
@@ -513,9 +519,8 @@ struct HomeView: View {
                     .font(.caption).foregroundStyle(.orange)
             }
         }
-        .padding(16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(cornerRadius: 18)
     }
 
     private func balanceCell(_ title: String, _ value: Double) -> some View {
@@ -528,7 +533,7 @@ struct HomeView: View {
     }
 
     private var quickEntries: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 10) {
             QuickEntry(systemName: "arrow.left.arrow.right", title: "划转",
                        tint: Theme.cyan) { showTransfer = true }
             QuickEntry(systemName: "star.fill", title: "自选",
@@ -548,17 +553,16 @@ struct HomeView: View {
             }
             .buttonStyle(PressableButtonStyle())
         }
-        .padding(.vertical, 12)
-        .solidCard(cornerRadius: 18)
+        .frame(maxWidth: .infinity)
     }
 
     private func quickLabel(systemName: String, title: String,
                             tint: Color) -> some View {
         VStack(spacing: 7) {
             ZStack {
-                Circle().fill(tint.opacity(0.14)).frame(width: 46, height: 46)
-                Circle().stroke(tint.opacity(0.35), lineWidth: 0.8)
-                    .frame(width: 46, height: 46)
+                Circle().fill(tint.opacity(0.20)).frame(width: 52, height: 52)
+                Circle().stroke(tint.opacity(0.55), lineWidth: 1)
+                    .frame(width: 52, height: 52)
                 Image(systemName: systemName)
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(tint)
@@ -566,7 +570,9 @@ struct HomeView: View {
             Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()
         }
         .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
         .contentShape(Rectangle())
+        .solidCard(cornerRadius: 22)
     }
 
     private func coinSection(title: String, subtitle: String,
@@ -592,7 +598,7 @@ struct HomeView: View {
                         market.setDetailSymbol(pair.element.symbol)
                         tab = 2
                     } label: {
-                        TickerRow(ticker: pair.element, showSparkline: true)
+                        TickerRow(ticker: pair.element, showSparkline: true, pricePill: true)
                     }
                     .buttonStyle(PressableButtonStyle())
                     if pair.offset < tickers.count - 1 {
@@ -600,9 +606,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-            .solidCard(cornerRadius: 18)
+            .padding(.vertical, 2)
         }
     }
 }
@@ -615,6 +619,7 @@ struct TickerRow: View {
     var ticker: Ticker
     var showStar: Bool = false
     var showSparkline: Bool = false
+    var pricePill: Bool = false
 
     private var redUp: Bool { appStore.current?.redUp ?? true }
     private var changeColor: Color {
@@ -658,9 +663,18 @@ struct TickerRow: View {
                           redUp: redUp,
                           font: .system(size: 15, weight: .semibold)
                               .monospacedDigit())
-                Text(Fmt.pct(ticker.changePercent))
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(changeColor)
+                if pricePill {
+                    Text(Fmt.pct(ticker.changePercent))
+                        .font(.system(size: 12, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(changeColor,
+                                    in: RoundedRectangle(cornerRadius: 8))
+                } else {
+                    Text(Fmt.pct(ticker.changePercent))
+                        .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(changeColor)
+                }
             }
         }
         .padding(.vertical, 10)
@@ -740,7 +754,7 @@ struct MarketView: View {
             VStack(spacing: 12) {
                 header
                 SearchField(text: $search)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, UI.pageMargin)
                 tabRow
                 columnHeader
                 content
@@ -774,7 +788,7 @@ struct MarketView: View {
             }
             .buttonStyle(PressableButtonStyle())
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, UI.pageMargin)
     }
 
     private var tabRow: some View {
@@ -794,7 +808,7 @@ struct MarketView: View {
                 .foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, UI.pageMargin)
         .onChange(of: mode) { _, newMode in
             if newMode == 2 { tradeContract = false }
             if newMode == 3 { tradeContract = true }
@@ -810,7 +824,7 @@ struct MarketView: View {
         }
         .font(.caption2)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, UI.pageMargin)
     }
 
     @ViewBuilder
@@ -847,7 +861,7 @@ struct MarketView: View {
                                        subtitle: "换中文名、拼音或代码再试")
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, UI.pageMargin)
                 .padding(.bottom, 28)
             }
         }
@@ -865,8 +879,8 @@ struct MarketView: View {
                 .buttonStyle(PressableButtonStyle())
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16,
-                                          bottom: 0, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 0, leading: 20,
+                                          bottom: 0, trailing: 20))
                 .swipeActions(edge: .leading) {
                     let pinned = (appStore.current?.pinnedFavorites ?? [])
                         .contains(ticker.symbol)

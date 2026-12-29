@@ -53,7 +53,7 @@ struct DetailView: View {
                         introButton
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, UI.pageMargin)
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }

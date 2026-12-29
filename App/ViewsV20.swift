@@ -168,7 +168,7 @@ struct SharePosterView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 14)
                 }
-                .padding(.horizontal, 16).padding(.vertical, 14)
+                .padding(.horizontal, UI.pageMargin).padding(.vertical, 14)
                 .background(Color.white.opacity(0.07),
                             in: RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16)
@@ -271,8 +271,8 @@ struct SharePosterSheet: View {
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(Color.primary.opacity(0.08),
-                                in: RoundedRectangle(cornerRadius: 13))
-                    .contentShape(RoundedRectangle(cornerRadius: 13))
+                                in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 .buttonStyle(PressableButtonStyle())
                 .disabled(saving)
@@ -284,8 +284,8 @@ struct SharePosterSheet: View {
                         }
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 13))
-                        .contentShape(RoundedRectangle(cornerRadius: 13))
+                        .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                     .buttonStyle(PressableButtonStyle())
                 } else {
@@ -293,7 +293,7 @@ struct SharePosterSheet: View {
                         Text("生成图片").font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.black)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 13))
+                            .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                     .buttonStyle(PressableButtonStyle())
                 }
@@ -499,11 +499,11 @@ struct AnnouncementBar: View {
             }
             .buttonStyle(PressableButtonStyle())
         }
-        .padding(.horizontal, 13).padding(.vertical, 10)
+        .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.gold.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13)
+                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
             .stroke(Theme.gold.opacity(0.35), lineWidth: 0.8))
     }
 }
