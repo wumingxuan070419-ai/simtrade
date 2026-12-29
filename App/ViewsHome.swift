@@ -866,7 +866,7 @@ struct MarketView: View {
 
     private var tabRow: some View {
         HStack(spacing: 8) {
-            UnderlineTabs(titles: ["自选", "现货", "合约", "涨幅榜", "跌幅榜"], fontSize: 14,
+            UnderlineTabs(titles: ["自选", "现货", "合约", "涨幅榜", "跌幅榜"],
                           selected: Binding(get: { [0,2,3,4,5][min(max(mode,0),5)] }, set: { mode = [0,2,3,4,5][min(max($0,0),5)] }))
             Menu {
                 ForEach(["成交额", "涨幅", "跌幅", "价格"], id: \.self) { item in

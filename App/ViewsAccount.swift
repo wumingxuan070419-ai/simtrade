@@ -141,7 +141,7 @@ struct OrdersView: View {
 
     private var tabRow: some View {
         HStack(spacing: 10) {
-            UnderlineTabs(titles: ["当前委托", "历史委托", "已成交", "全部"], fontSize: 14,
+            UnderlineTabs(titles: ["当前委托", "历史委托", "已成交", "全部"],
                           selected: Binding(get: { min(max(segment,0),3) }, set: { segment = $0 }))
             HStack(spacing: 14) {
                 scopeButton("现货", selected: !isContract) { isContract = false }
