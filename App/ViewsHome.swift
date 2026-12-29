@@ -466,7 +466,7 @@ struct HomeView: View {
                     .font(.system(size: 16)).foregroundStyle(.primary)
                     .frame(width: 34, height: 34).contentShape(Rectangle())
             }.buttonStyle(PressableButtonStyle())
-            NavigationLink { OrdersView() } label: {
+            Button { tab = 3; Haptics.tap() } label: {
                 Image(systemName: "bell").font(.system(size: 16)).foregroundStyle(.primary)
                     .frame(width: 34, height: 34).contentShape(Rectangle())
             }.buttonStyle(PressableButtonStyle())
@@ -568,7 +568,7 @@ struct HomeView: View {
         HStack(spacing: 10) {
             QuickEntry(systemName: "chart.bar.fill", title: "现货", tint: Theme.cyan) { tab = 1 }
             QuickEntry(systemName: "chart.line.uptrend.xyaxis", title: "合约", tint: Theme.cyan) { tab = 2 }
-            NavigationLink { OrdersView() } label: { circleLabel("briefcase.fill", "持仓") }.buttonStyle(PressableButtonStyle())
+            QuickEntry(systemName: "briefcase.fill", title: "持仓", tint: Theme.cyan) { tab = 3 }.buttonStyle(PressableButtonStyle())
             QuickEntry(systemName: "star.fill", title: "自选", tint: Theme.cyan) { tab = 1 }
         }
     }
