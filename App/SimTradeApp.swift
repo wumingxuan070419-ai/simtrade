@@ -6,7 +6,7 @@ struct SimTradeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appStore = AppStore()
     @StateObject private var market = MarketStore()
-    @StateObject private var coinInfo = CoinInfoStore()
+    @StateObject private var coinInfo = CoinInfoStore.shared
 
     var body: some Scene {
         WindowGroup {
@@ -145,7 +145,8 @@ struct RootView: View {
             var result: [String: [Candle]] = [:]
             for symbol in openSymbols {
                 result[symbol] = await MarketStore.fetchKlines(
-                    symbol: symbol, interval: interval, limit: 1000, startTime: since)
+                    symbol: symbol, interval: interval, limit: 1000,
+                    startTime: since, perpOnly: market.isPerpOnly(symbol))
             }
             appStore.catchUpOffline(candlesBySymbol: result)
             appStore.catchUpContractOffline(candlesBySymbol: result)
@@ -158,6 +159,7 @@ struct RootView: View {
 /// 五个页面 ZStack 保活手工切换，只保留一套左右留边的圆角液态玻璃浮动栏；
 /// safeAreaInset 占位，页面底部留足空间不遮内容。
 struct MainTabView: View {
+    @EnvironmentObject var market: MarketStore
     @Binding var tab: Int
     /// v2.2.1 丝滑：没打开过的页面先不建。旧版五页一启动全保活，
     /// 隐藏页也跟着每秒行情重绘；打开过的仍保活，状态不丢。
@@ -172,6 +174,9 @@ struct MainTabView: View {
         }
         .tint(Theme.cyan)
         .onChange(of: tab) { _, newTab in visited.insert(newTab) }
+        .onChange(of: market.jumpToTradeToken) { _, _ in
+            tab = 2 // 点持仓币头像/名字跳交易页
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             TidexTabBar(tab: $tab)
         }

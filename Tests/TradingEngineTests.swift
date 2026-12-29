@@ -711,7 +711,9 @@ final class V20Tests: XCTestCase {
     }
 
     func testEquityRangeFilteringAndAxisStart() {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        // 固定本地中午，12h 前与现在同属一天，30D 每日桶结果与时区无关
+        let now = Calendar.current.date(from: DateComponents(
+            year: 2026, month: 12, day: 29, hour: 12, minute: 0))!
         func pt(_ daysAgo: Double, _ equity: Double) -> EquityPoint {
             EquityPoint(time: now.addingTimeInterval(-daysAgo * 24 * 3600),
                         equity: equity)
@@ -726,11 +728,64 @@ final class V20Tests: XCTestCase {
         XCTAssertEqual(week.count, 4)
         XCTAssertEqual(week.first?.time, now.addingTimeInterval(-7 * 24 * 3600))
         let month = equityPoints(in: history, range: .month, now: now)
-        XCTAssertEqual(month.count, 5)
+        // 30D 每天一桶：钳位首点 + 20天前 + 3天前 + 今天末点
+        //（12h 前与现在同属近一天的桶，只留最后值）
+        XCTAssertEqual(month.count, 4)
         XCTAssertEqual(month.first?.time, now.addingTimeInterval(-30 * 24 * 3600))
+        XCTAssertEqual(month.last?.equity ?? 0, 10400, accuracy: 0.001)
         let all = equityPoints(in: history, range: .all, now: now)
-        XCTAssertEqual(all.count, 5)
+        XCTAssertEqual(all.count, 4) // 全部每天一桶，40天前首点保留
         XCTAssertEqual(all.first?.time, now.addingTimeInterval(-40 * 24 * 3600))
+        XCTAssertEqual(all.last?.equity ?? 0, 10400, accuracy: 0.001)
+    }
+
+    /// 数据只有今天上午时四档点数/形状必须真变（v2.2.2 重采样）：
+    /// 24H 分钟细线、7D 小时粗线、30D/全部首尾两点。
+    func testEquityResampleTodayOnly() {
+        let calendar = Calendar.current
+        let start = calendar.date(from: DateComponents(
+            year: 2026, month: 12, day: 29, hour: 9, minute: 0))!
+        var history: [EquityPoint] = []
+        for i in 0...18 { // 09:00 起每 10 分钟一个点，到 12:00
+            let equity: Double = 10_000.0 + Double(i * i) - Double(i * 7)
+            history.append(EquityPoint(
+                time: start.addingTimeInterval(Double(i) * 600),
+                equity: equity))
+        }
+        let now = start.addingTimeInterval(3 * 3600)
+        let day = equityPoints(in: history, range: .day, now: now)
+        let week = equityPoints(in: history, range: .week, now: now)
+        let month = equityPoints(in: history, range: .month, now: now)
+        let all = equityPoints(in: history, range: .all, now: now)
+        XCTAssertEqual(day.count, 19) // 分钟点全保留
+        // 7D 每小时一桶取最后值 + 首点锚左：09:00,09:50,10:50,11:50,12:00
+        XCTAssertEqual(week.count, 5)
+        XCTAssertEqual(week[1].time, start.addingTimeInterval(50 * 60))
+        XCTAssertEqual(month.count, 2) // 每天一桶：首点 + 今天末点
+        XCTAssertEqual(all.count, 2)
+        // 四档首尾都是真实首末点，拉满两边
+        for points in [day, week, month, all] {
+            XCTAssertEqual(points.first?.time, history.first?.time)
+            XCTAssertEqual(points.first?.equity ?? 0,
+                           history.first?.equity ?? -1, accuracy: 0.001)
+            XCTAssertEqual(points.last?.time, history.last?.time)
+            XCTAssertEqual(points.last?.equity ?? 0,
+                           history.last?.equity ?? -1, accuracy: 0.001)
+        }
+    }
+    func testPerpOnlySymbolsAndLookupBase() {
+        let spot: Set<String> = ["BTCUSDT", "PEPEUSDT"]
+        let perp: Set<String> = ["BTCUSDT", "BTWUSDT", "1000PEPEUSDT"]
+        // BTW 只有永续：算永续独有，行情/K线/盘口走合约接口
+        XCTAssertTrue(MarketStore.isPerpOnly("BTWUSDT", spot: spot, perp: perp))
+        XCTAssertTrue(MarketStore.isPerpOnly("1000PEPEUSDT", spot: spot, perp: perp))
+        XCTAssertFalse(MarketStore.isPerpOnly("BTCUSDT", spot: spot, perp: perp))
+        XCTAssertFalse(MarketStore.isPerpOnly("PEPEUSDT", spot: spot, perp: perp))
+        // 头像/名字/简介：单位合约去掉数量前缀查同一个币
+        XCTAssertEqual(CoinInfoStore.lookupBase(of: "1000PEPEUSDT"), "PEPE")
+        XCTAssertEqual(CoinInfoStore.lookupBase(of: "1000000MOGUSDT"), "MOG")
+        XCTAssertEqual(CoinInfoStore.lookupBase(of: "BTWUSDT"), "BTW")
+        XCTAssertEqual(CoinAlias.displayName("1000PEPEUSDT", custom: [:]), "佩佩")
     }
     func testCrossEquityNoDoubleCount() {
         var account = UserAccount(username: "t", salt: "s", passwordHash: "h")

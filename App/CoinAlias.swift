@@ -35,8 +35,12 @@ enum CoinAlias {
         "USTC", "RLUSD", "BFUSD", "EUR", "EURI", "XUSD", "RWUSD", "KGST", "U",
     ]
 
-    static func entry(_ symbol: String) -> CoinAliasEntry? { bySymbol[symbol] }
-    static func isStock(_ symbol: String) -> Bool { bySymbol[symbol]?.stock ?? false }
+    static func entry(_ symbol: String) -> CoinAliasEntry? {
+        // 1000PEPEUSDT 这类单位合约回退到 PEPEUSDT 的别名条目。
+        bySymbol[symbol]
+            ?? bySymbol[CoinInfoStore.lookupBase(of: symbol) + "USDT"]
+    }
+    static func isStock(_ symbol: String) -> Bool { entry(symbol)?.stock ?? false }
     static func isStable(_ symbol: String) -> Bool {
         stableBases.contains(CoinInfoStore.base(of: symbol))
     }
@@ -45,7 +49,7 @@ enum CoinAlias {
     /// 没有通用叫法的只显示代码，不再拿英文名凑数。
     static func displayName(_ symbol: String, custom: [String: String]) -> String {
         if let name = custom[symbol], !name.isEmpty { return name }
-        if let e = bySymbol[symbol], !e.zh.isEmpty { return e.zh }
+        if let e = entry(symbol), !e.zh.isEmpty { return e.zh }
         return CoinInfoStore.base(of: symbol)
     }
 
@@ -54,7 +58,7 @@ enum CoinAlias {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         if q.isEmpty { return 1 }
         let base = CoinInfoStore.base(of: symbol).lowercased()
-        let e = bySymbol[symbol]
+        let e = entry(symbol)
         var fields: [String] = [base, symbol.lowercased()]
         if let e {
             fields += [e.zh.lowercased(), e.en.lowercased(), e.pinyin, e.initials]
@@ -89,17 +93,29 @@ enum CoinAlias {
 /// 币种名两行：第一行代码（不截断），第二行通用中文名（没有就不显示）。
 struct CoinNameLabel: View {
     @EnvironmentObject var appStore: AppStore
+    @EnvironmentObject var market: MarketStore
+    @EnvironmentObject var coinInfo: CoinInfoStore
     var symbol: String
     var font: Font = UI.bodyBold
     var body: some View {
         let base = CoinInfoStore.base(of: symbol)
-        let name = CoinAlias.displayName(symbol,
-                                         custom: appStore.current?.customNames ?? [:])
+        // 名字别漏：自定义 > 中文名 > CoinGecko 英文名 > 代码。
+        let aliasName = CoinAlias.displayName(
+            symbol, custom: appStore.current?.customNames ?? [:])
+        let name = aliasName != base ? aliasName
+            : (coinInfo.englishName(symbol: symbol) ?? base)
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 Text("\(base)/USDT").font(font)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
+                if market.isPerpOnly(symbol) {
+                    Text("永续").font(.caption2.bold()).foregroundStyle(Theme.gold)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Theme.gold.opacity(0.16), in: Capsule())
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
                 if CoinAlias.isStock(symbol) {
                     Text("股票代币").font(.caption2.bold()).foregroundStyle(.cyan)
                         .padding(.horizontal, 5).padding(.vertical, 1)

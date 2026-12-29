@@ -876,6 +876,7 @@ struct MarginPercentField: View {
 struct PositionCardView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
+    @AppStorage("tidexTradeContract") private var tradeContract = false
     var position: ContractPosition
     @State private var showTPSL = false
     @State private var showClose = false
@@ -961,8 +962,19 @@ struct PositionCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                CoinIconView(symbol: live.symbol, size: 34)
-                Text(live.symbol).font(UI.bodyBold).noWrap()
+                // 点持仓币头像/名字，跳到该币合约交易页。
+                Button {
+                    tradeContract = true
+                    market.jumpToTrade(symbol: live.symbol)
+                    Haptics.tap()
+                } label: {
+                    HStack(spacing: 8) {
+                        CoinIconView(symbol: live.symbol, size: 34)
+                        Text(live.symbol).font(UI.bodyBold).noWrap()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableButtonStyle())
                 Text("永续").font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.gold)
                     .padding(.horizontal, 6).padding(.vertical, 2)

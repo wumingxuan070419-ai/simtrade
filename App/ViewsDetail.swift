@@ -170,7 +170,8 @@ struct DetailView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
-            Text(isContract ? "永续" : "现货")
+            Text(market.isPerpOnly(market.detailSymbol) ? "永续独有"
+                 : (isContract ? "永续" : "现货"))
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Theme.gold)
                 .padding(.horizontal, 7).padding(.vertical, 3)
@@ -645,7 +646,7 @@ struct CoinIntroView: View {
     @State private var alertAbove = true
     @State private var localMessage: String? = nil
 
-    private var base: String { CoinInfoStore.base(of: symbol) }
+    private var base: String { CoinInfoStore.lookupBase(of: symbol) }
     private var info: CoinInfo? { coinInfo.infos[base] }
 
     var body: some View {
@@ -653,7 +654,8 @@ struct CoinIntroView: View {
             HStack(spacing: 12) {
                 CoinIconView(symbol: symbol, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(info?.name ?? base).font(.title3.bold())
+                    Text(info?.name ?? coinInfo.englishName(symbol: symbol) ?? base)
+                        .font(.title3.bold())
                     Text(symbol).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()

@@ -681,7 +681,20 @@ struct MarketView: View {
     @State private var sortMode = "成交额"
 
     private var rows: [Ticker] {
-        var list = Array(market.tickers.values)
+        // 现货页只列现货全部，合约页列永续全部（永续价），
+        // 搜索时跨全部币（现货+永续独有）都能搜到。
+        var list: [Ticker]
+        if mode == 3 && search.isEmpty && !market.perpTickers.isEmpty {
+            list = Array(market.perpTickers.values)
+        } else {
+            list = Array(market.tickers.values)
+            if mode == 2 && search.isEmpty && !market.spotSymbols.isEmpty {
+                list = list.filter { market.spotSymbols.contains($0.symbol) }
+            }
+            if mode == 3 && search.isEmpty && !market.perpSymbols.isEmpty {
+                list = list.filter { market.perpSymbols.contains($0.symbol) }
+            }
+        }
         let custom = appStore.current?.customNames ?? [:]
         if mode == 0 && search.isEmpty {
             let order = TradingEngine.sortedFavorites(

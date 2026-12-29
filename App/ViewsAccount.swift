@@ -5,6 +5,7 @@ import SwiftUI
 struct OrdersView: View {
     @EnvironmentObject var appStore: AppStore
     @EnvironmentObject var market: MarketStore
+    @AppStorage("tidexTradeContract") private var tradeContract = false
     @State private var segment = 0 // 0 持仓 1 当前委托 2 历史订单
     @State private var isContract = true
     @State private var search = ""
@@ -301,13 +302,24 @@ struct OrdersView: View {
         let value: Double = holding.quantity * price
         let pnl: Double = (price - holding.avgCost) * holding.quantity
         return HStack(spacing: 10) {
-            CoinIconView(symbol: holding.symbol, size: 34)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(holding.symbol).font(UI.bodyBold).noWrap()
-                Text("数量 \(Fmt.qty(holding.quantity)) · 均价 \(Fmt.price(holding.avgCost))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary).noWrap()
+            // 点持仓币头像/名字，跳到该币现货交易页。
+            Button {
+                tradeContract = false
+                market.jumpToTrade(symbol: holding.symbol)
+                Haptics.tap()
+            } label: {
+                HStack(spacing: 10) {
+                    CoinIconView(symbol: holding.symbol, size: 34)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(holding.symbol).font(UI.bodyBold).noWrap()
+                        Text("数量 \(Fmt.qty(holding.quantity)) · 均价 \(Fmt.price(holding.avgCost))")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary).noWrap()
+                    }
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(PressableButtonStyle())
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
                 Text("\(Fmt.money(value)) USDT").font(UI.num).noWrap()

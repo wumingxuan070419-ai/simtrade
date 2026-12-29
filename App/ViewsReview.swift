@@ -416,7 +416,8 @@ struct ClosedDetailView: View {
         let start = (closed.openedAt ?? closed.closedAt)
             .addingTimeInterval(-2 * 24 * 3600)
         let fetched = await MarketStore.fetchKlines(
-            symbol: closed.symbol, interval: "15m", limit: 500, startTime: start)
+            symbol: closed.symbol, interval: "15m", limit: 500, startTime: start,
+            perpOnly: market.isPerpOnly(closed.symbol))
         candles = fetched.filter {
             $0.time <= closed.closedAt.addingTimeInterval(24 * 3600)
         }

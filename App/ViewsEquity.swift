@@ -20,7 +20,9 @@ enum EquityRange: String, CaseIterable {
 func equityPoints(in history: [EquityPoint], range: EquityRange,
                   now: Date = Date()) -> [EquityPoint] {
     let sorted = history.sorted { $0.time < $1.time }
-    guard let seconds = range.seconds else { return downsampleEquity(sorted) }
+    guard let seconds = range.seconds else {
+        return downsampleEquity(resampleEquity(sorted, range: range))
+    }
     let cutoff = now.addingTimeInterval(-seconds)
     var result = sorted.filter { $0.time >= cutoff && $0.time <= now }
     // 区间开始前最后一个点钳到区间起点，曲线从左轴开始画，
@@ -29,7 +31,44 @@ func equityPoints(in history: [EquityPoint], range: EquityRange,
         result.insert(EquityPoint(time: cutoff, equity: before.equity,
                                   backfilled: before.backfilled), at: 0)
     }
-    return downsampleEquity(result)
+    return downsampleEquity(resampleEquity(result, range: range))
+}
+
+/// 按区间重采样聚合（v2.2.2）：24H 分钟点（记录本身分钟级，等于原始点）、
+/// 7D 每小时一桶、30D/全部每天一桶，每桶取最后一个真实记录值。
+/// 数据只有今天时旧版四档是同一点集、只变时间标签；聚合后点数真变：
+/// 24H 细线、7D 粗折线、30D/全部只剩首尾近直（数据攒够天数后
+/// 30D 与全部才分得开，这是真实数据如此，不编点）。
+/// 首点保留原始点锚住左边缘、末桶末点即最新点贴右边缘，曲线拉满整宽。
+func resampleEquity(_ points: [EquityPoint], range: EquityRange) -> [EquityPoint] {
+    guard points.count > 2 else { return points }
+    let calendar = Calendar.current
+    let units: Set<Calendar.Component>
+    switch range {
+    case .day: units = [.year, .month, .day, .hour, .minute]
+    case .week: units = [.year, .month, .day, .hour]
+    case .month, .all: units = [.year, .month, .day]
+    }
+    func bucketStart(_ date: Date) -> Date {
+        calendar.date(from: calendar.dateComponents(units, from: date)) ?? date
+    }
+    var result: [EquityPoint] = []
+    var currentBucket: Date? = nil
+    for point in points {
+        let bucket = bucketStart(point.time)
+        if bucket == currentBucket, !result.isEmpty {
+            result[result.count - 1] = point // 同桶只留最后值
+        } else {
+            result.append(point)
+            currentBucket = bucket
+        }
+    }
+    // 首桶的最后值不是区间首点时把首点补回最前面，左边缘不悬空
+    if let first = points.first, let aggregatedFirst = result.first,
+       aggregatedFirst.time != first.time {
+        result.insert(first, at: 0)
+    }
+    return result
 }
 
 /// 点太多时抽稀到约 300 个（保留首尾），长区间不卡、形状还在。
@@ -224,8 +263,8 @@ struct EquityChartView: View {
     private func axisTimeLabel(_ date: Date) -> String {
         let f = DateFormatter()
         switch range {
-        case .day: f.dateFormat = "M/d HH:mm"
-        case .week, .month: f.dateFormat = "M/d"
+        case .day, .week: f.dateFormat = "M/d HH:mm"
+        case .month: f.dateFormat = "M/d"
         case .all: f.dateFormat = "yyyy/M/d"
         }
         return f.string(from: date)

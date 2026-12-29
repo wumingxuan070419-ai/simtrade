@@ -16,9 +16,32 @@ final class MarketStore: ObservableObject {
     ]
 
     @Published private(set) var tickers: [String: Ticker] = [:]
-    /// 币安全部 TRADING 状态的 USDT 现货交易对（exchangeInfo 拉取）。
-    /// 拉取完成前为空，此时 miniTicker 先接受全部 USDT 对。
+    /// 全部 USDT 永续的行情（fstream miniTicker）：重叠币这里是永续价，
+    /// tickers 合并表里重叠币用现货价、永续独有币用永续价。
+    @Published private(set) var perpTickers: [String: Ticker] = [:]
+    /// 现货全部 + 永续全部的并集（搜得到、能交易，一个不漏）。
     @Published private(set) var tradingSymbols: [String] = []
+    @Published private(set) var spotSymbols: Set<String> = []
+    @Published private(set) var perpSymbols: Set<String> = []
+    /// 点持仓头像/名字跳交易页的信号（MainTabView 监听切到交易 tab）。
+    @Published private(set) var jumpToTradeToken: Int = 0
+
+    /// 永续独有币（如 BTW：币安只有永续、没有现货）。
+    /// 行情/K线/盘口/成交全部走合约接口（fstream/fapi）真实数据。
+    func isPerpOnly(_ symbol: String) -> Bool {
+        Self.isPerpOnly(symbol, spot: spotSymbols, perp: perpSymbols)
+    }
+    nonisolated static func isPerpOnly(_ symbol: String,
+                                       spot: Set<String>,
+                                       perp: Set<String>) -> Bool {
+        perp.contains(symbol) && !spot.contains(symbol)
+    }
+    var perpOnlySymbols: Set<String> { perpSymbols.subtracting(spotSymbols) }
+
+    func jumpToTrade(symbol: String) {
+        setDetailSymbol(symbol)
+        jumpToTradeToken += 1
+    }
     /// 现货 exchangeInfo 过滤器（精度/最小下单额校验用），拉不到为空不阻断。
     @Published private(set) var spotFilters: [String: SymbolFilter] = [:]
     @Published private(set) var filtersLoaded: Bool = false
@@ -44,12 +67,17 @@ final class MarketStore: ObservableObject {
     var onAggTrade: ((String, Double) -> Void)? = nil
     private var positionSymbols: Set<String> = []
     private var positionTask: URLSessionWebSocketTask? = nil
+    private var perpPositionTask: URLSessionWebSocketTask? = nil
     private var positionGeneration = 0
+    private var perpPositionGeneration = 0
 
     private var marketTask: URLSessionWebSocketTask? = nil
+    private var perpMarketTask: URLSessionWebSocketTask? = nil
     private var detailTask: URLSessionWebSocketTask? = nil
     private var marketGeneration = 0
+    private var perpMarketGeneration = 0
     private var detailGeneration = 0
+    private var perpSyncStarted = false
     private var pendingAgg: [AggTrade] = []
     private var lastCandlePublish = Date.distantPast
     private var pendingCandlePrice: Double? = nil
@@ -66,6 +94,7 @@ final class MarketStore: ObservableObject {
         guard !started else { return }
         started = true
         loadCachedFilters()
+        loadCachedSymbolSets()
         // 线路切换（测速选线/手动选线）后三条 WS 一起重连到新线路。
         EndpointManager.shared.onEndpointChanged = { [weak self] in
             guard let self, self.started else { return }
@@ -75,8 +104,10 @@ final class MarketStore: ObservableObject {
         }
         EndpointManager.shared.startMeasuring()
         connectMarket()
+        connectPerpMarket()
         connectDetail()
         startFlushTimer()
+        syncPerpSymbols()
         Task { await loadTradingSymbols() }
         Task { await loadCandles() }
     }
@@ -86,8 +117,10 @@ final class MarketStore: ObservableObject {
         if !filtersLoaded { Task { await loadTradingSymbols() } }
         EndpointManager.shared.remeasure()
         connectMarket()
+        connectPerpMarket()
         connectDetail()
         connectPositions()
+        syncPerpSymbols()
         Task { await loadCandles() }
     }
 
@@ -203,7 +236,7 @@ final class MarketStore: ObservableObject {
         var detailPrice: Double? = nil
         for item in array {
             guard let symbol = item["s"] as? String, symbol.hasSuffix("USDT") else { continue }
-            if !tradingSet.isEmpty && !tradingSet.contains(symbol) { continue }
+            if !spotSymbols.isEmpty && !spotSymbols.contains(symbol) { continue }
             let price = Double(item["c"] as? String ?? "") ?? 0
             guard price > 0 else { continue }
             if let old = next[symbol]?.price, old > 0, old != price {
@@ -228,16 +261,200 @@ final class MarketStore: ObservableObject {
         if let detailPrice { updateLastCandle(price: detailPrice) }
     }
 
+    // MARK: - 永续全部（fapi exchangeInfo 名单 + fstream 全市场 miniTicker）
+
+    /// 永续名单从 FuturesStore 同步（它每 3 秒重试拉 fapi exchangeInfo，
+    /// 拉到后这里合并；之后每 30 分钟查一次新上合约）。
+    private func syncPerpSymbols() {
+        guard !perpSyncStarted else { return }
+        perpSyncStarted = true
+        Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                let symbols = FuturesStore.shared.futuresSymbols
+                if !symbols.isEmpty && symbols != self.perpSymbols {
+                    self.applyPerpSymbols(symbols)
+                }
+                let delay: UInt64 = symbols.isEmpty ? 2_000_000_000
+                    : 1_800_000_000_000
+                try? await Task.sleep(nanoseconds: delay)
+            }
+        }
+    }
+
+    private func applyPerpSymbols(_ symbols: Set<String>) {
+        perpSymbols = symbols
+        // 永续独有币的精度过滤器用合约的（现货 exchangeInfo 里没有它）。
+        var merged = spotFilters
+        for symbol in perpOnlySymbols {
+            if let filter = FuturesStore.shared.futuresFilters[symbol] {
+                merged[symbol] = filter
+            }
+        }
+        if merged != spotFilters {
+            spotFilters = merged
+            filtersLoaded = true
+        }
+        updateTradingSymbols()
+        saveCachedSymbolSets()
+        // 头像/名字/简介别漏：缺的排队去 CoinGecko 补（缓存永久保存）。
+        CoinInfoStore.shared.ensureCoverage(symbols: Array(symbols))
+        // 详情币是永续独有、之前按现货路由连的，改走合约接口重连。
+        if isPerpOnly(detailSymbol) {
+            connectDetail()
+            Task { await loadCandles() }
+        }
+        // 持仓里有永续独有币的，aggTrade 改走 fstream。
+        connectPositions()
+        // 之前按现货拉失败的迷你走势，允许按合约接口重试。
+        for symbol in perpOnlySymbols where sparklines[symbol] == nil {
+            sparklineRequested.remove(symbol)
+        }
+    }
+
+    private func updateTradingSymbols() {
+        tradingSet = spotSymbols.union(perpSymbols)
+        tradingSymbols = tradingSet.sorted()
+        // 两边名单都齐了才修剪合并表，避免一边没拉到时误删另一边行情。
+        if !spotSymbols.isEmpty && !perpSymbols.isEmpty {
+            let pruned = tickers.filter { tradingSet.contains($0.key) }
+            if pruned.count != tickers.count {
+                tickers = pruned
+                prices = pruned.mapValues { $0.price }
+            }
+        }
+    }
+
+    private func symbolSetsCacheURL() -> URL? {
+        guard let base = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask).first
+        else { return nil }
+        let dir = base.appendingPathComponent("SimTrade", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("symbol-sets.json")
+    }
+
+    private func loadCachedSymbolSets() {
+        guard spotSymbols.isEmpty, perpSymbols.isEmpty,
+              let url = symbolSetsCacheURL(),
+              let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data)
+                as? [String: [String]] else { return }
+        spotSymbols = Set(root["spot"] ?? [])
+        perpSymbols = Set(root["perp"] ?? [])
+        updateTradingSymbols()
+    }
+
+    private func saveCachedSymbolSets() {
+        guard let url = symbolSetsCacheURL(),
+              let data = try? JSONSerialization.data(withJSONObject: [
+                "spot": Array(spotSymbols), "perp": Array(perpSymbols)
+              ]) else { return }
+        try? data.write(to: url, options: .atomic)
+        var fileURL = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? fileURL.setResourceValues(values)
+    }
+
+    private func connectPerpMarket(attempt: Int = 0) {
+        perpMarketGeneration += 1
+        let generation = perpMarketGeneration
+        perpMarketTask?.cancel(with: .goingAway, reason: nil)
+        guard let url = URL(string: "wss://fstream.binance.com/ws/!miniTicker@arr")
+        else { return }
+        let task = URLSession.shared.webSocketTask(with: url)
+        perpMarketTask = task
+        task.resume()
+        receivePerpMarket(task: task, generation: generation, attempt: attempt)
+    }
+
+    private func receivePerpMarket(task: URLSessionWebSocketTask,
+                                   generation: Int, attempt: Int) {
+        task.receive { [weak self] result in
+            Task { @MainActor in
+                guard let self, generation == self.perpMarketGeneration else { return }
+                switch result {
+                case .success(let message):
+                    if case .string(let text) = message {
+                        self.handlePerpMiniTickerArray(text)
+                    } else if case .data(let data) = message,
+                              let text = String(data: data, encoding: .utf8) {
+                        self.handlePerpMiniTickerArray(text)
+                    }
+                    self.receivePerpMarket(task: task, generation: generation,
+                                           attempt: 0)
+                case .failure:
+                    let delay = min(pow(2.0, Double(attempt)), 15)
+                    try? await Task.sleep(
+                        nanoseconds: UInt64(delay * 1_000_000_000))
+                    guard generation == self.perpMarketGeneration else { return }
+                    self.connectPerpMarket(attempt: attempt + 1)
+                }
+            }
+        }
+    }
+
+    private func handlePerpMiniTickerArray(_ text: String) {
+        // 名单没拉到前先不收，避免把已下线/交割合约混进来；名单到后
+        // 下一秒推送就补齐。字段与现货 miniTicker 相同（s/c/o/h/l/v/q）。
+        guard !perpSymbols.isEmpty,
+              let data = text.data(using: .utf8),
+              let array = try? JSONSerialization.jsonObject(with: data)
+                as? [[String: Any]] else { return }
+        var nextPerp = perpTickers
+        var next = tickers
+        var nextPrices = prices
+        var newFlash = flash
+        var detailPrice: Double? = nil
+        for item in array {
+            guard let symbol = item["s"] as? String,
+                  perpSymbols.contains(symbol) else { continue }
+            let price = Double(item["c"] as? String ?? "") ?? 0
+            guard price > 0 else { continue }
+            let ticker = Ticker(
+                symbol: symbol,
+                price: price,
+                open: Double(item["o"] as? String ?? "") ?? 0,
+                high: Double(item["h"] as? String ?? "") ?? 0,
+                low: Double(item["l"] as? String ?? "") ?? 0,
+                volume: Double(item["v"] as? String ?? "") ?? 0,
+                quoteVolume: Double(item["q"] as? String ?? "") ?? 0)
+            nextPerp[symbol] = ticker
+            // 合并表只收永续独有币；重叠币用现货行情（现货名单还没
+            // 拉到时先用永续价顶上，拉到后现货推送自然覆盖）。
+            if spotSymbols.isEmpty || !spotSymbols.contains(symbol) {
+                if let old = next[symbol]?.price, old > 0, old != price {
+                    newFlash[symbol] = price > old ? 1 : -1
+                }
+                next[symbol] = ticker
+                nextPrices[symbol] = price
+                if symbol == detailSymbol { detailPrice = price }
+            }
+        }
+        if nextPerp != perpTickers { perpTickers = nextPerp }
+        if next != tickers { tickers = next }
+        prices = nextPrices
+        if flash != newFlash { flash = newFlash }
+        if let detailPrice { updateLastCandle(price: detailPrice) }
+    }
+
     // MARK: - WebSocket 详情 depth20 + aggTrade
 
     private func connectDetail(attempt: Int = 0) {
         detailGeneration += 1
         let generation = detailGeneration
         detailTask?.cancel(with: .goingAway, reason: nil)
-        let endpointName = EndpointManager.shared.wsName
+        let perp = isPerpOnly(detailSymbol)
+        let endpointName = perp ? "fstream" : EndpointManager.shared.wsName
         let s = detailSymbol.lowercased()
-        let streams = "\(s)@depth20@1000ms/\(s)@aggTrade"
-        guard let url = URL(string: EndpointManager.shared.wsBase + "/stream?streams=\(streams)") else { return }
+        // 永续独有币盘口/成交走 fstream（depth20 最高 100ms 一推）。
+        let streams = perp
+            ? "\(s)@depth20@100ms/\(s)@aggTrade"
+            : "\(s)@depth20@1000ms/\(s)@aggTrade"
+        let base = perp ? "wss://fstream.binance.com"
+            : EndpointManager.shared.wsBase
+        guard let url = URL(string: base + "/stream?streams=\(streams)") else { return }
         let task = URLSession.shared.webSocketTask(with: url)
         detailTask = task
         task.resume()
@@ -252,7 +469,8 @@ final class MarketStore: ObservableObject {
                 guard let self, generation == self.detailGeneration else { return }
                 switch result {
                 case .success(let message):
-                    if endpointName == EndpointManager.shared.wsName {
+                    if endpointName != "fstream",
+                       endpointName == EndpointManager.shared.wsName {
                         EndpointManager.shared.markWSSuccess()
                     }
                     var text: String? = nil
@@ -263,8 +481,9 @@ final class MarketStore: ObservableObject {
                                        endpointName: endpointName)
                 case .failure:
                     // 线路轮换由全市场那条驱动；这里线路已变就立即用新线路重连，
-                    // 没变就退避重连自己。
-                    if endpointName != EndpointManager.shared.wsName {
+                    // 没变就退避重连自己。fstream 不参与现货线路轮换。
+                    if endpointName != "fstream",
+                       endpointName != EndpointManager.shared.wsName {
                         self.connectDetail()
                         return
                     }
@@ -283,8 +502,9 @@ final class MarketStore: ObservableObject {
               let stream = root["stream"] as? String,
               let payload = root["data"] as? [String: Any] else { return }
         if stream.contains("@depth") {
-            let newBids = parseLevels(payload["bids"])
-            let newAsks = parseLevels(payload["asks"])
+            // 现货字段 bids/asks，永续字段 b/a。
+            let newBids = parseLevels(payload["bids"] ?? payload["b"])
+            let newAsks = parseLevels(payload["asks"] ?? payload["a"])
             if newBids != bids { bids = newBids }
             if newAsks != asks { asks = newAsks }
         } else if stream.contains("@aggTrade") {
@@ -380,7 +600,8 @@ final class MarketStore: ObservableObject {
         let symbol = detailSymbol
         let interval = candleInterval
         let fetched = await Self.fetchKlines(symbol: symbol, interval: interval,
-                                             limit: 300, startTime: nil)
+                                             limit: 300, startTime: nil,
+                                             perpOnly: isPerpOnly(symbol))
         if symbol == detailSymbol, interval == candleInterval, !fetched.isEmpty {
             candles = fetched
             candlesKey = "\(symbol)|\(interval)"
@@ -411,7 +632,8 @@ final class MarketStore: ObservableObject {
         let interval = candleInterval
         let endTime = earliest.time.addingTimeInterval(-0.001)
         let fetched = await Self.fetchKlines(symbol: symbol, interval: interval,
-                                             limit: 300, startTime: nil, endTime: endTime)
+                                             limit: 300, startTime: nil, endTime: endTime,
+                                             perpOnly: isPerpOnly(symbol))
         // symbol/interval 变了、或 candles 已被整组替换，就丢弃结果。
         guard symbol == detailSymbol, interval == candleInterval,
               candles.first?.time == earliest.time else { return [] }
@@ -515,7 +737,8 @@ final class MarketStore: ObservableObject {
         guard sparklines[symbol] == nil, !sparklineRequested.contains(symbol) else { return }
         sparklineRequested.insert(symbol)
         Task {
-            let fetched = await Self.fetchKlines(symbol: symbol, interval: "1h", limit: 24, startTime: nil)
+            let fetched = await Self.fetchKlines(symbol: symbol, interval: "1h", limit: 24, startTime: nil,
+                                                 perpOnly: isPerpOnly(symbol))
             if !fetched.isEmpty {
                 sparklines[symbol] = fetched.map { $0.close }
             }
@@ -562,6 +785,20 @@ final class MarketStore: ObservableObject {
     /// 单币兜底：全量没拉到时，下单币种单独拉 exchangeInfo?symbol=（响应小得多）。
     func ensureFilter(_ symbol: String) {
         guard spotFilters[symbol] == nil else { return }
+        if isPerpOnly(symbol) {
+            // 永续独有币用合约过滤器；还没拉到就等 FuturesStore 拉到再填。
+            Task {
+                for _ in 0..<15 {
+                    if let filter = FuturesStore.shared.futuresFilters[symbol] {
+                        spotFilters[symbol] = filter
+                        filtersLoaded = true
+                        return
+                    }
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                }
+            }
+            return
+        }
         Task {
             guard let data = await EndpointManager.shared.restData(
                 "/api/v3/exchangeInfo?symbol=\(symbol)", timeout: 10),
@@ -604,22 +841,32 @@ final class MarketStore: ObservableObject {
             filters[symbol] = FuturesStore.parseFilter(row["filters"])
         }
         if !filters.isEmpty {
-            spotFilters = filters
+            // 合并而不是覆盖：别把永续独有币的合约过滤器冲掉。
+            spotFilters.merge(filters) { _, new in new }
             filtersLoaded = true
             saveCachedFilters()
         }
         if !result.isEmpty {
-            tradingSymbols = result.sorted()
-            tradingSet = Set(result)
-            tickers = tickers.filter { tradingSet.contains($0.key) }
-            prices = tickers.mapValues { $0.price }
+            let wasPerpOnly = isPerpOnly(detailSymbol)
+            spotSymbols = Set(result)
+            updateTradingSymbols()
+            saveCachedSymbolSets()
+            CoinInfoStore.shared.ensureCoverage(symbols: result)
+            // 详情币刚确认有现货、之前按永续路由连的，改回现货接口。
+            if wasPerpOnly && !isPerpOnly(detailSymbol) {
+                connectDetail()
+                Task { await loadCandles() }
+            }
+            connectPositions()
         }
     }
 
     static func fetchKlines(symbol: String, interval: String, limit: Int,
-                            startTime: Date?, endTime: Date? = nil) async -> [Candle] {
+                            startTime: Date?, endTime: Date? = nil,
+                            perpOnly: Bool = false) async -> [Candle] {
         var components = URLComponents()
-        components.path = "/api/v3/klines"
+        // 永续独有币 K 线走 fapi（字段格式与现货一致）。
+        components.path = perpOnly ? "/fapi/v1/klines" : "/api/v3/klines"
         var query = [
             URLQueryItem(name: "symbol", value: symbol),
             URLQueryItem(name: "interval", value: interval),
@@ -636,10 +883,26 @@ final class MarketStore: ObservableObject {
                 value: String(Int64(endTime.timeIntervalSince1970 * 1000))))
         }
         components.queryItems = query
-        guard let pathAndQuery = components.string,
-              let data = await EndpointManager.shared.restData(pathAndQuery) else {
-            return []
+        guard let pathAndQuery = components.string else { return [] }
+        let data: Data?
+        if perpOnly {
+            let config = URLSessionConfiguration.ephemeral
+            config.timeoutIntervalForRequest = 10
+            config.timeoutIntervalForResource = 10
+            config.waitsForConnectivity = false
+            config.requestCachePolicy = .reloadIgnoringLocalCacheData
+            let session = URLSession(configuration: config)
+            if let url = URL(string: "https://fapi.binance.com" + pathAndQuery),
+               let (raw, response) = try? await session.data(from: url),
+               let http = response as? HTTPURLResponse, http.statusCode == 200 {
+                data = raw
+            } else {
+                data = nil
+            }
+        } else {
+            data = await EndpointManager.shared.restData(pathAndQuery)
         }
+        guard let data else { return [] }
         do {
             guard let rows = try JSONSerialization.jsonObject(with: data) as? [[Any]] else { return [] }
             return rows.compactMap { row in
@@ -669,32 +932,51 @@ extension MarketStore {
         connectPositions()
     }
 
+    /// 现货币走现货 WS、永续独有币走 fstream，两条分开订阅。
     private func connectPositions(attempt: Int = 0) {
-        positionGeneration += 1
-        let generation = positionGeneration
-        positionTask?.cancel(with: .goingAway, reason: nil)
-        positionTask = nil
-        guard !positionSymbols.isEmpty else { return }
-        let endpointName = EndpointManager.shared.wsName
-        let streams = positionSymbols.sorted()
+        connectPositionStream(perp: false, attempt: attempt)
+        connectPositionStream(perp: true, attempt: attempt)
+    }
+
+    private func connectPositionStream(perp: Bool, attempt: Int) {
+        if perp {
+            perpPositionGeneration += 1
+            perpPositionTask?.cancel(with: .goingAway, reason: nil)
+            perpPositionTask = nil
+        } else {
+            positionGeneration += 1
+            positionTask?.cancel(with: .goingAway, reason: nil)
+            positionTask = nil
+        }
+        let generation = perp ? perpPositionGeneration : positionGeneration
+        let symbols = positionSymbols.filter { isPerpOnly($0) == perp }
+        guard !symbols.isEmpty else { return }
+        let endpointName = perp ? "fstream" : EndpointManager.shared.wsName
+        let streams = symbols.sorted()
             .map { "\($0.lowercased())@aggTrade" }
             .joined(separator: "/")
-        guard let url = URL(string: EndpointManager.shared.wsBase + "/stream?streams=\(streams)") else { return }
+        let base = perp ? "wss://fstream.binance.com"
+            : EndpointManager.shared.wsBase
+        guard let url = URL(string: base + "/stream?streams=\(streams)") else { return }
         let task = URLSession.shared.webSocketTask(with: url)
-        positionTask = task
+        if perp { perpPositionTask = task } else { positionTask = task }
         task.resume()
         receivePositions(task: task, generation: generation, attempt: attempt,
-                         endpointName: endpointName)
+                         endpointName: endpointName, perp: perp)
     }
 
     private func receivePositions(task: URLSessionWebSocketTask, generation: Int,
-                                  attempt: Int, endpointName: String) {
+                                  attempt: Int, endpointName: String,
+                                  perp: Bool) {
         task.receive { [weak self] result in
             Task { @MainActor in
-                guard let self, generation == self.positionGeneration else { return }
+                guard let self else { return }
+                let current = perp ? self.perpPositionGeneration
+                    : self.positionGeneration
+                guard generation == current else { return }
                 switch result {
                 case .success(let message):
-                    if endpointName == EndpointManager.shared.wsName {
+                    if !perp, endpointName == EndpointManager.shared.wsName {
                         EndpointManager.shared.markWSSuccess()
                     }
                     var text: String? = nil
@@ -709,16 +991,18 @@ extension MarketStore {
                         self.onAggTrade?(symbol, price)
                     }
                     self.receivePositions(task: task, generation: generation, attempt: 0,
-                                          endpointName: endpointName)
+                                          endpointName: endpointName, perp: perp)
                 case .failure:
-                    if endpointName != EndpointManager.shared.wsName {
-                        self.connectPositions()
+                    if !perp, endpointName != EndpointManager.shared.wsName {
+                        self.connectPositionStream(perp: false, attempt: 0)
                         return
                     }
                     let delay = min(pow(2.0, Double(attempt)), 15)
                     try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
-                    guard generation == self.positionGeneration else { return }
-                    self.connectPositions(attempt: attempt + 1)
+                    let currentAfter = perp ? self.perpPositionGeneration
+                        : self.positionGeneration
+                    guard generation == currentAfter else { return }
+                    self.connectPositionStream(perp: perp, attempt: attempt + 1)
                 }
             }
         }
