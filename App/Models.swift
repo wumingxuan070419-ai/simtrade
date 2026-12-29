@@ -433,6 +433,20 @@ struct UserAccount: Codable, Equatable {
     var contractFrozen: Double {
         contractOrders.filter { $0.status.isOpen }.reduce(0) { $0 + $1.frozen }
     }
+    /// 全仓委托冻结（逐仓委托的保证金锁在逐仓里，不能拿来给全仓兜底）。
+    var crossContractFrozen: Double {
+        contractOrders.filter { $0.status.isOpen && $0.marginMode == .cross }
+            .reduce(0) { $0 + $1.frozen }
+    }
+    var crossConditionalFrozen: Double {
+        conditionalOrders.filter {
+            $0.status.isOpen && !$0.isClose && $0.marginMode == .cross
+        }.reduce(0) { sum, order in
+            let rate: Double = order.limitPrice != nil
+                ? contractMakerRate : contractTakerRate
+            return sum + order.margin + order.margin * order.leverage * rate
+        }
+    }
     /// 条件单开仓冻结（保证金+预扣手续费）：已从合约可用扣掉，
     /// 权益里加回一次；触发转限价委托后由 contractFrozen 接手，不重复。
     var conditionalFrozen: Double {
@@ -490,6 +504,20 @@ struct UserAccount: Codable, Equatable {
         }
         return result
     }
+    /// 全仓权益：合约可用 + 全仓冻结 + Σ(全仓保证金+浮盈)。
+    /// 逐仓保证金/浮盈锁在逐仓仓位里，不计入全仓兜底（旧口径混算会延迟全仓强平）。
+    func crossEquity(prices: [String: Double]) -> Double {
+        var total = contractCash + crossContractFrozen + crossConditionalFrozen
+        for position in contractPositions where position.marginMode == .cross {
+            let mark = prices[position.symbol] ?? position.entryPrice
+            let pnl = TradingEngine.contractPnL(isLong: position.isLong,
+                                                entryPrice: position.entryPrice,
+                                                markPrice: mark,
+                                                quantity: position.quantity)
+            total += position.margin + pnl
+        }
+        return total
+    }
     func equity(prices: [String: Double]) -> Double {
         var total = cash + frozenUSDT + contractEquity(prices: prices)
         for (symbol, holding) in holdings {
@@ -530,6 +558,11 @@ enum Fmt {
         if v >= 1_000_000 { return String(format: "%.2fM", v / 1_000_000) }
         if v >= 1_000 { return String(format: "%.2fK", v / 1_000) }
         return String(format: "%.0f", v)
+    }
+    /// 杠杆显示：整数不带小数，合并仓位的有效杠杆带一位小数。
+    static func leverage(_ v: Double) -> String {
+        if abs(v - v.rounded()) < 0.001 { return "\(Int(v.rounded()))x" }
+        return String(format: "%.1fx", v)
     }
     static func time(_ d: Date) -> String {
         let f = DateFormatter()

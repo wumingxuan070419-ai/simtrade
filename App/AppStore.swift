@@ -50,11 +50,23 @@ final class AppStore: ObservableObject {
         for name in Array(accounts.keys) where accounts[name]?.uid == nil {
             accounts[name]?.uid = String(Int.random(in: 10000000...99999999))
         }
+        // v2.2：老数据同币同向全仓重复仓位合并成一笔（加仓拉均价），逐仓不动
+        var mergedAny = false
+        for name in Array(accounts.keys) {
+            guard let account = accounts[name] else { continue }
+            let merged = TradingEngine.mergingDuplicateCrossPositions(
+                account.contractPositions)
+            if merged.count != account.contractPositions.count {
+                accounts[name]?.contractPositions = merged
+                mergedAny = true
+            }
+        }
         if let data = try? Data(contentsOf: sessionFile),
            let name = try? decoder.decode(String.self, from: data),
            accounts[name] != nil {
             currentUsername = name
         }
+        if mergedAny { save() }
     }
     func save() {
         prepareDirectory()
@@ -313,7 +325,8 @@ final class AppStore: ObservableObject {
             return asks.isEmpty ? "盘口还没加载，等行情连接" : "盘口深度不够，减小金额"
         }
         account.cash -= fill.spentOrProceeds
-        addHolding(&account, symbol: symbol, qty: fill.quantity, price: fill.avgPrice)
+        addHolding(&account, symbol: symbol, qty: fill.quantity, price: fill.avgPrice,
+                   totalCost: fill.spentOrProceeds)
         account.trades.insert(TradeRecord(symbol: symbol, side: .buy, kind: "市价",
                                           price: fill.avgPrice, quantity: fill.quantity,
                                           fee: fill.fee, total: fill.spentOrProceeds,
@@ -425,9 +438,12 @@ final class AppStore: ObservableObject {
         }
     }
 
-    private func addHolding(_ account: inout UserAccount, symbol: String, qty: Double, price: Double) {
+    private func addHolding(_ account: inout UserAccount, symbol: String, qty: Double,
+                            price: Double, totalCost spent: Double? = nil) {
         var holding = account.holdings[symbol] ?? Holding(symbol: symbol)
-        let totalCost = holding.avgCost * holding.quantity + price * qty
+        // 成本价含买入手续费：总花费摊到每币，卖出已实现盈亏才完整
+        let totalCost = holding.avgCost * holding.quantity
+            + (spent ?? price * qty)
         holding.quantity += qty
         holding.avgCost = holding.quantity > 0 ? totalCost / holding.quantity : 0
         account.holdings[symbol] = holding
@@ -483,7 +499,8 @@ final class AppStore: ObservableObject {
         if order.side == .buy {
             let fee = order.frozenUSDT * rate
             let qty = (order.frozenUSDT - fee) / fillPrice
-            addHolding(&account, symbol: order.symbol, qty: qty, price: fillPrice)
+            addHolding(&account, symbol: order.symbol, qty: qty, price: fillPrice,
+                       totalCost: order.frozenUSDT)
             account.trades.insert(TradeRecord(symbol: order.symbol, side: .buy, kind: kind,
                                               price: fillPrice, quantity: qty, fee: fee,
                                               total: order.frozenUSDT, time: time,

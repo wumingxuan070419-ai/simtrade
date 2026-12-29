@@ -183,8 +183,8 @@ struct MainTabView: View {
     }
 }
 
-/// 设计稿底栏：首页/行情/交易（中间突出圆钮）/订单/资产，
-/// 左右留边圆角液态玻璃浮动栏。
+/// v2.2 底栏：悬浮胶囊、选中项青金渐变药丸、中间交易凸起圆钮带光环，
+/// 近不透明底，内容滚到下面不糊字；五项等宽、整块可点。
 struct TidexTabBar: View {
     @Binding var tab: Int
     @Environment(\.colorScheme) private var colorScheme
@@ -198,7 +198,7 @@ struct TidexTabBar: View {
     ]
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 0) {
+        HStack(alignment: .center, spacing: 2) {
             ForEach(Array(items.enumerated()), id: \.offset) { pair in
                 if pair.offset == 2 {
                     centerButton
@@ -208,49 +208,68 @@ struct TidexTabBar: View {
                 }
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
         .background(barBackground)
-        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+        .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous)
             .stroke(LinearGradient(
-                colors: [Theme.cyan.opacity(0.40),
-                         Color.primary.opacity(0.10),
-                         Theme.gold.opacity(0.30)],
+                colors: [Theme.cyan.opacity(0.55),
+                         Color.white.opacity(0.14),
+                         Theme.gold.opacity(0.45)],
                 startPoint: .leading, endPoint: .trailing),
-                    lineWidth: 0.9)
+                    lineWidth: 1)
             .allowsHitTesting(false))
-        .shadow(color: Color.black.opacity(0.35), radius: 14, y: 4)
+        .shadow(color: Color.black.opacity(0.42), radius: 16, y: 6)
+        .shadow(color: Theme.cyan.opacity(0.14), radius: 10, y: 2)
         .padding(.horizontal, 14)
-        .padding(.top, 16)
+        .padding(.top, 18)
         .padding(.bottom, 6)
         .ignoresSafeArea(.keyboard, edges: .bottom)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: tab)
     }
 
     private var barBackground: some View {
-        // 别太透：近不透明底色，内容滚到下面不糊字
-        RoundedRectangle(cornerRadius: 28, style: .continuous)
-            .fill(colorScheme == .dark
-                  ? Color(red: 0.06, green: 0.08, blue: 0.12).opacity(0.97)
-                  : Color.white.opacity(0.97))
+        RoundedRectangle(cornerRadius: 30, style: .continuous)
+            .fill(LinearGradient(
+                colors: colorScheme == .dark
+                    ? [Color(red: 0.08, green: 0.12, blue: 0.20).opacity(0.98),
+                       Color(red: 0.04, green: 0.06, blue: 0.11).opacity(0.98)]
+                    : [Color.white.opacity(0.98),
+                       Color(red: 0.94, green: 0.97, blue: 1.0).opacity(0.98)],
+                startPoint: .top, endPoint: .bottom))
             .allowsHitTesting(false)
     }
 
     private func tabButton(index: Int, title: String, icon: String) -> some View {
-        Button {
+        let selected: Bool = tab == index
+        return Button {
             tab = index
             Haptics.tap()
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .semibold))
-                Text(title).font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
+                    .scaleEffect(selected ? 1.08 : 1.0)
+                Text(title)
+                    .font(.system(size: 10,
+                                  weight: selected ? .bold : .semibold))
             }
-            .foregroundStyle(tab == index ? Theme.cyan : Color.secondary)
+            .foregroundStyle(selected ? Color.white : Color.secondary)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-            .background(tab == index ? Theme.cyan.opacity(0.16) : Color.clear,
-                        in: Capsule())
+            .padding(.vertical, 7)
+            .background(
+                Group {
+                    if selected {
+                        Capsule().fill(LinearGradient(
+                            colors: [Theme.cyan,
+                                     Color(red: 0.12, green: 0.48, blue: 0.98)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .shadow(color: Theme.cyan.opacity(0.40),
+                                    radius: 7, y: 2)
+                    } else {
+                        Capsule().fill(Color.clear)
+                    }
+                })
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -264,23 +283,29 @@ struct TidexTabBar: View {
             VStack(spacing: 3) {
                 ZStack {
                     Circle().fill(LinearGradient(
-                        colors: [Theme.cyan,
-                                 Color(red: 0.12, green: 0.48, blue: 0.98)],
+                        colors: [Color(red: 0.16, green: 0.88, blue: 0.96),
+                                 Color(red: 0.10, green: 0.45, blue: 0.98),
+                                 Color(red: 0.42, green: 0.30, blue: 0.95)],
                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 50, height: 50)
-                        .shadow(color: Theme.cyan.opacity(0.45), radius: 10, y: 3)
-                    Circle().stroke(Color.white.opacity(0.35), lineWidth: 0.8)
-                        .frame(width: 50, height: 50)
+                        .frame(width: 54, height: 54)
+                        .shadow(color: Theme.cyan.opacity(0.55), radius: 12, y: 4)
+                    Circle().stroke(LinearGradient(
+                        colors: [Color.white.opacity(0.65),
+                                 Theme.gold.opacity(0.55)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1.2)
+                        .frame(width: 54, height: 54)
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: 21, weight: .bold))
                         .foregroundStyle(.white)
                 }
                 Text("交易")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 10,
+                                  weight: tab == 2 ? .bold : .semibold))
                     .foregroundStyle(tab == 2 ? Theme.cyan : Color.secondary)
             }
             .frame(maxWidth: .infinity)
-            .offset(y: -16)
+            .offset(y: -18)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())

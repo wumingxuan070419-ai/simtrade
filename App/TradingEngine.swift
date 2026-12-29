@@ -669,3 +669,145 @@ extension TradingEngine {
         return favorable ? refPrice * (1 + move) : max(0, refPrice * (1 - move))
     }
 }
+
+
+// MARK: - v2.2 计算审计（全仓合并 / 强平预估 / 平仓比例 / 止盈止损预计 / 现货成本）
+
+extension TradingEngine {
+    /// 平仓比例归一：nil（老数据/没设）= 100% 全部平，超出范围钳到 0~1。
+    nonisolated static func normalizedCloseFraction(_ fraction: Double?) -> Double {
+        guard let fraction else { return 1.0 }
+        return min(max(fraction, 0.0), 1.0)
+    }
+
+    /// 现货买入成本价（含买入手续费摊到每币），卖出已实现盈亏才完整。
+    nonisolated static func spotCostBasis(totalSpent: Double, quantity: Double) -> Double {
+        guard quantity > 0 else { return 0 }
+        return totalSpent / quantity
+    }
+
+    /// 两笔同币同向全仓合并成一笔：数量/保证金相加，开仓价按数量加权，
+    /// 有效杠杆 = 合并仓位价值 ÷ 合并保证金。新单设了止盈/止损/自动加仓
+    /// 就覆盖合并仓位对应侧，没设保留旧的。逐仓不走这里（逐仓分开）。
+    nonisolated static func mergedCrossPosition(existing: ContractPosition,
+                                                new: ContractPosition) -> ContractPosition {
+        var merged = existing
+        let totalQty: Double = existing.quantity + new.quantity
+        if totalQty > 0 {
+            merged.entryPrice = (existing.entryPrice * existing.quantity
+                + new.entryPrice * new.quantity) / totalQty
+        }
+        merged.quantity = totalQty
+        merged.margin = existing.margin + new.margin
+        merged.initialMargin = existing.displayMargin + new.displayMargin
+        if merged.margin > 0, totalQty > 0 {
+            merged.leverage = merged.entryPrice * totalQty / merged.margin
+        }
+        merged.fundingNet = (existing.fundingNet ?? 0) + (new.fundingNet ?? 0)
+        merged.createdAt = min(existing.createdAt, new.createdAt)
+        // 追踪极值取更有利的一边
+        let extremes = [existing.trailingExtreme, new.trailingExtreme]
+            .compactMap { $0 }.filter { $0 > 0 }
+        if !extremes.isEmpty {
+            merged.trailingExtreme = existing.isLong
+                ? extremes.max() : extremes.min()
+        }
+        if new.takeProfit != nil || new.takeProfitAmount != nil
+            || new.takeProfitPercent != nil {
+            merged.takeProfit = new.takeProfit
+            merged.takeProfitAmount = new.takeProfitAmount
+            merged.takeProfitPercent = new.takeProfitPercent
+            merged.takeProfitCloseFraction = new.takeProfitCloseFraction
+        }
+        if new.stopLoss != nil || new.stopLossAmount != nil
+            || new.stopLossPercent != nil {
+            merged.stopLoss = new.stopLoss
+            merged.stopLossAmount = new.stopLossAmount
+            merged.stopLossPercent = new.stopLossPercent
+            merged.stopLossCloseFraction = new.stopLossCloseFraction
+        }
+        if new.autoAddTriggerPrice != nil {
+            merged.autoAddTriggerPrice = new.autoAddTriggerPrice
+            merged.autoAddMargin = new.autoAddMargin
+            merged.autoAddPercent = new.autoAddPercent
+            merged.autoAddAbove = new.autoAddAbove
+        }
+        if let note = new.note, !note.isEmpty { merged.note = note }
+        return merged
+    }
+
+    /// 把一笔新仓位放进持仓列表：全仓同币同向合并加仓（拉均价），
+    /// 逐仓、或全仓反向/异币，各自独立一笔。返回合并后的仓位 id。
+    @discardableResult
+    nonisolated static func insertPosition(_ position: ContractPosition,
+                                           into positions: inout [ContractPosition]) -> UUID {
+        if position.marginMode == .cross,
+           let i = positions.firstIndex(where: {
+               $0.marginMode == .cross && $0.symbol == position.symbol
+                   && $0.isLong == position.isLong
+           }) {
+            positions[i] = mergedCrossPosition(existing: positions[i], new: position)
+            return positions[i].id
+        }
+        positions.insert(position, at: 0)
+        return position.id
+    }
+
+    /// 老数据里已有的同币同向全仓重复仓位合并成一笔（顺序保留首次出现位置）。
+    nonisolated static func mergingDuplicateCrossPositions(
+        _ positions: [ContractPosition]) -> [ContractPosition] {
+        var result: [ContractPosition] = []
+        for position in positions {
+            if position.marginMode == .cross,
+               let i = result.firstIndex(where: {
+                   $0.marginMode == .cross && $0.symbol == position.symbol
+                       && $0.isLong == position.isLong
+               }) {
+                result[i] = mergedCrossPosition(existing: result[i], new: position)
+            } else {
+                result.append(position)
+            }
+        }
+        return result
+    }
+
+    /// 开仓前预估强平价。
+    /// 逐仓：只由杠杆/方向/开仓价决定（保证金变大数量同比例变大，强平价不变）。
+    /// 全仓：整个全仓权益兜底，保证金/杠杆越大仓位越大、强平价越靠近开仓价；
+    /// equityBase = 开仓后全仓权益 − 该仓位在当前标记价的浮盈（与价格无关的部分），
+    /// otherCrossValue = 其他全仓仓位当前价值。
+    nonisolated static func estimatedOpenLiquidationPrice(
+        isLong: Bool, entryPrice: Double, margin: Double, leverage: Double,
+        marginMode: MarginMode, equityBase: Double,
+        otherCrossValue: Double) -> Double {
+        let qty: Double = contractQuantity(margin: margin, leverage: leverage,
+                                           entryPrice: entryPrice)
+        guard qty > 0, margin > 0 else { return 0 }
+        if marginMode == .isolated {
+            return isolatedLiquidationPrice(isLong: isLong, entryPrice: entryPrice,
+                                            quantity: qty, margin: margin)
+        }
+        return crossLiquidationPrice(isLong: isLong, entryPrice: entryPrice,
+                                     quantity: qty, equityBase: equityBase,
+                                     otherCrossPositionValue: otherCrossValue)
+    }
+
+    /// 止盈/止损触发预计：净盈亏（扣平仓费）、平掉部分的收益率、
+    /// 相对全部保证金的收益率。平 1% 时三者差 100 倍，界面两个都显示不误导。
+    nonisolated static func tpslEstimate(
+        isLong: Bool, entryPrice: Double, triggerPrice: Double,
+        quantity: Double, margin: Double, closeFraction: Double,
+        takerRate: Double)
+        -> (net: Double, closedROEPercent: Double, totalROEPercent: Double) {
+        let fraction: Double = normalizedCloseFraction(closeFraction)
+        let closeQty: Double = quantity * fraction
+        let pnl: Double = contractPnL(isLong: isLong, entryPrice: entryPrice,
+                                      markPrice: triggerPrice, quantity: closeQty)
+        let fee: Double = triggerPrice * closeQty * takerRate
+        let net: Double = pnl - fee
+        let closedMargin: Double = margin * fraction
+        return (net,
+                closedMargin > 0 ? net / closedMargin * 100.0 : 0,
+                margin > 0 ? net / margin * 100.0 : 0)
+    }
+}

@@ -242,7 +242,7 @@ extension AppStore {
             position.note = order.note
             position.initialMargin = order.margin
             position.trailingExtreme = price
-            account.contractPositions.insert(position, at: 0)
+            TradingEngine.insertPosition(position, into: &account.contractPositions)
             account.contractTrades.insert(TradeRecord(
                 symbol: order.symbol, side: order.isLong ? .buy : .sell,
                 kind: "条件单\(order.isLong ? "开多" : "开空") \(Int(order.leverage))x",
@@ -373,7 +373,7 @@ extension AppStore {
         newPosition.initialMargin = plan.newMargin
         newPosition.trailingExtreme = markPrice
         newPosition.note = position.note
-        account.contractPositions.insert(newPosition, at: 0)
+        TradingEngine.insertPosition(newPosition, into: &account.contractPositions)
         account.contractTrades.insert(TradeRecord(
             symbol: position.symbol, side: position.isLong ? .sell : .buy,
             kind: "反手\(position.isLong ? "开空" : "开多") \(Int(position.leverage))x",

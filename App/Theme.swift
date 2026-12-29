@@ -78,8 +78,8 @@ struct SolidCardModifier: ViewModifier {
             content
                 .background(
                     LinearGradient(
-                        colors: [Color(red: 0.05, green: 0.10, blue: 0.20),
-                                 Color(red: 0.02, green: 0.05, blue: 0.11)],
+                        colors: [Color(red: 0.07, green: 0.13, blue: 0.24),
+                                 Color(red: 0.03, green: 0.06, blue: 0.13)],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: shape)
                 .overlay(shape.stroke(
@@ -88,7 +88,7 @@ struct SolidCardModifier: ViewModifier {
                                             Color.white.opacity(0.05)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: 0.8))
-                .shadow(color: Color.black.opacity(0.35), radius: 8, y: 3)
+                .shadow(color: Color.black.opacity(0.38), radius: 10, y: 4)
         } else {
             // 浅色：白卡 + 淡蓝描边 + 柔和阴影（浅色设计稿方向）
             content
@@ -425,52 +425,64 @@ struct PercentQuickButtons: View {
 
 // MARK: - 设计稿组件（v1.7.1 UI 还原）
 
-/// TIDEX 标志（v1.8.0 与桌面图标统一）：青左金右的几何 T/盾形，
-/// 三层嵌套折线 + 两侧小三角。桌面图标由 Scripts/make_icon.py
-/// 用同一套坐标绘制，深浅主题都用青金原色。
+/// TIDEX 标志 v2.2：粗几何 T（左青右金）+ 潮汐波浪镂空 + 双星点，
+/// 与桌面图标同一套坐标，小尺寸也认得出。
 struct TidexLogoMark: View {
     var size: CGFloat = 22
     var body: some View {
         Canvas { context, canvasSize in
             let w: CGFloat = canvasSize.width
             let h: CGFloat = canvasSize.height
-            let cyan = Color(red: 0.10, green: 0.78, blue: 0.92)
-            let gold = Color(red: 0.95, green: 0.78, blue: 0.45)
+            let cyan = Color(red: 0.08, green: 0.82, blue: 0.95)
+            let cyanDeep = Color(red: 0.05, green: 0.55, blue: 0.98)
+            let gold = Color(red: 0.98, green: 0.80, blue: 0.38)
+            let goldDeep = Color(red: 0.94, green: 0.58, blue: 0.18)
             func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
                 CGPoint(x: x * w, y: y * h)
             }
-            for layer in 0..<3 {
-                let d: CGFloat = CGFloat(layer) * 0.16
-                let left: [CGPoint] = [
-                    pt(0.04 + d * 0.55, 0.38 + d * 0.25),
-                    pt(0.23 + d * 0.45, 0.10 + d * 0.62),
-                    pt(0.47 - d * 0.35, 0.10 + d * 0.62),
-                    pt(0.47 - d * 0.35, 0.96 - d * 0.95)
-                ]
-                let right: [CGPoint] = left.map { CGPoint(x: w - $0.x, y: $0.y) }
-                for (points, color) in [(left, cyan), (right, gold)] {
-                    var path = Path()
-                    path.move(to: points[0])
-                    for point in points.dropFirst() { path.addLine(to: point) }
-                    context.stroke(path, with: .color(color),
-                                   style: StrokeStyle(lineWidth: max(w * 0.052, 1.2),
-                                                      lineCap: .round,
-                                                      lineJoin: .round))
-                }
+            func poly(_ points: [CGPoint]) -> Path {
+                var path = Path()
+                path.move(to: points[0])
+                for point in points.dropFirst() { path.addLine(to: point) }
+                path.closeSubpath()
+                return path
             }
-            // 两侧小三角（设计稿标志的点缀）
-            var triL = Path()
-            triL.move(to: pt(0.17, 0.58))
-            triL.addLine(to: pt(0.17, 0.69))
-            triL.addLine(to: pt(0.26, 0.635))
-            triL.closeSubpath()
-            context.fill(triL, with: .color(cyan))
-            var triR = Path()
-            triR.move(to: pt(0.83, 0.58))
-            triR.addLine(to: pt(0.83, 0.69))
-            triR.addLine(to: pt(0.74, 0.635))
-            triR.closeSubpath()
-            context.fill(triR, with: .color(gold))
+            // T 横梁（斜切端）+ T 竖干（收尖），中线分青金
+            let shapes: [(Path, Color, Color)] = [
+                (poly([pt(0.06, 0.17), pt(0.50, 0.17), pt(0.50, 0.35),
+                       pt(0.19, 0.35), pt(0.06, 0.27)]), cyan, cyanDeep),
+                (poly([pt(0.50, 0.17), pt(0.94, 0.17), pt(0.94, 0.27),
+                       pt(0.81, 0.35), pt(0.50, 0.35)]), gold, goldDeep),
+                (poly([pt(0.50, 0.35), pt(0.50, 0.91), pt(0.38, 0.79),
+                       pt(0.38, 0.35)]), cyanDeep, cyan),
+                (poly([pt(0.50, 0.35), pt(0.62, 0.35), pt(0.62, 0.79),
+                       pt(0.50, 0.91)]), goldDeep, gold)
+            ]
+            for (path, top, bottom) in shapes {
+                context.fill(path, with: .linearGradient(
+                    Gradient(colors: [top, bottom]),
+                    startPoint: CGPoint(x: 0, y: 0),
+                    endPoint: CGPoint(x: 0, y: h)))
+            }
+            // 潮汐波浪镂空横切竖干
+            var wave = Path()
+            wave.move(to: pt(0.28, 0.67))
+            wave.addCurve(to: pt(0.50, 0.67),
+                          control1: pt(0.36, 0.57), control2: pt(0.42, 0.77))
+            wave.addCurve(to: pt(0.72, 0.67),
+                          control1: pt(0.58, 0.57), control2: pt(0.64, 0.77))
+            context.blendMode = .destinationOut
+            context.stroke(wave, with: .color(.black),
+                           style: StrokeStyle(lineWidth: max(w * 0.055, 1.1),
+                                              lineCap: .round))
+            context.blendMode = .normal
+            // 双星点
+            for (x, color) in [(CGFloat(0.15), cyan), (CGFloat(0.85), gold)] {
+                let r: CGFloat = w * 0.035
+                let diamond = poly([pt(x, 0.02), CGPoint(x: x * w + r, y: 0.075 * h),
+                                    pt(x, 0.13), CGPoint(x: x * w - r, y: 0.075 * h)])
+                context.fill(diamond, with: .color(color))
+            }
         }
         .frame(width: size, height: size)
         .allowsHitTesting(false)
@@ -485,9 +497,11 @@ struct TidexWordmark: View {
         HStack(spacing: 7) {
             TidexLogoMark(size: markSize)
             Text("TIDEX")
-                .font(.system(size: fontSize, weight: .bold))
-                .tracking(1.2)
-                .foregroundStyle(.primary)
+                .font(.system(size: fontSize, weight: .heavy))
+                .tracking(1.6)
+                .foregroundStyle(LinearGradient(
+                    colors: [Color.primary, Theme.cyan],
+                    startPoint: .leading, endPoint: .trailing))
         }
     }
 }

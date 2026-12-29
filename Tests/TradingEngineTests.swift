@@ -844,3 +844,215 @@ final class V20Tests: XCTestCase {
         XCTAssertTrue(account.contractPositions.isEmpty)
     }
 }
+
+// MARK: v2.2 计算大改（可开 USDT / 强平预估 / 平仓默认 / 全仓合并 / 审计）
+
+final class V22CalcTests: XCTestCase {
+    func testLeverage10AndOpenValueUSDT() {
+        // 10x：保证金 600、价 1500，可开价值 6000 USDT，数量 4
+        XCTAssertEqual(TradingEngine.positionValue(margin: 600, leverage: 10),
+                       6000, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.contractQuantity(
+            margin: 600, leverage: 10, entryPrice: 1500), 4, accuracy: 0.000001)
+        // 多单涨 10% 赚 600（收益率 100%），空单亏 600
+        XCTAssertEqual(TradingEngine.contractPnL(
+            isLong: true, entryPrice: 1500, markPrice: 1650, quantity: 4),
+            600, accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.contractPnL(
+            isLong: false, entryPrice: 1500, markPrice: 1650, quantity: 4),
+            -600, accuracy: 0.000001)
+    }
+
+    func testIsolatedLiqOnlyLeverageCrossLiqMovesWithMargin() {
+        // 逐仓：保证金 700 和 5900 同为 50x 空单，强平价相同（只看杠杆）
+        let isoSmall: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: false, entryPrice: 1546, margin: 700, leverage: 50,
+            marginMode: .isolated, equityBase: 700, otherCrossValue: 0)
+        let isoBig: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: false, entryPrice: 1546, margin: 5900, leverage: 50,
+            marginMode: .isolated, equityBase: 5900, otherCrossValue: 0)
+        XCTAssertEqual(isoSmall, isoBig, accuracy: 0.000001)
+        // 全仓：账户权益 10000 兜底，仓位越大强平价越靠近开仓价（空单越低）
+        let crossSmall: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: false, entryPrice: 1546, margin: 700, leverage: 50,
+            marginMode: .cross, equityBase: 10000, otherCrossValue: 0)
+        let crossBig: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: false, entryPrice: 1546, margin: 5900, leverage: 50,
+            marginMode: .cross, equityBase: 10000, otherCrossValue: 0)
+        XCTAssertGreaterThan(crossSmall, crossBig)
+        XCTAssertGreaterThan(crossBig, 1546)
+        // 手算 crossBig：qty=5900*50/1546，(1546*qty+10000)/(qty*1.004)
+        let qty: Double = 5900.0 * 50.0 / 1546.0
+        let expected: Double = (1546.0 * qty + 10000.0) / (qty * 1.004)
+        XCTAssertEqual(crossBig, expected, accuracy: 0.000001)
+        // 全仓多单同理：仓位越大强平价越高（越靠近开仓价）
+        let crossLongSmall: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: true, entryPrice: 1546, margin: 700, leverage: 50,
+            marginMode: .cross, equityBase: 10000, otherCrossValue: 0)
+        let crossLongBig: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: true, entryPrice: 1546, margin: 5900, leverage: 50,
+            marginMode: .cross, equityBase: 10000, otherCrossValue: 0)
+        XCTAssertLessThan(crossLongSmall, crossLongBig)
+        XCTAssertLessThan(crossLongBig, 1546)
+        // 杠杆越大逐仓强平越近：1x 多单强平 0，100x 贴近开仓价
+        let lev1: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: true, entryPrice: 100, margin: 1000, leverage: 1,
+            marginMode: .isolated, equityBase: 1000, otherCrossValue: 0)
+        let lev100: Double = TradingEngine.estimatedOpenLiquidationPrice(
+            isLong: true, entryPrice: 100, margin: 1000, leverage: 100,
+            marginMode: .isolated, equityBase: 1000, otherCrossValue: 0)
+        XCTAssertEqual(lev1, 0, accuracy: 0.000001)
+        XCTAssertGreaterThan(lev100, 99)
+    }
+
+    func testCloseFractionDefault100AndTPSLEstimate() {
+        XCTAssertEqual(TradingEngine.normalizedCloseFraction(nil), 1,
+                       accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.normalizedCloseFraction(0.25), 0.25,
+                       accuracy: 0.000001)
+        XCTAssertEqual(TradingEngine.normalizedCloseFraction(2), 1,
+                       accuracy: 0.000001)
+        // 真机数：保证金 10000、50x、价 1544.09，止盈 500% 价 1699.48，
+        // 平 1% 只赚约 500（占全部保证金约 5%），平 100% 赚约 50000
+        let qty: Double = TradingEngine.contractQuantity(
+            margin: 10000, leverage: 50, entryPrice: 1544.09)
+        let one = TradingEngine.tpslEstimate(
+            isLong: true, entryPrice: 1544.09, triggerPrice: 1699.48,
+            quantity: qty, margin: 10000, closeFraction: 0.01,
+            takerRate: 0.0005)
+        XCTAssertEqual(one.net, 500, accuracy: 5)
+        XCTAssertEqual(one.totalROEPercent, 5, accuracy: 0.1)
+        XCTAssertEqual(one.closedROEPercent, 500, accuracy: 5)
+        let all = TradingEngine.tpslEstimate(
+            isLong: true, entryPrice: 1544.09, triggerPrice: 1699.48,
+            quantity: qty, margin: 10000, closeFraction: nil,
+            takerRate: 0.0005)
+        XCTAssertEqual(all.net, 50000, accuracy: 500)
+        XCTAssertEqual(all.totalROEPercent, 500, accuracy: 5)
+    }
+
+    func testCrossSameSymbolSameDirectionMergesIsolatedSeparate() {
+        var positions: [ContractPosition] = []
+        // 第一笔全仓 BTC 多 50x：保证金 7600.29、量 7.8188、开仓 48602.41
+        var first = ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 50, marginMode: .cross,
+            margin: 7600.29, quantity: 7.8188, entryPrice: 48602.41)
+        first.initialMargin = 7600.29
+        first.fundingNet = -10
+        TradingEngine.insertPosition(first, into: &positions)
+        // 第二笔同币同向全仓：保证金 2033.08、量 2.0924、开仓 48582.06
+        var second = ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 50, marginMode: .cross,
+            margin: 2033.08, quantity: 2.0924, entryPrice: 48582.06)
+        second.initialMargin = 2033.08
+        second.fundingNet = 3
+        TradingEngine.insertPosition(second, into: &positions)
+        XCTAssertEqual(positions.count, 1)
+        let merged = positions[0]
+        XCTAssertEqual(merged.quantity, 9.9112, accuracy: 0.000001)
+        XCTAssertEqual(merged.margin, 9633.37, accuracy: 0.000001)
+        XCTAssertEqual(merged.displayMargin, 9633.37, accuracy: 0.000001)
+        let expectedEntry: Double =
+            (48602.41 * 7.8188 + 48582.06 * 2.0924) / 9.9112
+        XCTAssertEqual(merged.entryPrice, expectedEntry, accuracy: 0.000001)
+        XCTAssertEqual(merged.fundingNet ?? 0, -7, accuracy: 0.000001)
+        XCTAssertEqual(merged.leverage, 50, accuracy: 0.01)
+        // 逐仓同币同向分开两笔
+        TradingEngine.insertPosition(ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 50,
+            marginMode: .isolated, margin: 100, quantity: 0.1,
+            entryPrice: 48566), into: &positions)
+        TradingEngine.insertPosition(ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 50,
+            marginMode: .isolated, margin: 100, quantity: 0.1,
+            entryPrice: 48566), into: &positions)
+        XCTAssertEqual(positions.count, 3)
+        // 全仓反向不合并
+        TradingEngine.insertPosition(ContractPosition(
+            symbol: "BTCUSDT", isLong: false, leverage: 50,
+            marginMode: .cross, margin: 100, quantity: 0.1,
+            entryPrice: 48566), into: &positions)
+        XCTAssertEqual(positions.count, 4)
+        // 老数据重复全仓合并，逐仓不动
+        let deduped = TradingEngine.mergingDuplicateCrossPositions(
+            [first, second, positions[1]])
+        XCTAssertEqual(deduped.count, 2)
+        XCTAssertEqual(deduped[0].quantity, 9.9112, accuracy: 0.000001)
+    }
+
+    func testCrossEquityExcludesIsolated() {
+        var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
+        account.contractCash = 1000
+        account.contractPositions = [
+            ContractPosition(symbol: "BTCUSDT", isLong: true, leverage: 10,
+                             marginMode: .cross, margin: 1000,
+                             quantity: 100, entryPrice: 100),
+            ContractPosition(symbol: "ETHUSDT", isLong: true, leverage: 10,
+                             marginMode: .isolated, margin: 5000,
+                             quantity: 100, entryPrice: 100)
+        ]
+        // 全仓权益 = 可用1000 + 全仓保证金1000 + 全仓浮盈1000，不含逐仓
+        XCTAssertEqual(account.crossEquity(
+            prices: ["BTCUSDT": 110, "ETHUSDT": 110]), 3000, accuracy: 0.001)
+        // 合约总权益含逐仓：3000 + 5000 + 1000
+        XCTAssertEqual(account.contractEquity(
+            prices: ["BTCUSDT": 110, "ETHUSDT": 110]), 9000, accuracy: 0.001)
+    }
+
+    @MainActor func testCrossSettlementNegativeOffsetsAndFundingScales() {
+        let store = AppStore()
+        var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
+        account.notifyTrade = false
+        account.contractCash = 0
+        var loser = ContractPosition(
+            symbol: "BTCUSDT", isLong: true, leverage: 10, marginMode: .cross,
+            margin: 1000, quantity: 100, entryPrice: 100)
+        loser.initialMargin = 1000
+        loser.fundingNet = -40
+        let winner = ContractPosition(
+            symbol: "ETHUSDT", isLong: true, leverage: 10, marginMode: .cross,
+            margin: 1000, quantity: 100, entryPrice: 100)
+        account.contractPositions = [loser, winner]
+        // 先部分平 loser 50% @90：剩余资金费只留一半，不重复计
+        store.closePositionInAccount(&account, id: loser.id, fraction: 0.5,
+                                     price: 90, reason: "手动平仓", at: Date())
+        let remaining = account.contractPositions.first(where: { $0.id == loser.id })
+        XCTAssertEqual(remaining?.fundingNet ?? 0, -20, accuracy: 0.000001)
+        XCTAssertEqual(account.closedPositions.first?.fundingNet ?? 0, -20,
+                       accuracy: 0.000001)
+        // 全平 loser 剩余 @80（亏超保证金）+ winner @105：
+        // 结算不能逐笔钳 0 造钱，总入账 = 两笔保证金+盈亏-手续费
+        let cashBefore: Double = account.contractCash
+        store.closePositionInAccount(&account, id: loser.id, fraction: 1,
+                                     price: 80, reason: "全仓强平", at: Date())
+        store.closePositionInAccount(&account, id: winner.id, fraction: 1,
+                                     price: 105, reason: "全仓强平", at: Date())
+        // loser剩余: 保证金500 + (80-100)*50 - 费80*50*0.05% = -502
+        // winner: 1000 + 500 - 费105*100*0.05% = 1494.75
+        XCTAssertEqual(account.contractCash - cashBefore, 992.75,
+                       accuracy: 0.000001)
+        XCTAssertTrue(account.contractPositions.isEmpty)
+    }
+
+    func testSpotCostBasisIncludesBuyFee() {
+        // 花 1000（含费 1）买到 9.99 个，成本价 = 1000/9.99
+        let basis: Double = TradingEngine.spotCostBasis(
+            totalSpent: 1000, quantity: 9.99)
+        XCTAssertEqual(basis, 1000.0 / 9.99, accuracy: 0.000001)
+        // 按 100 全卖：已实现 = (100-成本价)*9.99 - 卖费0.999 = -1.999（两边费）
+        let realized: Double = (100 - basis) * 9.99 - 0.999
+        XCTAssertEqual(realized, -1.999, accuracy: 0.000001)
+    }
+
+    func testFundingAndFeeAtLeverages() {
+        // 1/10/50/100x 保证金 1000、价 100：开仓费 = 仓位价值*0.05%
+        for (lev, fee) in [(1.0, 0.5), (10.0, 5.0), (50.0, 25.0), (100.0, 50.0)] {
+            XCTAssertEqual(TradingEngine.contractFee(margin: 1000, leverage: lev),
+                           fee, accuracy: 0.000001)
+        }
+        // 资金费按仓位价值：50x 仓位价值 50000，费率 0.01% 多单付 5
+        XCTAssertEqual(TradingEngine.fundingAmount(
+            isLong: true, quantity: 500, markPrice: 100, rate: 0.0001),
+            -5, accuracy: 0.000001)
+    }
+}

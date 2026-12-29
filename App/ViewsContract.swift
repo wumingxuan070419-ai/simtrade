@@ -342,8 +342,10 @@ struct ContractOrderPanel: View {
         TradingEngine.contractQuantity(margin: margin, leverage: leverage, entryPrice: refPrice)
     }
     private var estLiq: Double {
-        TradingEngine.isolatedLiquidationPrice(isLong: isLong, entryPrice: refPrice,
-                                               quantity: openQty, margin: margin)
+        appStore.estimatedOpenLiquidationPrice(
+            symbol: symbol, isLong: isLong, leverage: leverage,
+            marginMode: marginMode, margin: margin, entryPrice: refPrice,
+            prices: futures.mergedPrices(spot: market.prices))
     }
     private var fee: Double {
         margin * leverage * (isLimit ? (account?.contractMakerRate ?? 0.0002)
@@ -389,8 +391,13 @@ struct ContractOrderPanel: View {
                                 disabled: contractAvailable <= 0) {
                 applyMarginPercent()
             }
-            infoLine("可开", "\(Fmt.qty(openQty)) \(ticker?.base ?? "")")
+            infoLine("可开", "\(Fmt.money(margin * leverage)) USDT")
             infoLine("强平价(预估)", margin > 0 ? Fmt.price(estLiq) : "--")
+            Text(marginMode == .cross
+                 ? "全仓强平看全仓权益和仓位大小：保证金/杠杆越大，强平价越靠近开仓价"
+                 : "逐仓强平只看杠杆：保证金变大数量同比例变大，强平价不变")
+                .font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             infoLine("标记价", Fmt.price(markPrice))
             if let markInfo {
                 infoLine("资金费率",
@@ -414,6 +421,11 @@ struct ContractOrderPanel: View {
             .buttonStyle(PressableButtonStyle())
             Button {
                 showTPSL.toggle()
+                if showTPSL {
+                    // 平仓数量默认 100% 全部平，不沿用上次的 1%/25%
+                    tpClosePercent = 100
+                    slClosePercent = 100
+                }
                 Haptics.tap()
             } label: {
                 HStack(spacing: 6) {
@@ -592,21 +604,17 @@ struct ContractOrderPanel: View {
         let accent: Color = isTP ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp)
         if let trigger: Double = Double(text), trigger > 0, refPrice > 0 {
             let closePercent: Double = isTP ? tpClosePercent : slClosePercent
-            let fraction: Double = closePercent / 100.0
-            let qty: Double = openQty * fraction
-            let pnl: Double = TradingEngine.contractPnL(
-                isLong: isLong, entryPrice: refPrice,
-                markPrice: trigger, quantity: qty)
-            let fee: Double = trigger * qty
-                * (account?.contractTakerRate ?? 0.0005)
-            let net: Double = pnl - fee
-            let marginPart: Double = margin * fraction
-            let roe: Double = marginPart > 0
-                ? net / marginPart * 100.0
+            let estimate = TradingEngine.tpslEstimate(
+                isLong: isLong, entryPrice: refPrice, triggerPrice: trigger,
+                quantity: openQty, margin: margin,
+                closeFraction: closePercent / 100.0,
+                takerRate: account?.contractTakerRate ?? 0.0005)
+            let net: Double = estimate.net
+            let roe: Double = margin > 0 ? estimate.closedROEPercent
                 : (isLong == isTP ? 1.0 : -1.0)
                     * abs(trigger - refPrice) / refPrice * leverage * 100.0
             Text(margin > 0
-                 ? "触发预计\(net >= 0 ? "赚" : "亏") \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net))) USDT（\(roe >= 0 ? "+" : "-")\(String(format: "%.2f", abs(roe)))%，平 \(Int(closePercent))%，已扣平仓手续费）"
+                 ? "触发预计\(net >= 0 ? "赚" : "亏") \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net))) USDT（平 \(Int(closePercent))%，这部分收益率 \(estimate.closedROEPercent >= 0 ? "+" : "-")\(String(format: "%.2f", abs(estimate.closedROEPercent)))%，占全部保证金 \(estimate.totalROEPercent >= 0 ? "+" : "-")\(String(format: "%.2f", abs(estimate.totalROEPercent)))%，已扣平仓手续费）"
                  : "触发预计收益率 \(roe >= 0 ? "+" : "-")\(String(format: "%.2f", abs(roe)))%（填保证金显示赚亏 U）")
                 .font(.caption2.bold()).foregroundStyle(accent)
                 .fixedSize(horizontal: false, vertical: true)
@@ -906,7 +914,7 @@ struct PositionCardView: View {
     private var riskInfo: (maintenance: Double, risk: Double, marginRate: Double) {
         let balance: Double
         if live.marginMode == .cross, let account = appStore.current {
-            balance = account.contractEquity(
+            balance = account.crossEquity(
                 prices: futures.mergedPrices(spot: market.prices))
         } else {
             balance = live.margin + pnl
@@ -965,7 +973,7 @@ struct PositionCardView: View {
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(sideColor.opacity(0.18), in: Capsule())
                     .foregroundStyle(sideColor)
-                Text("\(Int(live.leverage))x · \(live.marginMode == .isolated ? "逐仓" : "全仓")")
+                Text("\(Fmt.leverage(live.leverage)) · \(live.marginMode == .isolated ? "逐仓" : "全仓")")
                     .font(UI.small).foregroundStyle(.secondary).noWrap()
                 Spacer()
                 VStack(alignment: .trailing, spacing: 1) {
@@ -1022,7 +1030,7 @@ struct PositionCardView: View {
                 }
                 if live.marginMode == .cross, let account = appStore.current {
                     HStack(spacing: 8) {
-                        cell("全仓权益", Fmt.money(account.contractEquity(
+                        cell("全仓权益", Fmt.money(account.crossEquity(
                             prices: futures.mergedPrices(spot: market.prices))))
                         cell("合约可用", Fmt.money(account.contractCash))
                         cell("浮动盈亏", Fmt.money(pnl))
@@ -1732,7 +1740,7 @@ struct TPSLSheet: View {
                 Text(position.isLong ? "多" : "空").font(UI.smallBold)
                     .foregroundStyle(position.isLong
                                      ? Theme.up(redUp: redUp) : Theme.down(redUp: redUp))
-                Text("\(Int(position.leverage))x").font(UI.small)
+                Text(Fmt.leverage(position.leverage)).font(UI.small)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button { dismiss() } label: {
@@ -1829,17 +1837,14 @@ struct TPSLSheet: View {
             return "填触发价或拖滑块，这里显示预计盈亏"
         }
         let closePercent: Double = isTP ? tpClosePercent : slClosePercent
-        let fraction: Double = closePercent / 100.0
-        let qty: Double = live.quantity * fraction
-        let pnl: Double = TradingEngine.contractPnL(
+        let estimate = TradingEngine.tpslEstimate(
             isLong: live.isLong, entryPrice: live.entryPrice,
-            markPrice: trigger, quantity: qty)
-        let fee: Double = trigger * qty * (appStore.current?.contractTakerRate ?? 0.0005)
-        let net: Double = pnl - fee
+            triggerPrice: trigger, quantity: live.quantity,
+            margin: live.margin, closeFraction: closePercent / 100.0,
+            takerRate: appStore.current?.contractTakerRate ?? 0.0005)
+        let net: Double = estimate.net
         let word: String = net >= 0 ? "盈利" : "亏损"
-        let marginPart: Double = live.margin * fraction
-        let roe: Double = marginPart > 0 ? net / marginPart * 100.0 : 0
-        return "触发预计\(word) \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net))) USDT（\(roe >= 0 ? "+" : "-")\(String(format: "%.2f", abs(roe)))%，平 \(Int(closePercent))%，已扣平仓手续费）"
+        return "触发预计\(word) \(net >= 0 ? "+" : "-")\(Fmt.money(abs(net))) USDT（平 \(Int(closePercent))%，这部分收益率 \(estimate.closedROEPercent >= 0 ? "+" : "-")\(String(format: "%.2f", abs(estimate.closedROEPercent)))%，占全部保证金 \(estimate.totalROEPercent >= 0 ? "+" : "-")\(String(format: "%.2f", abs(estimate.totalROEPercent)))%，已扣平仓手续费）"
     }
 
     /// 单侧平仓数量：止盈、止损各一份，改一边不影响另一边。
