@@ -9,6 +9,9 @@ struct CoinInfo: Codable, Equatable {
     var circulatingSupply: Double?
     var totalSupply: Double?
     var homepage: String?
+    var descriptionTranslated: Bool? = nil // true=无官方中文版，机器翻译兜底
+    var descriptionNeedsTranslation: Bool? = nil // 仅解析时用，缓存前清掉
+    var iconURL: String? = nil // 详情接口带回的头像，缓存前清掉
 }
 
 private struct CoinCache: Codable {
@@ -37,6 +40,7 @@ final class CoinInfoStore: ObservableObject {
     private var infoRequested: Set<String> = []
     private var coverageRequested: Set<String> = []
     private var started = false
+    private var urgentPending = 0 // 正在看的币插队中：全市场后台补缺全部让路
 
     private var directory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -80,6 +84,7 @@ final class CoinInfoStore: ObservableObject {
         infos = [:]
         infoRequested = []
         coverageRequested = []
+        urgentPending = 0
         try? FileManager.default.removeItem(at: cacheFile)
         URLCache.shared.removeAllCachedResponses()
         started = false
@@ -140,12 +145,12 @@ final class CoinInfoStore: ObservableObject {
     /// markets 前 2000 里没有的币（永续独有小币等），用 search 找：
     /// 代码完全匹配里市值排名最高的那个，填 id/图标/英文名。
     @discardableResult
-    private func searchCoin(base: String) async -> Bool {
+    private func searchCoin(base: String, urgent: Bool = false) async -> Bool {
         let query = base.addingPercentEncoding(
             withAllowedCharacters: .urlQueryAllowed) ?? base
         guard let url = URL(string:
             "https://api.coingecko.com/api/v3/search?query=\(query)"),
-              let data = await fetchQueued(url),
+              let data = await fetchQueued(url, urgent: urgent),
               let root = try? JSONSerialization.jsonObject(with: data)
                 as? [String: Any],
               let coins = root["coins"] as? [[String: Any]] else { return false }
@@ -172,42 +177,139 @@ final class CoinInfoStore: ObservableObject {
         return true
     }
 
-    /// 打开详情时取简介（有缓存直接用）。
+    /// 打开详情时取简介：当前币插队，不排在全市场补缺后面。
+    /// 简介只要中文：官方中文版优先，没有就翻译英文版并标明，
+    /// 翻译失败宁可显示暂无，也不显示英文。
     func requestInfo(symbol: String) {
         let base = Self.lookupBase(of: symbol)
-        if infos[base] != nil || infoRequested.contains(base) { return }
+        if let cached = infos[base],
+           Self.isChineseOnly(cached.description) { return }
+        if infoRequested.contains(base) { return }
         infoRequested.insert(base)
         loadingInfo.insert(base)
-        enqueue { [weak self] in
+        urgentPending += 1 // 同步占位，后台请求立刻让路
+        Task { @MainActor [weak self] in
             guard let self else { return }
-            // id 还没匹配到时，先等 markets 翻页补齐再试
-            if self.cache.ids[base] == nil && !self.cache.marketsComplete {
-                await self.fetchMarketsPages()
-            }
-            if self.cache.ids[base] == nil {
-                await self.searchCoin(base: base)
-            }
-            guard let id = self.cache.ids[base] else {
-                self.loadingInfo.remove(base)
-                self.infoRequested.remove(base) // 没找到允许下次重试
-                return
-            }
-            let urlString = "https://api.coingecko.com/api/v3/coins/\(id)?localization=true"
-            guard let url = URL(string: urlString),
-                  let data = await self.fetchQueued(url),
-                  let info = Self.parseCoin(data: data, fallbackID: id) else {
-                self.loadingInfo.remove(base)
-                self.infoRequested.remove(base) // 失败允许下次重试
-                return
-            }
-            self.cache.infos[base] = info
-            self.infos[base] = info
-            if self.cache.names == nil { self.cache.names = [:] }
-            self.cache.names?[base] = info.name
-            self.names[base] = info.name
-            self.loadingInfo.remove(base)
-            self.saveCache()
+            await self.loadInfoUrgent(base: base)
+            self.urgentPending = max(0, self.urgentPending - 1)
         }
+    }
+
+    private func loadInfoUrgent(base: String) async {
+        // 头像/名字/id 缺哪个先补哪个：直接 search 当前币，
+        // 不等 markets 八页翻完、不等全市场逐个补缺。
+        if cache.ids[base] == nil || icons[base] == nil || names[base] == nil {
+            await searchCoin(base: base, urgent: true)
+        }
+        guard let id = cache.ids[base] else {
+            loadingInfo.remove(base)
+            infoRequested.remove(base)
+            return
+        }
+        let urlString = "https://api.coingecko.com/api/v3/coins/\(id)?localization=true&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false"
+        guard let url = URL(string: urlString),
+              let data = await fetchQueued(url, urgent: true),
+              var info = Self.parseCoin(data: data, fallbackID: id) else {
+            loadingInfo.remove(base)
+            infoRequested.remove(base)
+            return
+        }
+        if info.descriptionNeedsTranslation == true {
+            if let translated = await Self.translateToChinese(info.description) {
+                info.description = translated
+                info.descriptionTranslated = true
+            } else {
+                info.description = "" // 翻译失败不留英文，下次打开重试
+                info.descriptionTranslated = nil
+            }
+        }
+        info.descriptionNeedsTranslation = nil
+        if let icon = info.iconURL, !icon.isEmpty, icons[base] == nil {
+            cache.icons[base] = icon
+            icons[base] = icon
+        }
+        info.iconURL = nil
+        cache.infos[base] = info
+        infos[base] = info
+        if cache.names == nil { cache.names = [:] }
+        cache.names?[base] = info.name
+        names[base] = info.name
+        loadingInfo.remove(base)
+        if info.description.isEmpty { infoRequested.remove(base) }
+        saveCache()
+    }
+
+    /// 简介是否已是纯中文（有汉字、没有英文字母）。
+    nonisolated static func isChineseOnly(_ text: String) -> Bool {
+        var hasHan = false
+        for scalar in text.unicodeScalars {
+            if (0x4E00...0x9FFF).contains(scalar.value) { hasHan = true }
+            if (65...90).contains(scalar.value)
+                || (97...122).contains(scalar.value) { return false }
+        }
+        return hasHan
+    }
+
+    /// 去掉链接和残留英文字母，保证简介里一个英文不留。
+    nonisolated static func chineseOnly(_ text: String) -> String {
+        var cleaned = text
+        for pattern in ["https?://\\S+", "www\\.\\S+", "\\S+@\\S+"] {
+            cleaned = cleaned.replacingOccurrences(
+                of: pattern, with: "", options: .regularExpression)
+        }
+        cleaned = cleaned.replacingOccurrences(
+            of: "[A-Za-z]+", with: "", options: .regularExpression)
+        cleaned = cleaned.replacingOccurrences(
+            of: "[ \\t]{2,}", with: " ", options: .regularExpression)
+        cleaned = cleaned.replacingOccurrences(
+            of: "\\s+([，。；：、！？）])", with: "$1",
+            options: .regularExpression)
+        cleaned = cleaned.replacingOccurrences(
+            of: "([（])\\s+", with: "$1", options: .regularExpression)
+        return cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 无官方中文版时翻译英文简介（免 Key 翻译接口，分句分段）。
+    /// 任一段失败或结果不是中文就整体放弃，绝不回退显示英文。
+    nonisolated static func translateToChinese(_ english: String) async -> String? {
+        let source = english.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !source.isEmpty else { return nil }
+        var chunks: [String] = []
+        var current = ""
+        for sentence in source.split(separator: ".", omittingEmptySubsequences: false) {
+            let piece = String(sentence)
+            if current.count + piece.count > 420, !current.isEmpty {
+                chunks.append(current)
+                current = piece
+            } else {
+                current += (current.isEmpty ? "" : ".") + piece
+            }
+        }
+        if !current.isEmpty { chunks.append(current) }
+        var parts: [String] = []
+        for chunk in chunks.prefix(8) {
+            var components = URLComponents(
+                string: "https://api.mymemory.translated.net/get")
+            components?.queryItems = [
+                URLQueryItem(name: "q", value: chunk),
+                URLQueryItem(name: "langpair", value: "en|zh-CN"),
+            ]
+            guard let url = components?.url else { return nil }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let root = try? JSONSerialization.jsonObject(with: data)
+                    as? [String: Any],
+                  let responseData = root["responseData"] as? [String: Any],
+                  let translated = responseData["translatedText"] as? String,
+                  !translated.uppercased().contains("MYMEMORY WARNING"),
+                  !translated.uppercased().contains("QUERY LENGTH LIMIT")
+            else { return nil }
+            parts.append(translated)
+        }
+        let result = chineseOnly(parts.joined(separator: ""))
+        return isChineseOnly(result) ? result : nil
     }
 
     // MARK: - 串行队列 + 限流
@@ -221,13 +323,25 @@ final class CoinInfoStore: ObservableObject {
     }
 
     /// 真正发请求：保证与上次请求间隔 >= 12 秒；429 延后 60 秒重试（最多 3 次）。
-    private func fetchQueued(_ url: URL) async -> Data? {
+    private func fetchQueued(_ url: URL, urgent: Bool = false) async -> Data? {
         for attempt in 0..<3 {
-            if let last = lastRequestAt {
-                let wait = 12 - Date().timeIntervalSince(last)
-                if wait > 0 {
-                    try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            // 当前币插队：后台请求等它取完简介/头像/名字再继续，
+            // 只等限流间隔，不排全市场补缺的队。
+            while true {
+                if !urgent && urgentPending > 0 {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    continue
                 }
+                if let last = lastRequestAt {
+                    let wait = 12 - Date().timeIntervalSince(last)
+                    if wait > 0 {
+                        let nap = urgent ? wait : min(wait, 0.5)
+                        try? await Task.sleep(
+                            nanoseconds: UInt64(nap * 1_000_000_000))
+                        continue
+                    }
+                }
+                break
             }
             lastRequestAt = Date()
             var request = URLRequest(url: url)
@@ -296,14 +410,22 @@ final class CoinInfoStore: ObservableObject {
         }
     }
 
-    private static func parseCoin(data: Data, fallbackID: String) -> CoinInfo? {
+    nonisolated static func parseCoin(data: Data, fallbackID: String) -> CoinInfo? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let name = root["name"] as? String ?? fallbackID
         var description = ""
+        var needsTranslation = false
         if let desc = root["description"] as? [String: Any] {
-            let zh = (desc["zh"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            let en = (desc["en"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            description = stripHTML(zh.isEmpty ? en : zh)
+            let zh = stripHTML((desc["zh"] as? String ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines))
+            let en = stripHTML((desc["en"] as? String ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines))
+            if isChineseOnly(zh) || zh.contains(where: { $0.isLetter }) && !chineseOnly(zh).isEmpty {
+                description = chineseOnly(zh) // 官方中文版，残留英文清掉
+            } else if !en.isEmpty {
+                description = en
+                needsTranslation = true
+            }
         }
         var marketCap: Double? = nil
         var circulating: Double? = nil
@@ -320,16 +442,25 @@ final class CoinInfoStore: ObservableObject {
            let pages = links["homepage"] as? [String] {
             homepage = pages.first { !$0.isEmpty }
         }
+        var icon: String? = nil
+        if let image = root["image"] as? [String: Any] {
+            icon = (image["large"] as? String)
+                ?? (image["small"] as? String)
+                ?? (image["thumb"] as? String)
+        }
         return CoinInfo(id: root["id"] as? String ?? fallbackID,
                         name: name,
                         description: description,
                         marketCap: marketCap,
                         circulatingSupply: circulating,
                         totalSupply: total,
-                        homepage: homepage)
+                        homepage: homepage,
+                        descriptionTranslated: nil,
+                        descriptionNeedsTranslation: needsTranslation,
+                        iconURL: icon)
     }
 
-    private static func stripHTML(_ text: String) -> String {
+    nonisolated private static func stripHTML(_ text: String) -> String {
         var result = ""
         var inTag = false
         for ch in text {
@@ -352,7 +483,15 @@ final class CoinInfoStore: ObservableObject {
             cache = decoded
             icons = decoded.icons
             names = decoded.names ?? [:]
-            infos = decoded.infos
+            // 老缓存英文简介不许再显示：清掉描述，打开时重新取中文版
+            for (base, info) in cache.infos
+            where !info.description.isEmpty
+                && !Self.isChineseOnly(info.description) {
+                let cleaned = Self.chineseOnly(info.description)
+                cache.infos[base]?.description =
+                    Self.isChineseOnly(cleaned) ? cleaned : ""
+            }
+            infos = cache.infos
         }
     }
 

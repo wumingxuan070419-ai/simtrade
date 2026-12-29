@@ -662,7 +662,13 @@ struct CoinIntroView: View {
                 Spacer()
             }
             if let info {
-                Text(info.description.isEmpty ? "暂无" : info.description)
+                if info.descriptionTranslated == true
+                    && !info.description.isEmpty {
+                    Text("中文翻译")
+                        .font(.caption.bold()).foregroundStyle(.cyan)
+                }
+                Text(info.description.isEmpty
+                     ? "暂无中文简介" : info.description)
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                 Divider()
@@ -683,7 +689,7 @@ struct CoinIntroView: View {
             } else if coinInfo.loadingInfo.contains(base) {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("正在从 CoinGecko 取简介（限流排队中）…")
+                    Text("正在优先取这个币的中文简介…")
                         .font(UI.body).foregroundStyle(.secondary)
                 }
             } else {
@@ -756,7 +762,7 @@ struct CoinIntroView: View {
                     .padding(.horizontal, 8).padding(.vertical, 6)
                     .contentShape(Rectangle())
             }
-            Text("数据来自 CoinGecko")
+            Text("简介数据来自公开行情数据")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(12)

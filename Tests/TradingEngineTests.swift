@@ -806,6 +806,29 @@ final class V20Tests: XCTestCase {
         XCTAssertEqual(CoinInfoStore.lookupBase(of: "BTWUSDT"), "BTW")
         XCTAssertEqual(CoinAlias.displayName("1000PEPEUSDT", custom: [:]), "佩佩")
     }
+
+    func testCoinIntroChineseOnly() {
+        // 官方中文版优先，残留英文和链接清掉，一个英文不留
+        let zhJSON = """
+        {"id":"home","name":"HOME","description":{"zh":"HOME 是去中心化平台，官网 https://example.com 了解更多。","en":"English text."},"image":{"large":"https://img.example/home.png"}}
+        """
+        let zhInfo = CoinInfoStore.parseCoin(
+            data: Data(zhJSON.utf8), fallbackID: "home")
+        XCTAssertNotNil(zhInfo)
+        XCTAssertTrue(CoinInfoStore.isChineseOnly(zhInfo!.description))
+        XCTAssertEqual(zhInfo!.descriptionNeedsTranslation, false)
+        XCTAssertEqual(zhInfo!.iconURL, "https://img.example/home.png")
+        // 没有中文版：标记待翻译，绝不直接显示英文
+        let enJSON = """
+        {"id":"x","name":"X","description":{"zh":"","en":"A decentralized platform."}}
+        """
+        let enInfo = CoinInfoStore.parseCoin(
+            data: Data(enJSON.utf8), fallbackID: "x")
+        XCTAssertEqual(enInfo!.descriptionNeedsTranslation, true)
+        XCTAssertFalse(CoinInfoStore.isChineseOnly(enInfo!.description))
+        XCTAssertEqual(CoinInfoStore.chineseOnly("DeFi 平台 TVL 增长"),
+                       "平台 增长")
+    }
     func testCrossEquityNoDoubleCount() {
         var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
         account.cash = 0
