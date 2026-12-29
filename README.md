@@ -3,7 +3,7 @@
 iOS 原生 Swift + SwiftUI 加密货币交易所 App。真实行情、虚拟资金、模拟下单。
 原创名称和图标，不用任何真实交易所的名称和 Logo。没有充值、提现、转账。
 
-当前版本：**2.2.4**（build 27，2026-12-29），最低 iOS 17，iPhone 竖屏（K 线大图点「全屏」才横屏）。
+当前版本：**2.3.3**（build 33，2026-12-29），最低 iOS 17，iPhone 竖屏（K 线大图点「全屏」才横屏）。
 桌面图标与 App 内标志统一为新粗几何 T：左青右金、斜切横梁、收尖竖干、潮汐波浪镂空、双星点。
 
 ## 功能
@@ -138,7 +138,7 @@ iOS 原生 Swift + SwiftUI 加密货币交易所 App。真实行情、虚拟资�
 
 构建产物是未签名 IPA，需要用自己的证书签名后安装：
 
-1. 下载 IPA：优先仓库 `ipa-release` 分支的 `TIDEX-v2.2.4.ipa`
+1. 下载 IPA：优先仓库 `ipa-release` 分支的 `TIDEX-v2.3.3.ipa`
    （文件名不要带空格，带空格全能签解压会失败）；或从 GitHub Actions
    最新成功运行的 Artifacts 下载 `SimTrade-unsigned-ipa` 解压得到
    `SimTrade-unsigned.ipa`。
