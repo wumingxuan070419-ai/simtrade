@@ -443,7 +443,7 @@ struct HomeView: View {
         HStack(spacing: 10) {
             TidexWordmark()
             Spacer()
-            statusPill
+            CircleIconButton(systemName: "magnifyingglass", badge: false) { tab = 1 }
             CircleIconButton(systemName: "bell", badge: !market.isConnected) {
                 tab = 3
             }
@@ -540,13 +540,12 @@ struct HomeView: View {
 
     private var quickEntries: some View {
         HStack(spacing: 10) {
-            QuickEntry(systemName: "arrow.down.circle.fill", title: "充值",
-                       tint: Theme.cyan) { showDeposit = true }
+            QuickEntry(systemName: "arrow.down", title: "存入", tint: Theme.cyan, filled: true) { showDeposit = true }
             QuickEntry(systemName: "arrow.up.circle.fill", title: "转账",
                        tint: Theme.cyan) { showTransferOut = true }
             QuickEntry(systemName: "arrow.left.arrow.right", title: "划转",
                        tint: Theme.cyan) { showTransfer = true }
-            QuickEntry(systemName: "headset", title: "客服",
+            QuickEntry(systemName: "ellipsis.circle", title: "客服",
                        tint: Theme.cyan) { showSupport = true }
         }
         .frame(maxWidth: .infinity)

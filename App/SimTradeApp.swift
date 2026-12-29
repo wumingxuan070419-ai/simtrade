@@ -212,11 +212,11 @@ struct TidexTabBar: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private let items: [(String, String)] = [
-        ("首页", "house.fill"),
+        ("首页", "house"),
         ("行情", "chart.line.uptrend.xyaxis"),
         ("交易", "arrow.left.arrow.right"),
-        ("订单", "list.bullet.rectangle.fill"),
-        ("资产", "wallet.pass.fill")
+        ("订单", "list.bullet.rectangle"),
+        ("我的", "person")
     ]
 
     var body: some View {
@@ -279,7 +279,7 @@ struct TidexTabBar: View {
                     .font(.system(size: 10.0,
                                   weight: selected ? .bold : .semibold))
             }
-            .foregroundStyle(selected ? Color.white : Color.secondary)
+            .foregroundStyle(selected ? Theme.cyan : Color.secondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
             // 选中药丸：青色 tint 液态玻璃（interactive 按压形变），
@@ -304,7 +304,7 @@ struct TidexTabBar: View {
                     .foregroundStyle(.white)
                     .frame(width: 46, height: 46)
                     .liquidGlass(cornerRadius: 23,
-                                 tint: Color(red: 0.10, green: 0.50, blue: 0.98),
+                                 tint: Theme.cyan,
                                  interactive: true)
                     .overlay(Circle().stroke(LinearGradient(
                         colors: [Color.white.opacity(0.55),

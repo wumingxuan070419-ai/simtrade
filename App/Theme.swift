@@ -128,7 +128,7 @@ enum UI {
     static let num: Font = .system(size: 12.0, weight: .semibold).monospacedDigit()
     static let numSmall: Font = .system(size: 11.0).monospacedDigit()
     static let corner: CGFloat = 24
-    static let pageMargin: CGFloat = 16
+    static let pageMargin: CGFloat = 20
 }
 
 /// iOS 26+ 用 GlassEffectContainer 把相邻玻璃元素成组，低版本直接透传。
@@ -149,33 +149,11 @@ struct SolidCardModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     var cornerRadius: CGFloat = 12
     func body(content: Content) -> some View {
-        let radius = min(max(cornerRadius, 18), 24)
+        let radius = min(max(cornerRadius, 12), 16)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .background {
-                ZStack {
-                    if #available(iOS 26.0, *) {
-                        Color.clear
-                            .glassEffect(.regular.tint(Color.black.opacity(0.35)),
-                                         in: .rect(cornerRadius: radius))
-                    } else {
-                        shape.fill(.ultraThinMaterial)
-                        shape.fill(LinearGradient(
-                            colors: [Color.white.opacity(0.05), Color.white.opacity(0.02)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing))
-                    }
-                    LinearGradient(colors: [Color.white.opacity(colorScheme == .dark ? 0.16 : 0.35), .clear],
-                                   startPoint: .top, endPoint: .center)
-                        .clipShape(shape)
-                }
-            }
-            .overlay(shape.stroke(
-                LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.05)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing),
-                lineWidth: 1)
-                .allowsHitTesting(false))
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.10),
-                    radius: 10, y: 5)
+            .background(shape.fill(colorScheme == .dark ? Color(red: 0.043, green: 0.043, blue: 0.051) : Color.white))
+            .overlay(shape.stroke(Color.white.opacity(colorScheme == .dark ? 0.08 : 0.06), lineWidth: 0.8).allowsHitTesting(false))
     }
 }
 
@@ -185,10 +163,10 @@ struct AppBackgroundModifier: ViewModifier {
         ZStack {
             if colorScheme == .dark {
                 LinearGradient(
-                    colors: [Color.black, Color(red: 0.02, green: 0.03, blue: 0.05), Color.black],
+                    colors: [Color.black, Color.black],
                     startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea().allowsHitTesting(false)
-                RadialGradient(colors: [Theme.cyan.opacity(0.16), .clear],
+                RadialGradient(colors: [Theme.cyan.opacity(0.05), .clear],
                                center: .topLeading, startRadius: 0, endRadius: 420)
                     .ignoresSafeArea().allowsHitTesting(false)
                 RadialGradient(colors: [Color.clear, .clear],
@@ -213,8 +191,8 @@ struct AppBackgroundModifier: ViewModifier {
 }
 
 enum Theme {
-    static let cyan = Color(red: 0.13, green: 0.83, blue: 0.93)
-    static let gold = Color(red: 0.13, green: 0.83, blue: 0.93) // v2.4 纯黑青色统一，不再金色杂色
+    static let cyan = Color(red: 0.0, green: 0.898, blue: 1.0) // #00E5FF 预想图单青色
+    static let gold = Color(red: 0.0, green: 0.898, blue: 1.0) // v2.4 纯黑青色统一，不再金色杂色
     static func up(redUp: Bool) -> Color {
         redUp ? Color(red: 0.96, green: 0.27, blue: 0.36)
               : Color(red: 0.18, green: 0.74, blue: 0.52)
@@ -744,27 +722,21 @@ struct QuickEntry: View {
     var systemName: String
     var title: String
     var tint: Color
+    var filled: Bool = false
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 7) {
-                ZStack {
-                    Circle().fill(tint.opacity(0.20))
-                        .frame(width: 52, height: 52)
-                    Circle().stroke(tint.opacity(0.55), lineWidth: 1)
-                        .frame(width: 52, height: 52)
-                    Image(systemName: systemName)
-                        .font(.system(size: 16.0, weight: .semibold))
-                        .foregroundStyle(tint)
-                }
-                Text(L10n.t(title)).font(UI.small).foregroundStyle(.primary).noWrap()
+            HStack(spacing: 5) {
+                Image(systemName: systemName).font(.system(size: 12.0, weight: .semibold))
+                Text(L10n.t(title)).font(.system(size: 13.0, weight: .semibold)).noWrap()
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+            .foregroundStyle(filled ? Color.black : Color.primary)
+            .frame(maxWidth: .infinity).padding(.vertical, 11)
+            .background(filled ? Theme.cyan : Color.white.opacity(0.04), in: Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(filled ? 0 : 0.14), lineWidth: 0.8).allowsHitTesting(false))
+            .contentShape(Capsule())
         }
         .buttonStyle(PressableButtonStyle())
-        .solidCard(cornerRadius: 22)
     }
 }
 

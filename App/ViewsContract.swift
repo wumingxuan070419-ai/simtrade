@@ -370,10 +370,10 @@ struct ContractOrderPanel: View {
                     .font(UI.num).noWrap()
             }
             HStack(spacing: 8) {
-                sideButton("↗ 开多", selected: isLong,
-                           color: Theme.up(redUp: redUp)) { isLong = true }
-                sideButton("↘ 开空", selected: !isLong,
-                           color: Theme.down(redUp: redUp)) { isLong = false }
+                sideButton("开多", selected: isLong,
+                           color: Theme.cyan) { isLong = true }
+                sideButton("开空", selected: !isLong,
+                           color: Color(red: 0.45, green: 0.08, blue: 0.10)) { isLong = false }
             }
             HStack(spacing: 6) {
                 typeButton("市价", selected: !isLimit) { isLimit = false }
@@ -648,7 +648,7 @@ struct ContractOrderPanel: View {
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(selected ? color : Color.primary.opacity(0.06),
                             in: RoundedRectangle(cornerRadius: 11))
-                .foregroundStyle(selected ? .white : .secondary)
+                .foregroundStyle(selected ? (color == Theme.cyan ? Color.black : Color.white) : .secondary)
         }
         .buttonStyle(PressableButtonStyle())
     }

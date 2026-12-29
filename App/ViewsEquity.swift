@@ -381,8 +381,7 @@ struct EquityRangePicker: View {
                         .padding(.vertical, 5)
                         .background(range == item
                                     ? LinearGradient(
-                                        colors: [Theme.cyan,
-                                                 Color(red: 0.12, green: 0.48, blue: 0.98)],
+                                        colors: [Theme.cyan.opacity(0.18), Theme.cyan.opacity(0.10)],
                                         startPoint: .leading, endPoint: .trailing)
                                     : LinearGradient(
                                         colors: [Color.clear, Color.clear],
@@ -391,7 +390,7 @@ struct EquityRangePicker: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableButtonStyle())
-                .foregroundStyle(range == item ? Color.white : Color.secondary)
+                .foregroundStyle(range == item ? Theme.cyan : Color.secondary)
             }
         }
     }
