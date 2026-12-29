@@ -165,7 +165,7 @@ struct ContractTradeView: View {
                     .foregroundStyle(Theme.cyan)
             }
             .padding(.horizontal, 14).padding(.vertical, 13)
-            Divider().overlay(Theme.border)
+            Divider()
             HStack {
                 Text("预估止损亏损").font(.system(size: 14))
                 Spacer()
@@ -256,12 +256,11 @@ struct ContractTradeView: View {
                 HStack {
                     Text("触发价格").font(.system(size: 14))
                     Spacer()
-                    Text("市价").font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.cyan)
-                        .overlay(alignment: .bottom) {
-                            Rectangle().fill(Theme.cyan)
-                                .frame(height: 2).offset(y: 5)
-                        }
+                    VStack(spacing: 3) {
+                        Text("市价").font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.cyan)
+                        Rectangle().fill(Theme.cyan).frame(width: 30, height: 2)
+                    }
                     Text("/ 限价").font(.system(size: 14))
                         .foregroundStyle(Theme.secondaryText)
                 }
@@ -340,10 +339,9 @@ struct ContractTradeView: View {
                 HStack {
                     Text("委托数量").font(.system(size: 14))
                     Spacer()
-                    let closePct: Double = isTP ? tpClosePercent : slClosePercent
-                    Text("\(Fmt.qty(live.quantity * closePct / 100.0)) \(baseCoin)")
+                    Text("\(Fmt.qty(live.quantity * (isTP ? tpClosePercent : slClosePercent) / 100.0)) \(baseCoin)")
                         .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    Text(closePct >= 100 ? "全部平仓" : "平 \(Int(closePct))%")
+                    Text((isTP ? tpClosePercent : slClosePercent) >= 100 ? "全部平仓" : "平 \(Int(isTP ? tpClosePercent : slClosePercent))%")
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondaryText)
                         .padding(.horizontal, 7).padding(.vertical, 3)
