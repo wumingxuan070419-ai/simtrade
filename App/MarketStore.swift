@@ -78,6 +78,8 @@ final class MarketStore: ObservableObject {
     private var perpMarketGeneration = 0
     private var detailGeneration = 0
     private var perpSyncStarted = false
+    private var spotSeeded = false
+    private var perpSeeded = false
     private var pendingAgg: [AggTrade] = []
     private var lastCandlePublish = Date.distantPast
     private var pendingCandlePrice: Double? = nil
@@ -108,6 +110,7 @@ final class MarketStore: ObservableObject {
         connectDetail()
         startFlushTimer()
         syncPerpSymbols()
+        seedAllTickers()
         Task { await loadTradingSymbols() }
         Task { await loadCandles() }
     }
@@ -121,6 +124,7 @@ final class MarketStore: ObservableObject {
         connectDetail()
         connectPositions()
         syncPerpSymbols()
+        seedAllTickers()
         Task { await loadCandles() }
     }
 
@@ -259,6 +263,92 @@ final class MarketStore: ObservableObject {
         if flash != newFlash { flash = newFlash }
         lastUpdate = Date()
         if let detailPrice { updateLastCandle(price: detailPrice) }
+    }
+
+
+    /// 全覆盖种子行情：!miniTicker@arr 只推有变化的币，低成交币
+    /// （如 IOTX）可能很久不推、列表里搜不到。启动时用 24hr REST
+    /// 把现货全部 + 永续全部先填满，WS 实时价随后覆盖更新。
+    private func seedAllTickers() {
+        if !spotSeeded {
+            Task { @MainActor [weak self] in
+                guard let self, !self.spotSeeded,
+                      let data = await EndpointManager.shared.restData(
+                        "/api/v3/ticker/24hr", timeout: 20),
+                      let rows = try? JSONSerialization.jsonObject(with: data)
+                        as? [[String: Any]] else { return }
+                var next = self.tickers
+                var nextPrices = self.prices
+                for row in rows {
+                    guard let symbol = row["symbol"] as? String,
+                          symbol.hasSuffix("USDT"),
+                          self.spotSymbols.isEmpty
+                            || self.spotSymbols.contains(symbol),
+                          next[symbol] == nil,
+                          let ticker = Self.seedTicker(symbol: symbol, row: row)
+                    else { continue }
+                    next[symbol] = ticker
+                    if ticker.price > 0 { nextPrices[symbol] = ticker.price }
+                }
+                self.spotSeeded = true
+                if next != self.tickers { self.tickers = next }
+                self.prices = nextPrices
+            }
+        }
+        if !perpSeeded {
+            Task { @MainActor [weak self] in
+                guard let self, !self.perpSeeded else { return }
+                // 永续名单还没到就等它到了再种（避免混入交割合约）。
+                for _ in 0..<30 where self.perpSymbols.isEmpty {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                }
+                guard !self.perpSymbols.isEmpty else { return }
+                let config = URLSessionConfiguration.ephemeral
+                config.timeoutIntervalForRequest = 15
+                config.timeoutIntervalForResource = 15
+                config.waitsForConnectivity = false
+                config.requestCachePolicy = .reloadIgnoringLocalCacheData
+                let session = URLSession(configuration: config)
+                guard let url = URL(string:
+                        "https://fapi.binance.com/fapi/v1/ticker/24hr"),
+                      let (data, response) = try? await session.data(from: url),
+                      let http = response as? HTTPURLResponse,
+                      http.statusCode == 200,
+                      let rows = try? JSONSerialization.jsonObject(with: data)
+                        as? [[String: Any]] else { return }
+                var nextPerp = self.perpTickers
+                var next = self.tickers
+                var nextPrices = self.prices
+                for row in rows {
+                    guard let symbol = row["symbol"] as? String,
+                          self.perpSymbols.contains(symbol),
+                          let ticker = Self.seedTicker(symbol: symbol, row: row)
+                    else { continue }
+                    if nextPerp[symbol] == nil { nextPerp[symbol] = ticker }
+                    if self.isPerpOnly(symbol), next[symbol] == nil {
+                        next[symbol] = ticker
+                        if ticker.price > 0 { nextPrices[symbol] = ticker.price }
+                    }
+                }
+                self.perpSeeded = true
+                if nextPerp != self.perpTickers { self.perpTickers = nextPerp }
+                if next != self.tickers { self.tickers = next }
+                self.prices = nextPrices
+            }
+        }
+    }
+
+    private nonisolated static func seedTicker(symbol: String,
+                                               row: [String: Any]) -> Ticker? {
+        let price = Double(row["lastPrice"] as? String ?? "") ?? 0
+        return Ticker(
+            symbol: symbol,
+            price: price,
+            open: Double(row["openPrice"] as? String ?? "") ?? 0,
+            high: Double(row["highPrice"] as? String ?? "") ?? 0,
+            low: Double(row["lowPrice"] as? String ?? "") ?? 0,
+            volume: Double(row["volume"] as? String ?? "") ?? 0,
+            quoteVolume: Double(row["quoteVolume"] as? String ?? "") ?? 0)
     }
 
     // MARK: - 永续全部（fapi exchangeInfo 名单 + fstream 全市场 miniTicker）
