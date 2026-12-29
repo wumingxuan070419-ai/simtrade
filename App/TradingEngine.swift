@@ -796,7 +796,7 @@ extension TradingEngine {
     /// 相对全部保证金的收益率。平 1% 时三者差 100 倍，界面两个都显示不误导。
     nonisolated static func tpslEstimate(
         isLong: Bool, entryPrice: Double, triggerPrice: Double,
-        quantity: Double, margin: Double, closeFraction: Double,
+        quantity: Double, margin: Double, closeFraction: Double?,
         takerRate: Double)
         -> (net: Double, closedROEPercent: Double, totalROEPercent: Double) {
         let fraction: Double = normalizedCloseFraction(closeFraction)
