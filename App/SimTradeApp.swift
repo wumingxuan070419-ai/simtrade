@@ -103,13 +103,29 @@ struct RootView: View {
             unlocked = false
             catchUp()
         }
-        .alert("提示", isPresented: Binding(
-            get: { appStore.toast != nil },
-            set: { if !$0 { appStore.toast = nil } }
-        )) {
-            Button("好", role: .cancel) { appStore.toast = nil }
-        } message: {
-            Text(appStore.toast ?? "")
+        .overlay(alignment: .top) {
+            if let toast = appStore.toast {
+                HStack(spacing: 8) {
+                    Image(systemName: "bell.fill").foregroundStyle(Theme.cyan)
+                    Text(toast).font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.primary).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 11)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Theme.cyan.opacity(0.35), lineWidth: 0.8))
+                .padding(.horizontal, 16).padding(.top, 8)
+                .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .allowsHitTesting(false)
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: appStore.toast)
+        .task(id: appStore.toast) {
+            guard appStore.toast != nil else { return }
+            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            if !Task.isCancelled { appStore.toast = nil }
         }
     }
 

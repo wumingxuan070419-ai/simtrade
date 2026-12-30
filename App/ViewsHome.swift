@@ -324,6 +324,7 @@ struct HomeView: View {
     @State private var showDeposit = false
     @State private var showTransferOut = false
     @State private var showSupport = false
+    @State private var showAccountSwitch = false
     @AppStorage("tidex.announcementDismissedDay") private var announcementDay = ""
 
     private var account: UserAccount? { appStore.current }
@@ -387,6 +388,7 @@ struct HomeView: View {
             .sheet(isPresented: $showDeposit) { DepositView() }
             .sheet(isPresented: $showTransferOut) { TransferOutView() }
             .sheet(isPresented: $showSupport) { SupportChatView() }
+            .sheet(isPresented: $showAccountSwitch) { AccountSwitchSheet() }
         }
     }
 
@@ -458,8 +460,15 @@ struct HomeView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            TidexWordmark()
-            Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+            Button { showAccountSwitch = true; Haptics.tap() } label: {
+                HStack(spacing: 6) {
+                    TidexWordmark()
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel("切换账号")
             Spacer()
             Button { hideAmounts.toggle() } label: {
                 Image(systemName: hideAmounts ? "eye.slash" : "eye")
