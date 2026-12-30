@@ -20,6 +20,7 @@ struct SharePosterData: Equatable {
     var date: Date
     var username: String
     var avatarBase64: String? = nil
+    var isFinalTotal: Bool = false // 最终平仓：盈亏为这仓总共赚
 }
 
 /// TIDEX 自己设计的分享图：深蓝黑底、青金光效、顶部大 TIDEX + 头像，
@@ -129,12 +130,13 @@ struct SharePosterView: View {
                         .white.opacity(0.75))
                     tag(data.isClosed ? "已平仓" : "持仓中",
                         .white.opacity(0.75))
+                    if data.isFinalTotal { tag("总共赚", Theme.cyan) }
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 }
                 .padding(.top, 26)
                 // 收益率大字
-                Text("收益率")
+                Text(data.isFinalTotal ? "这仓总收益率" : "收益率")
                     .font(.system(size: 12.0, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                     .padding(.top, 22)

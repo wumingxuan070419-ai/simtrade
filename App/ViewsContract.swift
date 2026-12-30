@@ -140,6 +140,13 @@ struct ClosedRowView: View {
     @EnvironmentObject var appStore: AppStore
     var closed: ClosedPosition
     @State private var showShare = false
+    private var summary: ClosedDisplaySummary {
+        TradingEngine.closedDisplaySummary(
+            closed,
+            allClosed: appStore.current?.closedPositions ?? [],
+            openPositions: appStore.current?.contractPositions ?? [],
+            contractTrades: appStore.current?.contractTrades ?? [])
+    }
     var body: some View {
         HStack(spacing: 8) {
             CoinIconView(symbol: closed.symbol, size: 26)
@@ -151,16 +158,20 @@ struct ClosedRowView: View {
                     Text("\(Int(closed.leverage))x · \(closed.reason)")
                         .font(UI.small).foregroundStyle(.secondary).noWrap()
                 }
-                Text("开 \(Fmt.price(closed.entryPrice)) → 平 \(Fmt.price(closed.closePrice)) · 量 \(Fmt.qty(closed.quantity))")
+                Text("开 \(Fmt.price(closed.entryPrice)) → 平 \(Fmt.price(summary.closePrice)) · 量 \(Fmt.qty(summary.quantity))")
                     .font(UI.numSmall).foregroundStyle(.secondary).noWrap()
                 Text(Fmt.day(closed.closedAt)).font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
+                Text("\(summary.pnl >= 0 ? "+" : "")\(Fmt.money(summary.pnl))")
                     .font(UI.num)
-                    .foregroundStyle(Theme.changeColor(closed.pnl, redUp: appStore.current?.redUp ?? true))
+                    .foregroundStyle(Theme.changeColor(summary.pnl, redUp: appStore.current?.redUp ?? true))
                     .noWrap()
+                if summary.isFinal {
+                    Text("总共赚").font(.caption2.bold())
+                        .foregroundStyle(Theme.cyan).noWrap()
+                }
                 Button { showShare = true } label: {
                     HStack(spacing: 3) {
                         Image(systemName: "square.and.arrow.up")
@@ -181,14 +192,15 @@ struct ClosedRowView: View {
                 symbol: closed.symbol, isLong: closed.isLong,
                 leverage: closed.leverage, marginMode: closed.marginMode,
                 roePercent: TradingEngine.shareROEPercent(
-                    pnl: closed.pnl, margin: closed.margin),
-                pnl: closed.pnl, entryPrice: closed.entryPrice,
-                exitPrice: closed.closePrice, exitLabel: "平仓价",
-                quantity: closed.quantity, margin: closed.margin,
+                    pnl: summary.pnl, margin: summary.margin),
+                pnl: summary.pnl, entryPrice: closed.entryPrice,
+                exitPrice: summary.closePrice, exitLabel: "平仓价",
+                quantity: summary.quantity, margin: summary.margin,
                 isClosed: true, date: closed.closedAt,
                 username: appStore.current?.nickname
                     ?? appStore.current?.username ?? "TIDEX",
-                avatarBase64: appStore.current?.avatarBase64))
+                avatarBase64: appStore.current?.avatarBase64,
+                isFinalTotal: summary.isFinal))
         }
     }
 }

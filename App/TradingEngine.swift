@@ -712,6 +712,25 @@ extension TradingEngine {
             merged.leverage = merged.entryPrice * totalQty / merged.margin
         }
         merged.fundingNet = (existing.fundingNet ?? 0) + (new.fundingNet ?? 0)
+        if existing.lifecycleOpenFees != nil {
+            merged.lifecycleOpenFees = (existing.lifecycleOpenFees ?? 0)
+                + (new.lifecycleOpenFees ?? 0)
+            merged.lifecycleClosedPnL = (existing.lifecycleClosedPnL ?? 0)
+                + (new.lifecycleClosedPnL ?? 0)
+            merged.lifecycleClosedFees = (existing.lifecycleClosedFees ?? 0)
+                + (new.lifecycleClosedFees ?? 0)
+            merged.lifecycleClosedFunding =
+                (existing.lifecycleClosedFunding ?? 0)
+                + (new.lifecycleClosedFunding ?? 0)
+            merged.lifecycleClosedMargin =
+                (existing.lifecycleClosedMargin ?? 0)
+                + (new.lifecycleClosedMargin ?? 0)
+            merged.lifecycleClosedQuantity =
+                (existing.lifecycleClosedQuantity ?? 0)
+                + (new.lifecycleClosedQuantity ?? 0)
+            merged.lifecycleCloseValue = (existing.lifecycleCloseValue ?? 0)
+                + (new.lifecycleCloseValue ?? 0)
+        }
         merged.createdAt = min(existing.createdAt, new.createdAt)
         // 追踪极值取更有利的一边
         let extremes = [existing.trailingExtreme, new.trailingExtreme]
@@ -817,5 +836,101 @@ extension TradingEngine {
         return (net,
                 closedMargin > 0 ? net / closedMargin * 100.0 : 0,
                 margin > 0 ? net / margin * 100.0 : 0)
+    }
+}
+
+
+extension TradingEngine {
+    /// 历史显示汇总：分批止盈/部分平仓只显示本次盈亏（原口径）；
+    /// 最终全平那条显示这仓总共赚多少（全部分批+手动+最终，
+    /// 扣开仓/加仓/平仓手续费、含资金费），保证金/数量/平仓均价
+    /// 同步换成全仓口径，分享图收益率才对。
+    /// 新数据认 positionID/isFinalClose/totalPnL；老数据没有这些字段，
+    /// 按同币同向同模式同杠杆同开仓价同开仓时间分组回算，
+    /// 组内最后一条且已无对应持仓的视为最终平仓。
+    nonisolated static func closedDisplaySummary(
+        _ closed: ClosedPosition,
+        allClosed: [ClosedPosition],
+        openPositions: [ContractPosition],
+        contractTrades: [TradeRecord]
+    ) -> ClosedDisplaySummary {
+        func approx(_ a: Double, _ b: Double) -> Bool {
+            abs(a - b) <= max(1e-9, abs(a) * 1e-9)
+        }
+        let peers: [ClosedPosition]
+        if let pid = closed.positionID {
+            peers = allClosed.filter { $0.positionID == pid }
+        } else if let openedAt = closed.openedAt {
+            peers = allClosed.filter {
+                $0.positionID == nil
+                    && $0.symbol == closed.symbol
+                    && $0.isLong == closed.isLong
+                    && $0.marginMode == closed.marginMode
+                    && approx($0.leverage, closed.leverage)
+                    && approx($0.entryPrice, closed.entryPrice)
+                    && $0.openedAt != nil
+                    && abs($0.openedAt!.timeIntervalSince(openedAt)) < 1
+            }
+        } else {
+            peers = [closed]
+        }
+        let sorted = peers.sorted {
+            $0.closedAt != $1.closedAt ? $0.closedAt < $1.closedAt
+                                       : $0.id.uuidString < $1.id.uuidString
+        }
+        let stillOpen: Bool
+        if let pid = closed.positionID {
+            stillOpen = openPositions.contains { $0.id == pid }
+        } else if let openedAt = closed.openedAt {
+            stillOpen = openPositions.contains {
+                $0.symbol == closed.symbol && $0.isLong == closed.isLong
+                    && $0.marginMode == closed.marginMode
+                    && approx($0.entryPrice, closed.entryPrice)
+                    && abs($0.createdAt.timeIntervalSince(openedAt)) < 1
+            }
+        } else {
+            stillOpen = false
+        }
+        let isFinal = closed.isFinalClose
+            ?? (!stillOpen && sorted.last?.id == closed.id)
+        guard isFinal else {
+            return ClosedDisplaySummary(
+                pnl: closed.pnl, margin: closed.margin,
+                quantity: closed.quantity, closePrice: closed.closePrice,
+                isFinal: false, closeCount: sorted.count)
+        }
+        if let totalPnL = closed.totalPnL {
+            return ClosedDisplaySummary(
+                pnl: totalPnL,
+                margin: closed.totalMargin ?? closed.margin,
+                quantity: closed.totalQuantity ?? closed.quantity,
+                closePrice: closed.totalClosePrice ?? closed.closePrice,
+                isFinal: true, closeCount: sorted.count)
+        }
+        // 老数据回算：价格盈亏 - 平仓费 + 资金费 - 开仓/加仓费
+        var pnl: Double = 0
+        var margin: Double = 0
+        var quantity: Double = 0
+        var closeValue: Double = 0
+        for peer in sorted {
+            pnl += peer.pnl - peer.fee + (peer.fundingNet ?? 0)
+            margin += peer.margin
+            quantity += peer.quantity
+            closeValue += peer.quantity * peer.closePrice
+        }
+        if let openedAt = closed.openedAt {
+            for trade in contractTrades
+            where trade.symbol == closed.symbol
+                && trade.time >= openedAt.addingTimeInterval(-2)
+                && trade.time <= closed.closedAt.addingTimeInterval(2)
+                && (trade.kind.contains("开多") || trade.kind.contains("开空")
+                    || trade.kind.contains("加仓")) {
+                pnl -= trade.fee
+            }
+        }
+        return ClosedDisplaySummary(
+            pnl: pnl, margin: margin, quantity: quantity,
+            closePrice: quantity > 0 ? closeValue / quantity : closed.closePrice,
+            isFinal: true, closeCount: sorted.count)
     }
 }

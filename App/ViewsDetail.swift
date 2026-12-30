@@ -11,6 +11,7 @@ struct DetailView: View {
     @State private var showKline = false
     @AppStorage("tidex.miniKline.show") private var showMiniKline = true
     @State private var miniCrosshairText = ""
+    @State private var miniKlineTouching = false
 
     private var ticker: Ticker? { market.tickers[market.detailSymbol] }
     private var redUp: Bool { appStore.current?.redUp ?? true }
@@ -57,6 +58,9 @@ struct DetailView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }
+            // 手指在小K线上滑动看十字/缩放时锁住页面滚动，
+            // 不让外层 ScrollView 抢手势造成一卡一卡
+            .scrollDisabled(miniKlineTouching)
             .bottomBarClearance()
             .appBackground()
             .navigationBarHidden(true)
@@ -150,6 +154,14 @@ struct DetailView: View {
                              onCrosshair: { miniCrosshairText = $0 })
                     .frame(height: 260)
                     .frame(maxWidth: .infinity)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { _ in
+                                if !miniKlineTouching {
+                                    miniKlineTouching = true
+                                }
+                            }
+                            .onEnded { _ in miniKlineTouching = false })
             }
         }
         .padding(.vertical, 4)

@@ -6,7 +6,7 @@
 <title>TIDEX K线</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
-  #chart { width: 100%; height: 100%; }
+  #chart { width: 100%; height: 100%; touch-action: none; }
 </style>
 <script src="klinecharts.min.js"></script>
 </head>
@@ -23,6 +23,9 @@
   var needMoreSent = false;
   var pricePrecision = 2;
   var compactMode = false;
+  var crosshairPendingText = null;
+  var crosshairFrame = 0;
+  var crosshairLastText = null;
 
   function post(type, payload) {
     try {
@@ -106,25 +109,40 @@
         gap: { top: compactMode ? 0.10 : 0.22, bottom: 0.08 } });
       chart.setOffsetRightDistance(12);
       chart.subscribeAction('onVisibleRangeChange', function (range) {
-        if (range && range.from <= 3 && !needMoreSent) {
+        // 提前 120 根预加载更早K线：缩到最小/快速左滑时不撞墙等数据
+        if (range && range.from <= 120 && !needMoreSent) {
           needMoreSent = true;
           post('needMore');
         }
       });
       chart.subscribeAction('onCrosshairChange', function (data) {
         var k = data && data.kLineData;
-        if (!k) { post('crosshair', { text: '' }); return; }
-        var d = new Date(k.timestamp);
-        function pad(n) { return (n < 10 ? '0' : '') + n; }
-        function fmt(v) { return Number(v).toFixed(pricePrecision); }
-        var chg = k.open ? ((k.close - k.open) / k.open * 100) : 0;
-        var text = pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
-          pad(d.getHours()) + ':' + pad(d.getMinutes()) +
-          '  点位 ' + fmt(k.close) +
-          '  开 ' + fmt(k.open) + '  高 ' + fmt(k.high) +
-          '  低 ' + fmt(k.low) +
-          '  ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
-        post('crosshair', { text: text });
+        var text = '';
+        if (k) {
+          var d = new Date(k.timestamp);
+          function pad(n) { return (n < 10 ? '0' : '') + n; }
+          function fmt(v) { return Number(v).toFixed(pricePrecision); }
+          var chg = k.open ? ((k.close - k.open) / k.open * 100) : 0;
+          text = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' +
+            pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' +
+            pad(d.getMinutes()) +
+            '  点位 ' + fmt(k.close) +
+            '  开 ' + fmt(k.open) + '  高 ' + fmt(k.high) +
+            '  低 ' + fmt(k.low) +
+            '  ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%';
+        }
+        // 滑动时每帧最多回调一次原生侧，文字没变不回调，
+        // 十字线本身由图表即时绘制，不被桥接和整页重绘拖卡
+        crosshairPendingText = text;
+        if (!crosshairFrame) {
+          crosshairFrame = requestAnimationFrame(function () {
+            crosshairFrame = 0;
+            if (crosshairPendingText !== crosshairLastText) {
+              crosshairLastText = crosshairPendingText;
+              post('crosshair', { text: crosshairPendingText });
+            }
+          });
+        }
       });
       post('ready');
     },
@@ -140,7 +158,15 @@
     moreData: function (data, more) {
       if (!chart) return;
       chart.applyMoreData(data, more);
-      if (more) { needMoreSent = false; }
+      if (more) {
+        needMoreSent = false;
+        // 还停在最左附近（缩到最小看几个月）就继续预加载下一批
+        var range = chart.getVisibleRange();
+        if (range && range.from <= 120 && !needMoreSent) {
+          needMoreSent = true;
+          post('needMore');
+        }
+      }
     },
     setPrecision: function (precision) {
       pricePrecision = precision;

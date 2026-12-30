@@ -87,6 +87,7 @@ struct KlineWebView: UIViewRepresentable {
         private var lastLinesKey = "\u{1}"
         private var lastMarkersKey = "\u{1}"
         private var lastStyleKey = ""
+        private var lastCrosshairText: String? = nil
         private var pending: (() -> Void)? = nil
         private var currentSymbol = ""
         private var restoredKey = ""
@@ -145,7 +146,12 @@ struct KlineWebView: UIViewRepresentable {
                 }
             Task { @MainActor in
                 if type == "crosshair" {
-                    self.onCrosshair?(crosshairText ?? "")
+                    // 同一根K线内滑动文字不变就不回调，避免整页重绘卡顿
+                    let text = crosshairText ?? ""
+                    if text != self.lastCrosshairText {
+                        self.lastCrosshairText = text
+                        self.onCrosshair?(text)
+                    }
                 } else if type == "ready" {
                     self.pageReady = true
                     self.pending?()
@@ -251,12 +257,14 @@ struct KlineWebView: UIViewRepresentable {
                     }.joined(separator: ",")
                     self.run("window.tidex.setPositionLines([\(items)])")
                 }
-                let markersKey = tradeMarkers
+                let aggregatedMarkers = KlineOverlays.aggregatedMarkers(
+                    tradeMarkers, intervalSeconds: intervalSeconds)
+                let markersKey = aggregatedMarkers
                     .map { "\($0.label):\(Int($0.time.timeIntervalSince1970)):\($0.price)" }
                     .joined(separator: "|")
                 if markersKey != self.lastMarkersKey {
                     self.lastMarkersKey = markersKey
-                    let items = tradeMarkers.map {
+                    let items = aggregatedMarkers.map {
                         "{\"timestamp\":\(Int($0.time.timeIntervalSince1970 * 1000)),\"price\":\($0.price),\"label\":\"\($0.label)\",\"color\":\"\($0.color)\"}"
                     }.joined(separator: ",")
                     self.run("window.tidex.setTradeMarkers([\(items)])")
@@ -474,6 +482,41 @@ enum KlineOverlays {
             }
         }
         return Array(markers.sorted { $0.0 < $1.0 }.suffix(60))
+    }
+
+    /// 同一根K线内同类买卖点合并成一个标记并带次数（如卖平×3），
+    /// 时间对齐到该根K线起点。旧版三笔同一分钟卖平标记完全重叠，
+    /// 图上只看得到一个，像是只卖了一次；不对齐时间戳时
+    /// klinecharts 还可能把标记画到不存在的数据点上直接消失。
+    static func aggregatedMarkers(
+        _ markers: [(time: Date, price: Double, label: String, color: String)],
+        intervalSeconds: Double
+    ) -> [(time: Date, price: Double, label: String, color: String)] {
+        guard intervalSeconds > 0 else { return markers }
+        var order: [String] = []
+        var groups: [String: (time: Date, priceSum: Double, count: Int,
+                              label: String, color: String)] = [:]
+        for marker in markers.sorted(by: { $0.time < $1.time }) {
+            let bucket = floor(marker.time.timeIntervalSince1970
+                               / intervalSeconds) * intervalSeconds
+            let key = "\(Int(bucket))|\(marker.label)|\(marker.color)"
+            if var group = groups[key] {
+                group.priceSum += marker.price
+                group.count += 1
+                groups[key] = group
+            } else {
+                order.append(key)
+                groups[key] = (Date(timeIntervalSince1970: bucket),
+                               marker.price, 1, marker.label, marker.color)
+            }
+        }
+        return order.compactMap { key in
+            guard let group = groups[key] else { return nil }
+            return (group.time, group.priceSum / Double(group.count),
+                    group.count > 1 ? "\(group.label)×\(group.count)"
+                                    : group.label,
+                    group.color)
+        }
     }
 }
 

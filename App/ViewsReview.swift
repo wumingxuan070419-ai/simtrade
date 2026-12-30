@@ -170,7 +170,11 @@ struct ReviewView: View {
     }
 
     private func closedRow(_ item: ClosedPosition) -> some View {
-        HStack(spacing: 10) {
+        let summary = TradingEngine.closedDisplaySummary(
+            item, allClosed: account?.closedPositions ?? [],
+            openPositions: account?.contractPositions ?? [],
+            contractTrades: account?.contractTrades ?? [])
+        return HStack(spacing: 10) {
             CoinIconView(symbol: item.symbol, size: 32)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
@@ -181,7 +185,7 @@ struct ReviewView: View {
                     Text("\(Int(item.leverage))x · \(item.reason)")
                         .font(.caption).foregroundStyle(.secondary).noWrap()
                 }
-                Text("开 \(Fmt.price(item.entryPrice)) → 平 \(Fmt.price(item.closePrice)) · 量 \(Fmt.qty(item.quantity))")
+                Text("开 \(Fmt.price(item.entryPrice)) → 平 \(Fmt.price(summary.closePrice)) · 量 \(Fmt.qty(summary.quantity))")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Text(Fmt.day(item.closedAt))
                     .font(.caption2).foregroundStyle(.secondary)
@@ -192,11 +196,15 @@ struct ReviewView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(item.pnl >= 0 ? "+" : "")\(Fmt.money(item.pnl))")
+                Text("\(summary.pnl >= 0 ? "+" : "")\(Fmt.money(summary.pnl))")
                     .font(UI.num)
                     .foregroundStyle(Theme.changeColor(
-                        item.pnl, redUp: account?.redUp ?? true))
+                        summary.pnl, redUp: account?.redUp ?? true))
                     .noWrap()
+                if summary.isFinal {
+                    Text("总共赚").font(.caption2.bold())
+                        .foregroundStyle(Theme.cyan).noWrap()
+                }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11.0, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -233,6 +241,12 @@ struct ClosedDetailView: View {
         appStore.current?.closedPositions.first(where: { $0.id == closedID })
     }
     private var redUp: Bool { appStore.current?.redUp ?? true }
+    private func summary(_ closed: ClosedPosition) -> ClosedDisplaySummary {
+        TradingEngine.closedDisplaySummary(
+            closed, allClosed: appStore.current?.closedPositions ?? [],
+            openPositions: appStore.current?.contractPositions ?? [],
+            contractTrades: appStore.current?.contractTrades ?? [])
+    }
 
     var body: some View {
         ScrollView {
@@ -255,14 +269,19 @@ struct ClosedDetailView: View {
                             symbol: closed.symbol, isLong: closed.isLong,
                             leverage: closed.leverage, marginMode: closed.marginMode,
                             roePercent: TradingEngine.shareROEPercent(
-                                pnl: closed.pnl, margin: closed.margin),
-                            pnl: closed.pnl, entryPrice: closed.entryPrice,
-                            exitPrice: closed.closePrice, exitLabel: "平仓价",
-                            quantity: closed.quantity, margin: closed.margin,
+                                pnl: summary(closed).pnl,
+                                margin: summary(closed).margin),
+                            pnl: summary(closed).pnl,
+                            entryPrice: closed.entryPrice,
+                            exitPrice: summary(closed).closePrice,
+                            exitLabel: "平仓价",
+                            quantity: summary(closed).quantity,
+                            margin: summary(closed).margin,
                             isClosed: true, date: closed.closedAt,
                             username: appStore.current?.nickname
                                 ?? appStore.current?.username ?? "TIDEX",
-                            avatarBase64: appStore.current?.avatarBase64))
+                            avatarBase64: appStore.current?.avatarBase64,
+                            isFinalTotal: summary(closed).isFinal))
                     }
                     detailCard(closed)
                     chartCard(closed)
@@ -297,9 +316,9 @@ struct ClosedDetailView: View {
                     .font(UI.small).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl)) USDT")
+            Text("\(summary(closed).pnl >= 0 ? "+" : "")\(Fmt.money(summary(closed).pnl)) USDT")
                 .font(UI.num)
-                .foregroundStyle(Theme.changeColor(closed.pnl, redUp: redUp))
+                .foregroundStyle(Theme.changeColor(summary(closed).pnl, redUp: redUp))
                 .noWrap()
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
@@ -320,6 +339,12 @@ struct ClosedDetailView: View {
             row("数量", Fmt.qty(closed.quantity))
             row("保证金", "\(Fmt.money(closed.margin)) USDT")
             row("平仓手续费", "\(Fmt.money(closed.fee)) USDT")
+            if summary(closed).isFinal {
+                row("这仓总共赚",
+                    "\(summary(closed).pnl >= 0 ? "+" : "")\(Fmt.money(summary(closed).pnl)) USDT")
+                row("总保证金", "\(Fmt.money(summary(closed).margin)) USDT")
+                row("总数量", Fmt.qty(summary(closed).quantity))
+            }
             row("资金费", closed.fundingNet.map {
                 "\($0 >= 0 ? "+" : "")\(Fmt.money($0)) USDT"
             } ?? "--")

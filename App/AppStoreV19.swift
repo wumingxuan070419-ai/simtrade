@@ -241,6 +241,7 @@ extension AppStore {
                 margin: order.margin, quantity: qty, entryPrice: price)
             position.note = order.note
             position.initialMargin = order.margin
+            position.lifecycleOpenFees = fee
             position.trailingExtreme = price
             TradingEngine.insertPosition(position, into: &account.contractPositions)
             account.contractTrades.insert(TradeRecord(
@@ -325,6 +326,10 @@ extension AppStore {
         position.entryPrice = (position.entryPrice * position.quantity
             + price * addQty) / totalQty
         position.quantity = totalQty
+        if position.lifecycleOpenFees != nil {
+            position.lifecycleOpenFees =
+                (position.lifecycleOpenFees ?? 0) + fee
+        }
         position.initialMargin = position.displayMargin + margin
         position.margin += margin
         account.contractPositions[i] = position
@@ -371,6 +376,7 @@ extension AppStore {
             margin: plan.newMargin, quantity: plan.newQuantity,
             entryPrice: markPrice)
         newPosition.initialMargin = plan.newMargin
+        newPosition.lifecycleOpenFees = openFee
         newPosition.trailingExtreme = markPrice
         newPosition.note = position.note
         TradingEngine.insertPosition(newPosition, into: &account.contractPositions)

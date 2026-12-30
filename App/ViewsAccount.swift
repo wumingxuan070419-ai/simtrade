@@ -339,7 +339,11 @@ struct OrdersView: View {
     }
 
     private func closedRow(_ closed: ClosedPosition) -> some View {
-        HStack(spacing: 10) {
+        let summary = TradingEngine.closedDisplaySummary(
+            closed, allClosed: account?.closedPositions ?? [],
+            openPositions: account?.contractPositions ?? [],
+            contractTrades: account?.contractTrades ?? [])
+        return HStack(spacing: 10) {
             CoinIconView(symbol: closed.symbol, size: 32)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
@@ -350,18 +354,24 @@ struct OrdersView: View {
                     Text("\(Int(closed.leverage))x · \(closed.reason)")
                         .font(.caption).foregroundStyle(.secondary).noWrap()
                 }
-                Text("开 \(Fmt.price(closed.entryPrice)) → 平 \(Fmt.price(closed.closePrice)) · 量 \(Fmt.qty(closed.quantity)) · 手续费 \(Fmt.money(closed.fee))")
+                Text("开 \(Fmt.price(closed.entryPrice)) → 平 \(Fmt.price(summary.closePrice)) · 量 \(Fmt.qty(summary.quantity)) · 手续费 \(Fmt.money(closed.fee))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Text(Fmt.day(closed.closedAt))
                     .font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
-            Text("\(closed.pnl >= 0 ? "+" : "")\(Fmt.money(closed.pnl))")
-                .font(UI.num)
-                .foregroundStyle(Theme.changeColor(
-                    closed.pnl, redUp: account?.redUp ?? true))
-                .noWrap()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(summary.pnl >= 0 ? "+" : "")\(Fmt.money(summary.pnl))")
+                    .font(UI.num)
+                    .foregroundStyle(Theme.changeColor(
+                        summary.pnl, redUp: account?.redUp ?? true))
+                    .noWrap()
+                if summary.isFinal {
+                    Text("总共赚").font(.caption2.bold())
+                        .foregroundStyle(Theme.cyan).noWrap()
+                }
+            }
         }
         .padding(13)
         .solidCard(cornerRadius: 14)

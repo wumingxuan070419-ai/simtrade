@@ -683,14 +683,16 @@ final class MarketStore: ObservableObject {
         }
     }
 
-    /// 先显示本地缓存，再后台拉最新 300 根替换并写缓存。
+    /// 先显示本地缓存，再后台拉最新 1000 根替换并写缓存。
+    /// 1000 根配合最小蜡烛宽度：1日看近3年、4时看5个多月、
+    /// 1时看41天、15分看10天；再往前左滑/缩小自动续拉。
     /// 拉不到（全部线路连不上）就保留缓存，状态提示由 EndpointManager.allDown 反映。
     func loadCandles() async {
         applyCachedCandlesIfNeeded()
         let symbol = detailSymbol
         let interval = candleInterval
         let fetched = await Self.fetchKlines(symbol: symbol, interval: interval,
-                                             limit: 300, startTime: nil,
+                                             limit: 1000, startTime: nil,
                                              perpOnly: isPerpOnly(symbol))
         if symbol == detailSymbol, interval == candleInterval, !fetched.isEmpty {
             candles = fetched
@@ -702,7 +704,8 @@ final class MarketStore: ObservableObject {
         }
     }
 
-    /// 左滑到头时拉更早 300 根合并到前面，返回新增根数。防重入。
+    /// 左滑/缩小到头时拉更早 1000 根合并到前面，返回新增根数。防重入。
+    /// 总量封顶 15000 根（15分约5个月），防指标计算和内存失控。
     func loadMoreCandles() async -> Int {
         await loadMoreCandlesInternal().count
     }
@@ -715,14 +718,15 @@ final class MarketStore: ObservableObject {
     }
 
     private func loadMoreCandlesInternal() async -> [Candle] {
-        guard !loadingMoreCandles, let earliest = candles.first else { return [] }
+        guard !loadingMoreCandles, candles.count < 15_000,
+              let earliest = candles.first else { return [] }
         loadingMoreCandles = true
         defer { loadingMoreCandles = false }
         let symbol = detailSymbol
         let interval = candleInterval
         let endTime = earliest.time.addingTimeInterval(-0.001)
         let fetched = await Self.fetchKlines(symbol: symbol, interval: interval,
-                                             limit: 300, startTime: nil, endTime: endTime,
+                                             limit: 1000, startTime: nil, endTime: endTime,
                                              perpOnly: isPerpOnly(symbol))
         // symbol/interval 变了、或 candles 已被整组替换，就丢弃结果。
         guard symbol == detailSymbol, interval == candleInterval,
@@ -738,7 +742,7 @@ final class MarketStore: ObservableObject {
         guard !added.isEmpty else { return [] }
         candles = added + candles
         saveCandleCache(symbol: symbol, interval: interval,
-                        candles: Array(candles.suffix(300)))
+                        candles: Array(candles.suffix(1000)))
         return added
     }
 
@@ -798,15 +802,15 @@ final class MarketStore: ObservableObject {
         }.sorted { $0.time < $1.time }
     }
 
-    /// 缓存只存最后 300 根；key 总数封顶，避免浏览很多币种后文件无限涨。
+    /// 缓存只存最后 1000 根；key 总数封顶，避免浏览很多币种后文件无限涨。
     private func saveCandleCache(symbol: String, interval: String, candles: [Candle]) {
         loadCandleCacheIfNeeded()
         let key = "\(symbol)|\(interval)"
-        candleCache[key] = candles.suffix(300).map { candle in
+        candleCache[key] = candles.suffix(1000).map { candle in
             [candle.time.timeIntervalSince1970 * 1000,
              candle.open, candle.high, candle.low, candle.close, candle.volume]
         }
-        while candleCache.count > 40 {
+        while candleCache.count > 24 {
             guard let evict = candleCache.keys.first(where: { $0 != key }) else { break }
             candleCache.removeValue(forKey: evict)
         }

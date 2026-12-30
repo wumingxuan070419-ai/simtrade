@@ -1183,4 +1183,92 @@ final class V22CalcTests: XCTestCase {
             isLong: true, quantity: 500, markPrice: 100, rate: 0.0001),
             -5, accuracy: 0.000001)
     }
+
+    func testClosedSummaryTrancheVsFinalTotalLegacy() {
+        // 老数据：一仓分三笔平（分批+手动+最终），无 positionID/total 字段
+        let opened = Date(timeIntervalSince1970: 1_700_000_000)
+        func closed(_ pnl: Double, _ fee: Double, _ margin: Double,
+                    _ qty: Double, _ close: Double, _ offset: Double,
+                    _ reason: String) -> ClosedPosition {
+            ClosedPosition(
+                symbol: "ENAUSDT", isLong: true, leverage: 20,
+                marginMode: .cross, margin: margin, quantity: qty,
+                entryPrice: 0.1, closePrice: close, pnl: pnl, fee: fee,
+                reason: reason, closedAt: opened.addingTimeInterval(offset),
+                openedAt: opened, fundingNet: 0)
+        }
+        let tranche = closed(100, 1, 100, 1000, 0.2, 3600, "止盈分批")
+        let manual = closed(50, 1, 100, 1000, 0.15, 7200, "手动平仓")
+        let final = closed(30, 1, 100, 1000, 0.13, 10800, "一键平仓")
+        let all = [final, manual, tranche]
+        let trades = [TradeRecord(
+            symbol: "ENAUSDT", side: .buy, kind: "合约开多 20x",
+            price: 0.1, quantity: 3000, fee: 3, total: 303,
+            time: opened)]
+        // 分批只显示本次
+        let trancheSummary = TradingEngine.closedDisplaySummary(
+            tranche, allClosed: all, openPositions: [], contractTrades: trades)
+        XCTAssertFalse(trancheSummary.isFinal)
+        XCTAssertEqual(trancheSummary.pnl, 100, accuracy: 0.000001)
+        // 最终显示总共赚：100+50+30 - 平仓费3 - 开仓费3 = 174
+        let finalSummary = TradingEngine.closedDisplaySummary(
+            final, allClosed: all, openPositions: [], contractTrades: trades)
+        XCTAssertTrue(finalSummary.isFinal)
+        XCTAssertEqual(finalSummary.pnl, 174, accuracy: 0.000001)
+        XCTAssertEqual(finalSummary.margin, 300, accuracy: 0.000001)
+        XCTAssertEqual(finalSummary.quantity, 3000, accuracy: 0.000001)
+        XCTAssertEqual(finalSummary.closePrice, 0.16, accuracy: 0.000001)
+        XCTAssertEqual(finalSummary.closeCount, 3)
+    }
+
+    @MainActor func testFinalCloseStoresLifecycleTotal() {
+        // 新仓：分批平一半再全平，最终记录带总共赚
+        let store = AppStore()
+        var account = UserAccount(username: "t", salt: "s", passwordHash: "h")
+        account.notifyTrade = false
+        var position = ContractPosition(
+            symbol: "ENAUSDT", isLong: true, leverage: 20, marginMode: .cross,
+            margin: 100, quantity: 1000, entryPrice: 1)
+        position.initialMargin = 100
+        position.lifecycleOpenFees = 1
+        account.contractPositions = [position]
+        store.closePositionInAccount(&account, id: position.id, fraction: 0.5,
+                                     price: 1.2, reason: "止盈分批", at: Date())
+        let tranche = account.closedPositions.first
+        XCTAssertEqual(tranche?.isFinalClose, false)
+        XCTAssertNil(tranche?.totalPnL)
+        store.closePositionInAccount(&account, id: position.id, fraction: 1,
+                                     price: 1.1, reason: "一键平仓", at: Date())
+        let final = account.closedPositions.first
+        XCTAssertEqual(final?.isFinalClose, true)
+        // 分批 (1.2-1)*500=100，最终 (1.1-1)*500=50；
+        // 平仓费 500*1.2*.05% + 500*1.1*.05% = .3+.275；开仓费 1
+        XCTAssertEqual(final?.totalPnL ?? 0, 150 - 0.575 - 1,
+                       accuracy: 0.000001)
+        XCTAssertEqual(final?.totalMargin ?? 0, 100, accuracy: 0.000001)
+        XCTAssertEqual(final?.totalQuantity ?? 0, 1000, accuracy: 0.000001)
+        XCTAssertEqual(final?.totalClosePrice ?? 0, 1.15, accuracy: 0.000001)
+        // 历史三笔都在，不合并去重
+        XCTAssertEqual(account.closedPositions.count, 2)
+    }
+
+    func testTradeMarkersAggregateSameCandle() {
+        // 同一根15分K线三笔卖平合并为卖平×3，时间对齐K线起点；
+        // 下午另一根的单独一笔保留
+        let base = Date(timeIntervalSince1970: 1_700_000_100) // 15分边界后
+        let markers: [(time: Date, price: Double, label: String, color: String)] = [
+            (base.addingTimeInterval(60), 0.125, "卖平", "#f59e0b"),
+            (base.addingTimeInterval(120), 0.126, "卖平", "#f59e0b"),
+            (base.addingTimeInterval(180), 0.124, "卖平", "#f59e0b"),
+            (base.addingTimeInterval(-5 * 3600), 0.12, "卖平", "#f59e0b")
+        ]
+        let result = KlineOverlays.aggregatedMarkers(
+            markers, intervalSeconds: 900)
+        XCTAssertEqual(result.count, 2)
+        XCTAssertEqual(result.last?.label, "卖平×3")
+        let bucket = floor(base.timeIntervalSince1970 / 900) * 900
+        XCTAssertEqual(result.last?.time.timeIntervalSince1970 ?? 0, bucket,
+                       accuracy: 0.001)
+        XCTAssertEqual(result.last?.price ?? 0, 0.125, accuracy: 0.000001)
+    }
 }

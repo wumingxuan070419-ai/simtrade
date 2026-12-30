@@ -135,6 +135,7 @@ extension AppStore {
             position.stopLossCloseFraction = stopLossCloseFraction
             position.note = note
             position.initialMargin = usedMargin
+            position.lifecycleOpenFees = fee
             position.trailingExtreme = entryPrice
             if let trigger = autoAddTriggerPrice {
                 position.autoAddAbove = trigger >= entryPrice
@@ -398,6 +399,10 @@ extension AppStore {
             (position.entryPrice * position.quantity + price * addQty) / totalQty
         position.entryPrice = weightedEntry
         position.quantity = totalQty
+        if position.lifecycleOpenFees != nil {
+            position.lifecycleOpenFees =
+                (position.lifecycleOpenFees ?? 0) + fee
+        }
         position.initialMargin = position.displayMargin + addMargin
         position.margin += addMargin
         account.contractPositions[i] = position
@@ -468,15 +473,43 @@ extension AppStore {
             ? closeMargin + pnl - fee
             : max(0, closeMargin + pnl - fee)
         account.contractCash += settlement
-        account.closedPositions.insert(
-            ClosedPosition(symbol: position.symbol, isLong: position.isLong,
-                           leverage: position.leverage, marginMode: position.marginMode,
-                           margin: closeMargin, quantity: closeQty,
-                           entryPrice: position.entryPrice, closePrice: price,
-                           pnl: pnl, fee: fee, reason: reason, closedAt: time,
-                           openedAt: position.createdAt,
-                           fundingNet: position.fundingNet.map { $0 * f },
-                           note: note, openNote: position.note), at: 0)
+        // v2.6.4 最终全平汇总这仓总共赚：分批记录只记本次，
+        // 最终那条带全仓总盈亏（扣开/平手续费、含资金费）。
+        // 老仓没有生命周期累计（lifecycleOpenFees=nil）时不写 total，
+        // 显示层按同仓历史记录回算，避免漏掉旧分批。
+        let isFinalClose = f >= 0.999999
+        let fundingAllocated: Double = (position.fundingNet ?? 0) * f
+        var totalPnL: Double? = nil
+        var totalMargin: Double? = nil
+        var totalQuantity: Double? = nil
+        var totalClosePrice: Double? = nil
+        if isFinalClose, let openFees = position.lifecycleOpenFees {
+            totalPnL = (position.lifecycleClosedPnL ?? 0) + pnl
+                - (position.lifecycleClosedFees ?? 0) - fee - openFees
+                + (position.lifecycleClosedFunding ?? 0) + fundingAllocated
+            totalMargin = (position.lifecycleClosedMargin ?? 0) + closeMargin
+            totalQuantity = (position.lifecycleClosedQuantity ?? 0) + closeQty
+            let closeValue: Double = (position.lifecycleCloseValue ?? 0)
+                + closeQty * price
+            totalClosePrice = (totalQuantity ?? 0) > 0
+                ? closeValue / (totalQuantity ?? 1) : price
+        }
+        var closedRecord = ClosedPosition(
+            symbol: position.symbol, isLong: position.isLong,
+            leverage: position.leverage, marginMode: position.marginMode,
+            margin: closeMargin, quantity: closeQty,
+            entryPrice: position.entryPrice, closePrice: price,
+            pnl: pnl, fee: fee, reason: reason, closedAt: time,
+            openedAt: position.createdAt,
+            fundingNet: position.fundingNet.map { $0 * f },
+            note: note, openNote: position.note)
+        closedRecord.positionID = position.id
+        closedRecord.isFinalClose = isFinalClose
+        closedRecord.totalPnL = totalPnL
+        closedRecord.totalMargin = totalMargin
+        closedRecord.totalQuantity = totalQuantity
+        closedRecord.totalClosePrice = totalClosePrice
+        account.closedPositions.insert(closedRecord, at: 0)
         account.contractTrades.insert(
             TradeRecord(symbol: position.symbol, side: position.isLong ? .sell : .buy,
                         kind: "合约平仓·\(reason)", price: price, quantity: closeQty,
@@ -503,6 +536,21 @@ extension AppStore {
             }
             if let initial = position.initialMargin {
                 position.initialMargin = initial * (1 - f)
+            }
+            // 已平部分累计进生命周期，最终全平时算总共赚
+            if position.lifecycleOpenFees != nil {
+                position.lifecycleClosedPnL =
+                    (position.lifecycleClosedPnL ?? 0) + pnl
+                position.lifecycleClosedFees =
+                    (position.lifecycleClosedFees ?? 0) + fee
+                position.lifecycleClosedFunding =
+                    (position.lifecycleClosedFunding ?? 0) + fundingAllocated
+                position.lifecycleClosedMargin =
+                    (position.lifecycleClosedMargin ?? 0) + closeMargin
+                position.lifecycleClosedQuantity =
+                    (position.lifecycleClosedQuantity ?? 0) + closeQty
+                position.lifecycleCloseValue =
+                    (position.lifecycleCloseValue ?? 0) + closeQty * price
             }
             account.contractPositions[i] = position
         }
@@ -565,6 +613,8 @@ extension AppStore {
                 position.stopLossCloseFraction = order.stopLossCloseFraction
                 position.note = order.note
                 position.initialMargin = order.margin
+                position.lifecycleOpenFees = order.margin * order.leverage
+                    * account.contractMakerRate
                 position.trailingExtreme = order.limitPrice
                 TradingEngine.insertPosition(position, into: &account.contractPositions)
                 let fee = order.margin * order.leverage * account.contractMakerRate

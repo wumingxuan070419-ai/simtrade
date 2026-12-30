@@ -156,6 +156,16 @@ struct ContractPosition: Codable, Identifiable, Equatable {
     // 不随资金费/权益/可用余额漂移；追加/加仓才增加，部分平仓按比例减少。
     // 老数据没有，optional 解码 nil 时回退 margin。
     var initialMargin: Double? = nil
+    // v2.6.4 这仓生命周期累计（老仓没有，nil 时历史总赚按同仓记录回算）：
+    // 开仓/加仓手续费 + 已分批平掉的盈亏/手续费/资金费/保证金/数量/平仓额。
+    // 最终全平时据此算「这仓总共赚多少」，分批记录仍只显示本次。
+    var lifecycleOpenFees: Double? = nil
+    var lifecycleClosedPnL: Double? = nil
+    var lifecycleClosedFees: Double? = nil
+    var lifecycleClosedFunding: Double? = nil
+    var lifecycleClosedMargin: Double? = nil
+    var lifecycleClosedQuantity: Double? = nil
+    var lifecycleCloseValue: Double? = nil
     var createdAt: Date = Date()
 
     /// 持仓卡显示的保证金（开仓固定值）。
@@ -211,6 +221,25 @@ struct ClosedPosition: Codable, Identifiable, Equatable {
     var fundingNet: Double? = nil // 该仓累计资金费净额
     var note: String? = nil       // 平仓笔记
     var openNote: String? = nil   // 开仓笔记
+    // v2.6.4 最终平仓汇总（老数据没有，显示时按同仓分组回算）：
+    // isFinalClose=true 的那条，totalPnL 是这仓总共赚（扣开/平手续费、
+    // 含资金费），totalMargin/totalQuantity/totalClosePrice 为全仓口径。
+    var positionID: UUID? = nil
+    var isFinalClose: Bool? = nil
+    var totalPnL: Double? = nil
+    var totalMargin: Double? = nil
+    var totalQuantity: Double? = nil
+    var totalClosePrice: Double? = nil
+}
+
+/// 历史平仓显示口径：分批/部分平仓显示本次，最终全平显示这仓总共赚。
+struct ClosedDisplaySummary: Equatable {
+    var pnl: Double
+    var margin: Double
+    var quantity: Double
+    var closePrice: Double
+    var isFinal: Bool
+    var closeCount: Int
 }
 
 /// v1.9 条件单：价格条件触发后市价/限价开仓或平仓（合约）。
