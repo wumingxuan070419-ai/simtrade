@@ -910,6 +910,15 @@ struct PositionCardView: View {
             prices: futures.mergedPrices(spot: market.prices))
     }
     private var redUp: Bool { appStore.current?.redUp ?? true }
+    /// 止盈摘要：分批和单档最终止盈都设了就都显示。
+    private var tpSlSummary: String {
+        var parts: [String] = []
+        if let tranches = live.takeProfitTranches, !tranches.isEmpty {
+            parts.append("分批\(tranches.count)档")
+        }
+        if let tp = live.takeProfit { parts.append(Fmt.price(tp)) }
+        return parts.isEmpty ? "-" : parts.joined(separator: "+")
+    }
     /// v2.0 风险率/保证金率：逐仓保证金余额=保证金+浮盈，全仓=合约权益。
     private var riskInfo: (maintenance: Double, risk: Double, marginRate: Double) {
         let balance: Double
@@ -1007,7 +1016,7 @@ struct PositionCardView: View {
                      Fmt.price(liqPrice))
                 cell("开仓保证金", Fmt.money(live.displayMargin))
                 cell("止盈/止损",
-                     "\(live.takeProfitTranches.map { "分批\($0.count)档" } ?? live.takeProfit.map { Fmt.price($0) } ?? "-") / \(live.stopLoss.map { Fmt.price($0) } ?? "-")")
+                     "\(tpSlSummary) / \(live.stopLoss.map { Fmt.price($0) } ?? "-")")
             }
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) { showDetails.toggle() }
@@ -2017,7 +2026,7 @@ struct TPSLSheet: View {
     }
 
     /// 分批止盈：多档触发价 + 各档平仓比例独立，合计不超过 100%。
-    /// 开了分批就代替上面单档止盈；K 线上每档一条线。
+    /// 与上面单档止盈共存：分批先平一部分，单档是最终止盈。
     private var trancheSection: some View {
         let accent: Color = Theme.up(redUp: redUp)
         let totalPercent: Double = tranches.reduce(0) { $0 + $1.percent }
@@ -2262,11 +2271,11 @@ struct TPSLSheet: View {
                                      : $0.price > $1.price }
             builtTranches = built
         }
-        let useTranche: Bool = builtTranches != nil
-        let tpPrice: Double? = (!useTranche && tpOn)
-            ? Double(tpPriceText) : nil
+        // 分批止盈和单档止盈共存：分批先平一部分，
+        // 单档是最终止盈，触发时平掉剩余（按平仓比例）。
+        let tpPrice: Double? = tpOn ? Double(tpPriceText) : nil
         let slPrice: Double? = slOn ? Double(slPriceText) : nil
-        if !useTranche && tpOn && tpPrice == nil && Double(tpAmountText) == nil && tpPercent <= 0 {
+        if tpOn && tpPrice == nil && Double(tpAmountText) == nil && tpPercent <= 0 {
             message = "止盈开了开关，要填触发价或拖滑块"
             Haptics.error(); return
         }
@@ -2299,15 +2308,15 @@ struct TPSLSheet: View {
             id: position.id,
             takeProfit: tpPrice,
             stopLoss: slPrice,
-            takeProfitAmount: !useTranche && tpOn ? Double(tpAmountText) : nil,
-            takeProfitPercent: !useTranche && tpOn && tpPercent > 0 ? tpPercent : nil,
+            takeProfitAmount: tpOn ? Double(tpAmountText) : nil,
+            takeProfitPercent: tpOn && tpPercent > 0 ? tpPercent : nil,
             stopLossAmount: slOn ? Double(slAmountText) : nil,
             stopLossPercent: slOn && slPercent > 0 ? slPercent : nil,
             autoAddTriggerPrice: live.autoAddTriggerPrice,
             autoAddMargin: live.autoAddMargin,
             autoAddPercent: live.autoAddPercent,
             markPrice: mark,
-            takeProfitCloseFraction: !useTranche && tpOn ? tpClosePercent / 100.0 : nil,
+            takeProfitCloseFraction: tpOn ? tpClosePercent / 100.0 : nil,
             stopLossCloseFraction: slOn ? slClosePercent / 100.0 : nil,
             takeProfitTranches: builtTranches)
         Haptics.success()
