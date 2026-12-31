@@ -321,7 +321,9 @@ struct PercentSlider: View {
                         .offset(x: thumbX - 11, y: 18)
                 }
                 .contentShape(Rectangle())
-                .gesture(
+                // highPriority：弹窗/页面 ScrollView 里普通 DragGesture 会被滚动
+                // 手势抢走导致滑不动（追加保证金实测），滑块区域优先响应拖动。
+                .highPriorityGesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
                             guard !disabled else { return }
@@ -346,6 +348,57 @@ struct PercentSlider: View {
                 .lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }
         .opacity(disabled ? 0.4 : 1)
+    }
+}
+
+
+/// 通用范围滑块（替代原生 Slider）：原生 Slider 在弹窗 ScrollView + 键盘
+/// 收起手势下偶发拖不动，统一自绘 + highPriorityGesture 保证能滑。
+/// 数值按 step 取整，拖动/点按轨道都生效，联动走外部 onChange。
+struct RangeSlider: View {
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    var step: Double = 1
+    var tint: Color = Theme.cyan
+    @State private var lastTick: Int = -1
+
+    var body: some View {
+        GeometryReader { geo in
+            let width: CGFloat = max(geo.size.width, 1)
+            let span: Double = max(range.upperBound - range.lowerBound, 0.0001)
+            let ratio: CGFloat = CGFloat(min(max((value - range.lowerBound) / span, 0.0), 1.0))
+            let thumbX: CGFloat = 11 + (width - 22) * ratio
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.15))
+                    .frame(width: width, height: 4)
+                Capsule().fill(tint)
+                    .frame(width: thumbX, height: 4)
+                Circle().fill(Color.white)
+                    .frame(width: 22, height: 22)
+                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                    .offset(x: thumbX - 11)
+            }
+            .frame(height: 32)
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        let r: Double = Double((drag.location.x - 11) / max(width - 22, 1))
+                        let raw: Double = range.lowerBound + min(max(r, 0.0), 1.0) * span
+                        let stepped: Double = (raw / step).rounded() * step
+                        let clamped: Double = min(max(stepped, range.lowerBound), range.upperBound)
+                        if clamped != value {
+                            value = clamped
+                            let tick: Int = Int(clamped)
+                            if tick != lastTick {
+                                lastTick = tick
+                                Haptics.sliderTick()
+                            }
+                        }
+                    }
+            )
+        }
+        .frame(height: 32)
     }
 }
 

@@ -553,8 +553,7 @@ struct ContractOrderPanel: View {
                 Text("\(String(format: "%.0f", percent.wrappedValue))%")
                     .font(UI.numSmall).foregroundStyle(accent).noWrap()
             }
-            Slider(value: percent, in: 0...maxPercent, step: 1)
-                .tint(accent)
+            RangeSlider(value: percent, range: 0...maxPercent, tint: accent)
                 .onChange(of: percent.wrappedValue) { _, v in
                     tpslPercentChanged(isTP: isTP, percent: v)
                 }
@@ -592,8 +591,7 @@ struct ContractOrderPanel: View {
                 Text("\(Int(percent.wrappedValue))%")
                     .font(UI.numSmall).foregroundStyle(accent).noWrap()
             }
-            Slider(value: percent, in: 1...100, step: 1)
-                .tint(accent)
+            RangeSlider(value: percent, range: 1...100, tint: accent)
                 .onChange(of: percent.wrappedValue) { _, _ in Haptics.sliderTick() }
             HStack(spacing: 4) {
                 ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
@@ -766,7 +764,7 @@ struct ContractOrderPanel: View {
         if syncingMargin { syncingMargin = false; return }
         let available: Double = contractAvailable
         guard available > 0, let amount: Double = Double(text) else {
-            if text.isEmpty { syncingMargin = true; marginPercent = 0 }
+            if text.isEmpty, marginPercent != 0 { syncingMargin = true; marginPercent = 0 }
             return
         }
         let percent: Double = min(100.0, max(0.0, amount / available * 100.0))
@@ -789,7 +787,7 @@ struct LeverageSheet: View {
                     .font(.system(size: 19.0, weight: .bold).monospacedDigit())
                     .foregroundStyle(.cyan)
             }
-            Slider(value: $leverage, in: 1...100, step: 1)
+            RangeSlider(value: $leverage, range: 1...100)
                 .onChange(of: leverage) { _, _ in Haptics.sliderTick() }
             HStack(spacing: 5) {
                 ForEach([1.0, 5, 10, 20, 50, 75, 100], id: \.self) { value in
@@ -1959,8 +1957,7 @@ struct TPSLSheet: View {
                     Text("\(String(format: "%.0f", percent.wrappedValue))%")
                         .font(UI.num).foregroundStyle(accent).noWrap()
                 }
-                Slider(value: percent, in: 0...maxPercent, step: 1)
-                    .tint(accent)
+                RangeSlider(value: percent, range: 0...maxPercent, tint: accent)
                     .onChange(of: percent.wrappedValue) { _, v in
                         percentChanged(isTP: isTP, percent: v)
                     }
@@ -2017,8 +2014,7 @@ struct TPSLSheet: View {
                 Text("\(Int(percent.wrappedValue))%").font(UI.num)
                     .foregroundStyle(accent).noWrap()
             }
-            Slider(value: percent, in: 1...100, step: 1)
-                .tint(accent)
+            RangeSlider(value: percent, range: 1...100, tint: accent)
                 .onChange(of: percent.wrappedValue) { _, _ in Haptics.sliderTick() }
             HStack(spacing: 4) {
                 ForEach([25.0, 50.0, 75.0, 100.0], id: \.self) { value in
@@ -2371,8 +2367,7 @@ struct PositionCalculatorView: View {
                 field("止损价", text: $stopText)
                 HStack {
                     Text("杠杆 \(Int(leverage))x").font(UI.body)
-                    Slider(value: $leverage, in: 1...100, step: 1)
-                        .tint(Theme.cyan)
+                    RangeSlider(value: $leverage, range: 1...100)
                 }
                 if let result {
                     VStack(alignment: .leading, spacing: 6) {
